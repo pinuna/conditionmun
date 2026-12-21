@@ -1,3 +1,7 @@
+# [사용 방법] GitHub 저장소 → Actions 탭 → New workflow(또는 파일 만들기)로 이 내용을
+#  .github/workflows/weekly-snapshot.yml 에 그대로 붙여넣으면 매주 월요일 10:00 KST에
+#  새 측정 주 스냅샷을 다시 읽어 정적 페이지를 갱신합니다. (저장소 Secrets에 GENRANK_API_KEY 필요)
+#  이 저장소의 연결 앱은 workflow 파일을 직접 올릴 권한이 없어 템플릿으로 둡니다.
 name: 주간 스냅샷 갱신
 
 # GenRank.com 한국 인덱스는 매주 일요일(미국 시간) 측정 주가 바뀝니다.

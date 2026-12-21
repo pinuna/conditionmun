@@ -130,7 +130,7 @@ assets/style.css, assets/og.png, assets/favicon.svg
 
 - 데이터가 나온 곳마다 GenRank.com 상세 페이지로 갑니다: 조건 질문 → `genrank.com/ko-kr/q/{질문}`, 후보 브랜드 → `genrank.com/ko-kr/e/{브랜드}`, 주제 → `genrank.com/ko-kr/c/{카테고리}`.
 - 측정 주(2026-12-20)와 다음 측정 주(2026-12-27)를 푸터·조건 화면에 적었습니다.
-- **주간 자동 갱신**: `.github/workflows/weekly-snapshot.yml`이 매주 월요일 10:00 KST에 `scripts/snapshot.py` → `scripts/build_site.py`를 돌려 새 측정 주로 다시 만들고 바뀐 게 있으면 커밋합니다(저장소 Secrets에 `GENRANK_API_KEY`가 있으면 바로 동작, 없으면 수동 실행 시 실패로 표시). `Actions` 탭에서 수동 실행(workflow_dispatch)도 됩니다.
+- **주간 자동 갱신**: `scripts/weekly-snapshot.workflow.yml`에 워크플로 정의를 두었습니다(매주 월요일 10:00 KST에 `scripts/snapshot.py` → `scripts/build_site.py` 실행 후 바뀐 게 있으면 커밋). GitHub 저장소 Actions 탭에서 이 파일을 `.github/workflows/weekly-snapshot.yml`로 두고 Secrets에 `GENRANK_API_KEY`를 넣으면 자동으로 돌기 시작합니다(이 저장소에 연결된 GitHub 앱은 workflow 파일 업로드 권한이 없어 템플릿으로 두었습니다).
 - 수동 갱신: `GENRANK_API_KEY=… python3 scripts/snapshot.py && python3 scripts/build_site.py`
 
 ## AI 도구 사용 내역 (규칙에 따른 공개)
@@ -176,7 +176,7 @@ assets/style.css  app.js  conditions.js  og.png  favicon.svg
 data/data.json                     스냅샷 원본
 sitemap.xml  robots.txt            검색 색인용
 scripts/config.json  snapshot.py  build_site.py  entity_types.json
-.github/workflows/weekly-snapshot.yml   주간 자동 갱신
+scripts/weekly-snapshot.workflow.yml   주간 자동 갱신 워크플로 템플릿
 tests/test_data.py
 README.md
 ```

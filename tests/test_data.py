@@ -146,7 +146,7 @@ class SnapshotTest(unittest.TestCase):
         self.assertGreater(len(ci["topics"]), 0)
 
     def test_workflow_exists(self):
-        wf = ROOT / ".github" / "workflows" / "weekly-snapshot.yml"
+        wf = ROOT / "scripts" / "weekly-snapshot.workflow.yml"
         self.assertTrue(wf.exists())
         text = wf.read_text(encoding="utf-8")
         self.assertIn("schedule", text)
