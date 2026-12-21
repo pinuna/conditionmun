@@ -189,8 +189,7 @@ class SnapshotTest(unittest.TestCase):
     def test_lab_and_ab_pages(self):
         lab = (ROOT / "lab" / "index.html").read_text(encoding="utf-8")
         for needle in ("조건 민감도 실험실", "조건 A vs 조건 B 맞대결", "빈 결과 안내",
-                       "아직 6곳 AI에게 물어본 조건이 없습니다", "0.50 ×", "실험 일정에 넣기",
-                       "실험실 전체 보기", "출처: GenRank.com"):
+                       "아직 6곳 AI에게 물어본 조건이 없습니다", "0.50 ×", "실험 일정에 넣기", "예시 실험 일정", "출처: GenRank.com"):
             self.assertIn(needle, lab)
         self.assertIn('id="abTopic"', lab)
         self.assertIn("data-lab-widget", lab)

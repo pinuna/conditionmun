@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parent
 DATA = json.loads((ROOT / "data" / "data.json").read_text(encoding="utf-8"))
 CONFIG = json.loads((ROOT / "scripts" / "config.json").read_text(encoding="utf-8"))
 SITE = "https://pinuna.github.io/conditionmun/"
-V = "12"  # 자산 버전 쿼리 (CSS/JS 바뀌면 올린다)
+V = "13"  # 자산 버전 쿼리 (CSS/JS 바뀌면 올린다)
 
 META = DATA["meta"]
 STATS = META["stats"]
@@ -296,7 +296,8 @@ def render_report(t: dict, sel_conds: list[dict], *, base: str, show_lab_link: b
 
 # ── 실험실 위젯 (홈·주제·실험실 페이지 공용) ─────────────────────────
 def build_lab_widget(t: dict, *, base: str, selected: list[dict] | None = None, heading: str = "내 조건으로 처방전 만들기",
-                     sub: str = "주제와 조건을 2~4개 고르면 6곳 AI가 얼마나 갈리는지 계산해 처방전을 만들어 드립니다") -> str:
+                     sub: str = "주제와 조건을 2~4개 고르면 6곳 AI가 얼마나 갈리는지 계산해 처방전을 만들어 드립니다",
+                     show_lab_link: bool = True) -> str:
     key = t["key"]
     sel = selected or preset_conditions(t, 0)
     sel_slugs = [c["slug"] for c in sel]
@@ -307,6 +308,7 @@ def build_lab_widget(t: dict, *, base: str, selected: list[dict] | None = None, 
         f'<button type="button" class="cchip{" on" if c["slug"] in sel_slugs else ""}" data-lab-cond="{e(c["slug"])}" aria-pressed="{"true" if c["slug"] in sel_slugs else "false"}">{e(c["label"])}</button>'
         for c in t["conditions"])
     report = render_report(t, sel, base=base, show_lab_link=False)
+    lab_link = f'<a class="btn" href="{base}lab/">실험실 전체 보기 →</a>' if show_lab_link else ""
     return f"""<section class="lab-widget" data-lab-widget data-topic="{e(key)}" data-selected="{e(','.join(sel_slugs))}" data-presets='{e(json.dumps([{"name": p["name"], "slugs": [c["slug"] for c in conds_by_labels(t, p["labels"])]} for p in PRESETS[key]], ensure_ascii=False))}' aria-label="내 조건 처방전">
   <h2 class="sec-title">{e(heading)}
     <span class="sel">{e(sub)}</span>
@@ -324,7 +326,7 @@ def build_lab_widget(t: dict, *, base: str, selected: list[dict] | None = None, 
       </div>
       <p class="empty-note" data-lab-empty hidden></p>
     </div>
-    <p class="q-actions lab-run-row"><button type="button" class="btn btn-primary" data-lab-run>처방전 만들기</button><a class="btn" href="{base}lab/">실험실 전체 보기 →</a></p>
+    <p class="q-actions lab-run-row"><button type="button" class="btn btn-primary" data-lab-run>처방전 만들기</button>{lab_link}</p>
   </div>
   <div class="lab-out" data-lab-out aria-live="polite">{report}</div>
 </section>"""
@@ -587,12 +589,10 @@ def build_condition(t, c):
         d = L.ab_diff(c, c2, PANEL_ORDER)
         partners.append((d, c2))
     p_big = max(partners, key=lambda x: (x[0]["flips"], -len(x[0]["common"])))
-    p_small = min(partners, key=lambda x: (x[0]["flips"], len(x[0]["common"])))
+    rest = [x for x in partners if x[1]["slug"] != p_big[1]["slug"]]
+    p_small = min(rest, key=lambda x: (x[0]["flips"], len(x[0]["common"]))) if rest else p_big
+    chosen = [p_big] if p_small[1]["slug"] == p_big[1]["slug"] else [p_big, p_small]
     ab_links = []
-    if p_small[1]["slug"] == p_big[1]["slug"]:
-        chosen = [p_big]
-    else:
-        chosen = [p_big, p_small]
     for d, c2 in chosen:
         ab_links.append(
             f'<li><a href="{e(ab_url(t, c, c2, "../../"))}">‘{e(c["label"])}’ vs ‘{e(c2["label"])}’</a> — {d["n_compared"]}곳 중 <b>{d["flips"]}곳</b>의 1위가 바뀜 · 공통 후보 {len(d["common"])}곳 · {e(ab_verdict_word(d))}</li>')
@@ -809,8 +809,9 @@ def build_ab_page(t, ca, cb):
 def build_lab():
     t0 = TOPIC_BY_KEY["products-food-wine"]
     widget = build_lab_widget(t0, base="../", selected=preset_conditions(t0, 0),
-                              heading="조건 민감도 실험실",
-                              sub="주제와 조건을 고르면 6곳 AI가 얼마나 갈리는지 계산해 처방전을 만들어 드립니다")
+                              heading="내 조건으로 처방전 만들기",
+                              sub="주제와 조건을 고르면 6곳 AI가 얼마나 갈리는지 계산해 처방전을 만들어 드립니다",
+                              show_lab_link=False)
     # A/B 기본 예시 (와인 부모님 선물 vs 편의점에서)
     wa = next(c for c in t0["conditions"] if c["label"] == "부모님 선물")
     wb = next(c for c in t0["conditions"] if c["label"] == "편의점에서")
