@@ -71,7 +71,7 @@
       root.innerHTML = '<div class="empty"><b>아직 적어 둔 답이 없어요.</b>조건 화면 맨 아래 ‘같은 문장을 내 AI에게 물어보세요’에서 첫 노트를 남겨 보세요.</div>';
       return;
     }
-    const hitCount = notes.filter((n) => n.got && n.got.length).length;
+    const hitCount = notes.filter((n) => gotOf(n).length).length;
     const summary = '<p class="note-summary">노트 ' + notes.length + '개 · 내 AI가 GenRank 후보를 꼽은 노트 <b>' + hitCount + '</b>개 · GenRank 후보 밖의 답 ' + (notes.length - hitCount) + '개</p>';
     root.innerHTML = summary + notes.map((n) => {
       const info = conditionInfo(n.slug);
@@ -184,18 +184,26 @@
   /* ── v4: 내 AI 답변 ↔ GenRank 후보 자동 대조 ── */
   function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ''); }
   function coreName(n) { return String(n).split('(')[0]; }
+  function nameKeys(name) {
+    const base = String(coreName(name)).trim();
+    const toks = base.split(/\s+/).filter(Boolean);
+    const keys = [norm(base)];
+    if (toks.length >= 2) keys.push(norm(toks.slice(0, 2).join('')));   // ‘몬테스 알파’처럼 앞 두 낱말만 쓴 경우
+    return keys.filter((k, i) => k.length >= 2 && keys.indexOf(k) === i);
+  }
   function matchCandidates(slug, text) {
     const info = conditionInfo(slug);
     const t = norm(text); const out = [];
     (info.all || []).forEach((name) => {
-      const k = norm(coreName(name));
-      if (k.length >= 2 && t.includes(k) && out.indexOf(name) < 0) out.push(name);
+      if (nameKeys(name).some((k) => t.includes(k)) && out.indexOf(name) < 0) out.push(name);
     });
     return out;
   }
+  function gotOf(n) { return (n.got && n.got.length) ? n.got : matchCandidates(n.slug, n.answer); }
   function matchLine(n) {
-    if (!n.got || !n.got.length) return '<div class="match miss">GenRank 6곳 후보에 없는 곳을 꼽았어요 — 내 AI만의 답</div>';
-    return '<div class="match hit">GenRank 후보와 겹침: ' + esc(n.got.join(', ')) + '</div>';
+    const got = gotOf(n);
+    if (!got.length) return '<div class="match miss">GenRank 6곳 후보에 없는 곳을 꼽았어요 — 내 AI만의 답</div>';
+    return '<div class="match hit">GenRank 후보와 겹침: ' + esc(got.join(', ')) + '</div>';
   }
 
   /* ── v4: 조건 조합기 (주제 페이지) ── */
