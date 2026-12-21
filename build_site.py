@@ -4,7 +4,7 @@
 검색엔진과 첫 화면이 JavaScript 없이도 내용을 읽을 수 있도록, 모든 결과가 HTML에 들어간다.
 JavaScript(app.js)는 복사·노트(localStorage)·토스트만 담당한다.
 
-실행: python3 scripts/build_site.py
+실행: python3 snapshot.py  →  python3 build_site.py
 """
 from __future__ import annotations
 
@@ -13,11 +13,11 @@ import json
 import shutil
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent
 DATA = json.loads((ROOT / "data" / "data.json").read_text(encoding="utf-8"))
 CONFIG = json.loads((ROOT / "scripts" / "config.json").read_text(encoding="utf-8"))
 SITE = "https://pinuna.github.io/conditionmun/"
-V = "6"  # 자산 버전 쿼리 (CSS/JS 바뀌면 올린다)
+V = "7"  # 자산 버전 쿼리 (CSS/JS 바뀌면 올린다)
 
 META = DATA["meta"]
 STATS = META["stats"]
@@ -90,6 +90,8 @@ def layout(*, title: str, desc: str, canonical: str, base: str, content: str, na
     <p class="footer-brand">조건문 <span>— AI에게는 조건을 말해야 합니다</span></p>
     <p class="footer-note">순위·후보·인용문·출처는 모두 <a href="https://www.genrank.com/ko-kr">GenRank.com</a> 공개 API v2(한국 인덱스) 응답에서 계산했습니다. AI가 추천한 순위는 품질이나 판매 순위가 아닙니다.</p>
     <p class="footer-meta">측정 주 {e(WEEK)} (한국 인덱스 주간) · 방법론 v{e(METHOD)}{(" · 다음 측정 주 " + e(NEXT_WEEK)) if NEXT_WEEK else ""} · 조건 질문 {won(STATS["conditions"])}개 · 주제 {won(STATS["topics"])}개 · 스냅샷 {e(GEN)}</p>
+    <p class="live-check" id="liveCheck" role="status" aria-live="polite">스냅샷 확인 중…</p>
+    <p class="footer-links"><a href="{base}how/">데이터를 만드는 코드와 실행 방법</a> · <a href="https://github.com/pinuna/conditionmun">GitHub 저장소 pinuna/conditionmun</a></p>
   </div>
 </footer>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -308,6 +310,88 @@ def build_notes():
         canonical=f"{SITE}notes/", base="../", content=content, nav="notes")
 
 
+API_SNIPPET = """API = "https://www.genrank.com/api/v2"
+
+def api_get(path: str, retries: int = 4):
+    key = os.environ.get("GENRANK_API_KEY", "")      # 키는 환경 변수로만 읽는다 (저장소·화면에 없음)
+    if not key:
+        raise SystemExit("GENRANK_API_KEY 환경 변수가 없습니다.")
+    url = API + path
+    for attempt in range(retries):
+        req = urllib.request.Request(url, headers={"Authorization": "Bearer " + key})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code == 429:                        # 한도 초과 → Retry-After 만큼 기다렸다 다시
+                time.sleep(int(e.headers.get("Retry-After", "20")) + 2)
+                continue
+            raise                                    # 4xx·5xx → 원인을 그대로 보여 주고 멈춤
+        except Exception:                            # 시간 초과·네트워크 오류 → 3초 뒤 다시 (최대 4번)
+            if attempt == retries - 1:
+                raise
+            time.sleep(3)
+    raise RuntimeError("API 요청 실패: " + path)
+
+# 실제 호출 (snapshot.py 안)
+models   = api_get("/models?language=ko")
+cards    = api_get(f"/categories/{key}/questions?language=ko")
+results  = api_get(f"/questions/results?language=ko&slugs={','.join(slugs)}")   # 응답 원문·엔티티·인용 출처
+rankings = api_get(f"/categories/{key}/rankings?language=ko&limit=10")          # 조건 없이 물었을 때의 종합 순위
+entity   = api_get(f"/entities/{eid}?language=ko")
+meth     = api_get("/methodology?language=ko")"""
+
+
+def build_how():
+    code = e(API_SNIPPET)
+    content = f"""<div class="wrap page">
+  <a class="back" href="../">← 홈</a>
+  <h1 class="hero-h">데이터를 만드는 코드</h1>
+  <p class="lead">조건문의 모든 순위·후보·인용문·출처는 GenRank.com 공개 API v2(한국 인덱스) 응답에서 계산했습니다. 코드는 저장소에 그대로 공개되어 있습니다.</p>
+
+  <section class="how-block">
+    <h2>1. <code>snapshot.py</code> — GenRank.com API를 부릅니다</h2>
+    <p>매주 새 측정 주가 나오면 <code>snapshot.py</code>가 아래처럼 API를 호출해 <code>data/data.json</code> 스냅샷을 만듭니다. API 키는 환경 변수 <code>GENRANK_API_KEY</code>로만 읽고 저장소·화면·출력 파일에 남기지 않습니다.</p>
+    <pre class="code"><code>{code}</code></pre>
+    <p class="fine">파일: <a href="https://github.com/pinuna/conditionmun/blob/main/snapshot.py">snapshot.py</a> · 응답을 변형하거나 순위를 다시 매기지 않고, 집계(몇 곳이 1위로 꼽았나·몇 곳이 언급했나·평균 순위)와 후보 이름이 나온 문장 인용만 합니다. 비브랜드(플랫폼·국가·지역) 엔티티는 <code>/entities/{{id}}</code>로 유형을 확인해 뺍니다(<code>scripts/entity_types.json</code> 캐시).</p>
+  </section>
+
+  <section class="how-block">
+    <h2>2. <code>build_site.py</code> — 정적 HTML 62쪽을 만듭니다</h2>
+    <p><code>data/data.json</code>을 읽어 홈·주제 7·조건 53·노트 페이지를 정적 HTML로 씁니다. 결과가 첫 HTML에 그대로 들어가 검색엔진이 읽고, 페이지마다 제목·설명·canonical·og:image가 다릅니다. <code>sitemap.xml</code>·<code>robots.txt</code>·공유 그림(<code>assets/og.png</code>)도 여기서 만듭니다.</p>
+    <p class="fine">파일: <a href="https://github.com/pinuna/conditionmun/blob/main/build_site.py">build_site.py</a></p>
+  </section>
+
+  <section class="how-block">
+    <h2>3. <code>assets/app.js</code> — 복사·노트·스냅샷 확인</h2>
+    <p>화면의 내용은 HTML에 이미 있어 JavaScript가 없어도 읽힙니다. 스크립트는 ① 질문 문장·결과 요약 복사 ② 내 AI가 꼽은 곳을 이 기기(localStorage)에 노트로 저장 ③ 페이지를 열 때 <code>data/data.json</code>을 8초 제한으로 다시 읽어 스냅샷이 열리는지 확인합니다. 1.5초가 지나도 응답이 없으면 “연결이 느려요” 안내를, 실패·시간 초과면 “스냅샷을 확인하지 못했어요 — 마지막 스냅샷으로 표시됩니다” 안내를 화면 아래에 보여 줍니다.</p>
+    <p class="fine">파일: <a href="https://github.com/pinuna/conditionmun/blob/main/assets/app.js">assets/app.js</a> · <a href="https://github.com/pinuna/conditionmun/blob/main/assets/style.css">assets/style.css</a></p>
+  </section>
+
+  <section class="how-block">
+    <h2>4. 실행 방법</h2>
+    <ol class="how-steps">
+      <li><code>git clone https://github.com/pinuna/conditionmun.git</code> → 폴더로 이동</li>
+      <li><code>python3 -m http.server 8000</code> → 브라우저에서 <code>http://localhost:8000/</code> (정적 HTML이라 서버는 이거면 충분)</li>
+      <li>새 스냅샷: <code>GENRANK_API_KEY=… python3 snapshot.py</code> → <code>python3 build_site.py</code></li>
+      <li>검사: <code>python3 -m unittest tests/test_data.py -v</code> (스냅샷 정합성·정적 페이지 내용·API 키 문자열 부재)</li>
+    </ol>
+  </section>
+
+  <p class="fine">출처: GenRank.com · 측정 주 {e(WEEK)} · API 문서 <a href="https://www.genrank.com/api/v2/docs.md">genrank.com/api/v2/docs.md</a></p>
+</div>"""
+    return layout(title="데이터를 만드는 코드 — 조건문", desc="조건문이 GenRank.com API v2를 호출해 스냅샷과 정적 HTML을 만드는 코드(snapshot.py·build_site.py)와 실행 방법, 화면의 오류 처리.", canonical=f"{SITE}how/", base="../", content=content)
+
+
+def build_404():
+    content = """<div class="wrap page">
+  <h1 class="hero-h">없는 주소예요</h1>
+  <p class="lead">찾으시는 조건 페이지가 없거나 주소가 바뀌었어요. 홈에서 주제를 다시 골라 주세요.</p>
+  <p class="q-actions"><a class="btn btn-primary" href="/conditionmun/">주제 전체 보기</a></p>
+</div>"""
+    return layout(title="없는 주소 — 조건문", desc="없는 주소입니다. 조건문 홈에서 주제를 골라 주세요.", canonical=SITE, base="/conditionmun/", content=content)
+
+
 def build_conditions_js():
     idx = {}
     for t in DATA["topics"]:
@@ -319,7 +403,7 @@ def build_conditions_js():
 
 
 def build_sitemap(topics):
-    urls = [SITE, SITE + "notes/"]
+    urls = [SITE, SITE + "notes/", SITE + "how/"]
     urls += [f"{SITE}t/{t['key']}/" for t in topics]
     urls += [f"{SITE}c/{c['slug']}/" for t in topics for c in t["conditions"]]
     body = "\n".join(f"  <url><loc>{e(u)}</loc></url>" for u in urls)
@@ -378,6 +462,9 @@ def main():
             (d / "index.html").write_text(build_condition(t, c), encoding="utf-8")
     (ROOT / "notes").mkdir(exist_ok=True)
     (ROOT / "notes" / "index.html").write_text(build_notes(), encoding="utf-8")
+    (ROOT / "how").mkdir(exist_ok=True)
+    (ROOT / "how" / "index.html").write_text(build_how(), encoding="utf-8")
+    (ROOT / "404.html").write_text(build_404(), encoding="utf-8")
     build_conditions_js()
     build_sitemap(topics)
     build_og_and_icon()

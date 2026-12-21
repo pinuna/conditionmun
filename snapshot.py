@@ -6,7 +6,7 @@
 - API 키는 환경 변수 GENRANK_API_KEY 에서만 읽고 저장소·출력 파일에 남기지 않는다.
 
 사용:
-    GENRANK_API_KEY=... python3 scripts/snapshot.py
+    GENRANK_API_KEY=... python3 snapshot.py
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from collections import defaultdict
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent
 API = "https://www.genrank.com/api/v2"
 CONFIG = json.loads((ROOT / "scripts" / "config.json").read_text(encoding="utf-8"))
 TYPE_CACHE_PATH = ROOT / "scripts" / "entity_types.json"

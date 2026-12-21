@@ -127,7 +127,7 @@ class SnapshotTest(unittest.TestCase):
     def test_sitemap_robots(self):
         sm = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
         n = sum(len(t["conditions"]) for t in self.data["topics"])
-        self.assertEqual(sm.count("<loc>"), 1 + 1 + len(self.data["topics"]) + n)
+        self.assertEqual(sm.count("<loc>"), 1 + 2 + len(self.data["topics"]) + n)  # 홈·노트·how + 주제 + 조건
         robots = (ROOT / "robots.txt").read_text(encoding="utf-8")
         self.assertIn("Allow: /", robots)
         self.assertNotIn("Disallow: /", robots)
@@ -145,13 +145,31 @@ class SnapshotTest(unittest.TestCase):
         self.assertIn("CM_CONDITIONS", cjs)
         self.assertGreater(len(ci["topics"]), 0)
 
+    def test_how_page_and_error_ui(self):
+        how = (ROOT / "how" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("https://www.genrank.com/api/v2", how)      # API 호출 코드가 화면에도 그대로
+        self.assertIn("Authorization", how)
+        self.assertIn("snapshot.py", how)
+        self.assertTrue((ROOT / "404.html").exists())
+        self.assertIn("없는 주소", (ROOT / "404.html").read_text(encoding="utf-8"))
+        js = (ROOT / "assets" / "app.js").read_text(encoding="utf-8")
+        self.assertIn("AbortController", js)
+        self.assertIn("liveCheck", js)
+        snap = (ROOT / "snapshot.py").read_text(encoding="utf-8")
+        self.assertIn("https://www.genrank.com/api/v2", snap)
+        self.assertIn('"Authorization": "Bearer " + key', snap)
+        self.assertIn("GENRANK_API_KEY", snap)
+        home = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertIn('id="liveCheck"', home)
+        self.assertIn("how/", home)
+
     def test_workflow_exists(self):
         wf = ROOT / "scripts" / "weekly-snapshot.workflow.yml"
         self.assertTrue(wf.exists())
         text = wf.read_text(encoding="utf-8")
         self.assertIn("schedule", text)
-        self.assertIn("scripts/snapshot.py", text)
-        self.assertIn("scripts/build_site.py", text)
+        self.assertIn("snapshot.py", text)
+        self.assertIn("build_site.py", text)
 
 
 if __name__ == "__main__":

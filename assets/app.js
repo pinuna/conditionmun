@@ -144,9 +144,35 @@
     }
   });
 
+  /* ── 스냅샷 확인 (느린 응답·실패 안내) ── */
+  function checkSnapshot() {
+    const el = document.getElementById('liveCheck');
+    if (!el || !window.fetch || !window.AbortController) return;
+    const ctrl = new AbortController();
+    const hard = setTimeout(() => ctrl.abort(), 8000);
+    const slow = setTimeout(() => {
+      el.textContent = '연결이 느려요. 화면의 스냅샷은 그대로 보입니다…';
+      el.classList.add('warn');
+    }, 1500);
+    fetch(BASE + 'data/data.json', { signal: ctrl.signal, cache: 'no-store' })
+      .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then((d) => {
+        clearTimeout(hard); clearTimeout(slow);
+        const m = (d && d.meta) || {};
+        el.classList.remove('warn');
+        el.textContent = '스냅샷 확인됨 · ' + (m.week_start || '') + ' 주 · ' + (m.generated_at || '');
+      })
+      .catch(() => {
+        clearTimeout(hard); clearTimeout(slow);
+        el.classList.add('warn');
+        el.textContent = '스냅샷을 확인하지 못했어요(오프라인 또는 응답 지연). 아래 내용은 마지막 스냅샷으로 표시됩니다.';
+      });
+  }
+
   redirectOldHash();
   window.addEventListener('hashchange', redirectOldHash);
   updateBadge();
   renderNoteList();
   renderNotesPage();
+  checkSnapshot();
 })();

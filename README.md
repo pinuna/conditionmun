@@ -83,8 +83,8 @@
 ## 데이터 처리 · API 키
 
 ```
-scripts/snapshot.py     # API → data/data.json 스냅샷 (실행 시에만 GENRANK_API_KEY 환경 변수 사용)
-scripts/build_site.py   # data/data.json → 정적 HTML 62쪽(홈·주제 7·조건 53·노트) + sitemap.xml·robots.txt·og.png
+snapshot.py     # API → data/data.json 스냅샷 (실행 시에만 GENRANK_API_KEY 환경 변수 사용)
+build_site.py   # data/data.json → 정적 HTML 62쪽(홈·주제 7·조건 53·노트) + sitemap.xml·robots.txt·og.png
 scripts/config.json     # 주제·조건 이름·제외 규칙·패널 표시 설정
 scripts/entity_types.json  # 엔티티 유형 캐시(플랫폼·국가 등 비브랜드 후보 제외)
 data/data.json          # 스냅샷 원본 (정적 페이지와 assets/conditions.js가 여기서 만들어짐)
@@ -107,7 +107,9 @@ assets/style.css, assets/og.png, assets/favicon.svg
 ## 완성도
 
 - **정적 HTML**: 홈·주제·조건 페이지의 내용(질문, 6곳 AI 후보, 실제 답변 인용문, 인용 출처, ‘종합 1위는?’)이 모두 첫 HTML에 있습니다. JavaScript는 복사·노트·토스트만 담당합니다(브라우저에서 API를 부르지 않음).
-- **빈 결과·오류 안내**: 후보가 없는 조건은 “이 조건에서 추출된 후보가 없습니다” 문구를 보여 주고, 스냅샷 생성 시 API 오류는 스크립트가 원인을 출력하고 멈춥니다. 없는 주소(404)는 GitHub Pages 기본 안내로 떨어집니다.
+- **빈 결과 안내**: 후보가 없는 조건은 “이 조건에서 추출된 후보가 없습니다” 문구를 보여 주고, 없는 주소는 `404.html`(“없는 주소예요 — 주제 전체 보기” 버튼)로 안내합니다.
+- **느린 응답·오류 안내 (화면)**: 페이지를 열면 `assets/app.js`가 `data/data.json`을 8초 제한(AbortController)으로 다시 읽습니다. 1.5초 넘게 응답이 없으면 화면 아래에 “연결이 느려요. 화면의 스냅샷은 그대로 보입니다…”를, 실패·시간 초과면 “스냅샷을 확인하지 못했어요(오프라인 또는 응답 지연). 아래 내용은 마지막 스냅샷으로 표시됩니다.”를 띄웁니다. 정상이면 “스냅샷 확인됨 · 2026-12-20 주 · …”가 표시됩니다.
+- **오류 안내 (수집)**: `snapshot.py`는 429(한도 초과)면 `Retry-After`만큼 기다렸다 다시 시도하고, 시간 초과·네트워크 오류는 3초 뒤 최대 4번까지 다시 시도하며, 4xx·5xx는 응답 코드와 함께 멈춥니다. 실패해도 기존 `data/data.json`은 덮어쓰지 않습니다.
 - **휴대폰 화면**: 모바일 우선(max-width 720px 기준 레이아웃, 480px 이하 전용 규칙: 한 줄 원장 숫자·세로 주제 목록·버튼 46px), 최소 40~46px 터치 영역, `clamp()` 글자 크기, 가로 스크롤 조건 칩, 줄바꿈은 한국어 어절 단위(`word-break: keep-all`).
 - **디자인**: 이모지 아이콘·상자 격자·색 띠 카드를 쓰지 않고, 종이색 바탕에 활자(큰 숫자 원장, 가는 괘선 목록, 인용문)로만 구성했습니다.
 - **키보드·접근성**: 건너뛰기 링크, 포커스 링, `aria-current`, `aria-live`, 라벨 있는 버튼.
@@ -126,16 +128,55 @@ assets/style.css, assets/og.png, assets/favicon.svg
 
 ---
 
+## API를 부르는 코드 (snapshot.py 안에서 그대로)
+
+```python
+API = "https://www.genrank.com/api/v2"
+
+def api_get(path: str, retries: int = 4):
+    key = os.environ.get("GENRANK_API_KEY", "")      # 키는 환경 변수로만 읽는다 (저장소·화면에 없음)
+    if not key:
+        raise SystemExit("GENRANK_API_KEY 환경 변수가 없습니다.")
+    url = API + path
+    for attempt in range(retries):
+        req = urllib.request.Request(url, headers={"Authorization": "Bearer " + key})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code == 429:                        # 한도 초과 → Retry-After 만큼 기다렸다 다시
+                time.sleep(int(e.headers.get("Retry-After", "20")) + 2)
+                continue
+            raise                                    # 4xx·5xx → 원인을 그대로 보여 주고 멈춤
+        except Exception:                            # 시간 초과·네트워크 오류 → 3초 뒤 다시 (최대 4번)
+            if attempt == retries - 1:
+                raise
+            time.sleep(3)
+    raise RuntimeError("API 요청 실패: " + path)
+
+# snapshot.py 안의 실제 호출
+models   = api_get("/models?language=ko")
+cards    = api_get(f"/categories/{key}/questions?language=ko")
+results  = api_get(f"/questions/results?language=ko&slugs={','.join(slugs)}")   # 응답 원문·엔티티·인용 출처
+rankings = api_get(f"/categories/{key}/rankings?language=ko&limit=10")          # 조건 없이 물었을 때의 종합 순위
+entity   = api_get(f"/entities/{eid}?language=ko")
+meth     = api_get("/methodology?language=ko")
+```
+
+전체 코드: [`snapshot.py`](snapshot.py) (371줄) · [`build_site.py`](build_site.py) · [`assets/app.js`](assets/app.js) · [`assets/style.css`](assets/style.css) · 같은 내용이 사이트 `/how/` 페이지에도 있습니다.
+
+---
+
 ## GenRank.com으로 가는 길 · 자동 갱신
 
 - 데이터가 나온 곳마다 GenRank.com 상세 페이지로 갑니다: 조건 질문 → `genrank.com/ko-kr/q/{질문}`, 후보 브랜드 → `genrank.com/ko-kr/e/{브랜드}`, 주제 → `genrank.com/ko-kr/c/{카테고리}`.
 - 측정 주(2026-12-20)와 다음 측정 주(2026-12-27)를 푸터·조건 화면에 적었습니다.
-- **주간 자동 갱신**: `scripts/weekly-snapshot.workflow.yml`에 워크플로 정의를 두었습니다(매주 월요일 10:00 KST에 `scripts/snapshot.py` → `scripts/build_site.py` 실행 후 바뀐 게 있으면 커밋). GitHub 저장소 Actions 탭에서 이 파일을 `.github/workflows/weekly-snapshot.yml`로 두고 Secrets에 `GENRANK_API_KEY`를 넣으면 자동으로 돌기 시작합니다(이 저장소에 연결된 GitHub 앱은 workflow 파일 업로드 권한이 없어 템플릿으로 두었습니다).
-- 수동 갱신: `GENRANK_API_KEY=… python3 scripts/snapshot.py && python3 scripts/build_site.py`
+- **주간 자동 갱신**: `scripts/weekly-snapshot.workflow.yml`에 워크플로 정의를 두었습니다(매주 월요일 10:00 KST에 `snapshot.py` → `build_site.py` 실행 후 바뀐 게 있으면 커밋). GitHub 저장소 Actions 탭에서 이 파일을 `.github/workflows/weekly-snapshot.yml`로 두고 Secrets에 `GENRANK_API_KEY`를 넣으면 자동으로 돌기 시작합니다(이 저장소에 연결된 GitHub 앱은 workflow 파일 업로드 권한이 없어 템플릿으로 두었습니다).
+- 수동 갱신: `GENRANK_API_KEY=… python3 snapshot.py && python3 build_site.py`
 
 ## AI 도구 사용 내역 (규칙에 따른 공개)
 
-- **AI 코딩 도우미(Claude 기반 비서, Pickle)**: 기획 정리, `scripts/snapshot.py`·프론트엔드 코드·문구 초안 작성, 테스트 코드.
+- **AI 코딩 도우미(Claude 기반 비서, Pickle)**: 기획 정리, `snapshot.py`·프론트엔드 코드·문구 초안 작성, 테스트 코드.
 - **사람(참가자)**: 공모전 확인·참가 등록, 방향 선택, 검토·수정 요청, 제출 결정.
 - 외부 이미지·음악·폰트 등 남의 창작물을 쓰지 않았습니다(파비콘·공유 그림은 직접 만든 SVG/PNG). 화면의 브랜드 이름·순위·인용문은 지어낸 것이 아니라 **GenRank.com API가 기록한 실제 AI 답변**입니다.
 
@@ -152,31 +193,41 @@ assets/style.css, assets/og.png, assets/favicon.svg
 
 ---
 
-## 로컬 실행
+## 실행 방법 (차례대로)
+
+필요한 것: Python 3.10 이상(표준 라이브러리만 사용, 추가 설치 없음), 인터넷 연결은 새 스냅샷을 만들 때만.
 
 ```bash
-# 정적 서버면 충분합니다 (HTML은 정적으로 생성돼 있고, JS는 복사·노트만)
+# 1. 받기
+git clone https://github.com/pinuna/conditionmun.git
+cd conditionmun
+
+# 2. 이미 만들어 둔 사이트 열기 — 정적 HTML이라 파일 서버면 충분합니다
 python3 -m http.server 8000
-# → http://localhost:8000/
+#   브라우저에서 http://localhost:8000/  (http://localhost:8000/c/food-wine-best-wine-gift/ 같은 조건 페이지도 바로)
 
-# 스냅샷 새로 만들고 정적 페이지 다시 만들기 (주 1회, 한국 인덱스 측정 주가 갱신될 때)
-GENRANK_API_KEY=… python3 scripts/snapshot.py
-python3 scripts/build_site.py
+# 3. 새 스냅샷으로 다시 만들기 (주 1회, 월요일에 새 측정 주가 나올 때)
+export GENRANK_API_KEY=발급받은_키      # https://www.genrank.com/api-key 에서 발급, 저장소에는 넣지 않습니다
+python3 snapshot.py                    # GenRank API v2 호출 → data/data.json (약 280KB)
+python3 build_site.py                  # → 홈·주제 7·조건 53·노트·how 정적 HTML + sitemap·robots·og.png
 
-# 테스트
-python3 -m unittest tests/test_data.py -v
+# 4. 검사
+python3 -m unittest tests/test_data.py -v   # 9개 테스트: 스냅샷 정합성, 정적 페이지 내용, 저장소에 API 키(grk_) 없음
 ```
+
+자동 갱신: `scripts/weekly-snapshot.workflow.yml`을 GitHub 저장소의 `.github/workflows/weekly-snapshot.yml`로 두고 Actions Secrets에 `GENRANK_API_KEY`를 넣으면 위 3번이 매주 월요일 10:00 KST에 돌아갑니다.
 
 ## 파일 구조
 
 ```
-index.html                         정적 생성된 홈
-t/  c/  notes/                      주제 7 · 조건 53 · 노트 정적 페이지
+README.md                          이 문서
+snapshot.py                        GenRank.com API v2 호출 → data/data.json
+build_site.py                      data/data.json → 정적 HTML + sitemap/robots/og.png
+index.html  404.html               정적 생성된 홈 · 없는 주소 안내
+how/  t/  c/  notes/               코드 안내 · 주제 7 · 조건 53 · 노트 정적 페이지
 assets/style.css  app.js  conditions.js  og.png  favicon.svg
-data/data.json                     스냅샷 원본
+data/data.json                     스냅샷 원본 (API 응답에서 계산)
+scripts/config.json  entity_types.json  weekly-snapshot.workflow.yml
 sitemap.xml  robots.txt            검색 색인용
-scripts/config.json  snapshot.py  build_site.py  entity_types.json
-scripts/weekly-snapshot.workflow.yml   주간 자동 갱신 워크플로 템플릿
 tests/test_data.py
-README.md
 ```

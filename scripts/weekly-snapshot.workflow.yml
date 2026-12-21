@@ -26,8 +26,8 @@ jobs:
         env:
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
         run: |
-          python3 scripts/snapshot.py
-          python3 scripts/build_site.py
+          python3 snapshot.py
+          python3 build_site.py
       - name: 바뀐 게 있으면 커밋·푸시
         run: |
           git config user.name "github-actions[bot]"
