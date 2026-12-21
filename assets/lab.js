@@ -246,8 +246,11 @@
       const q = (input && input.value || '').trim();
       const note = widget.querySelector('[data-lab-empty]');
       if (!q) { toast('찾을 상황을 한 줄 적어 주세요. 예) 부모님 선물'); if (input) input.focus(); return; }
-      const toks = q.toLowerCase().split(/\s+/).map((s) => s.replace(/[.,!?'"“”‘’()]/g, '')).filter((s) => s.length >= 2);
-      const scored = t.conditions.map((c) => {
+      const rawToks = q.toLowerCase().split(/\s+/).map((s) => s.replace(/[.,!?'"“”‘’()]/g, '')).filter((s) => s.length >= 2);
+      // 주제 이름·일반 단어만 입력한 경우는 조건 검색에서 빼고, 더 구체적인 상황을 안내한다
+      const generic = new Set([t.name.toLowerCase(), '추천', '해줘', '해주세요', '뭐가', '좋아', '좋은', '어디', '사야', '할까', '뭐', '제일']);
+      const toks = rawToks.filter((s) => !generic.has(s));
+      const scored = toks.length ? t.conditions.map((c) => {
         const lab = c.label.toLowerCase(); const hay = (c.label + ' ' + c.text).toLowerCase();
         let sc = 0;
         for (const tk of toks) {
@@ -259,7 +262,7 @@
           }
         }
         return { c, sc };
-      }).filter((x) => x.sc > 0).sort((x, y) => y.sc - x.sc);
+      }).filter((x) => x.sc > 0).sort((x, y) => y.sc - x.sc) : [];
       if (scored.length) {
         const picked = scored.slice(0, 3).map((x) => x.c.slug);
         setCondChips(widget, t, picked);
@@ -273,9 +276,15 @@
         note.hidden = false;
         note.innerHTML = '';
         const b = document.createElement('b');
-        b.textContent = '‘' + q + '’은 아직 6곳 AI에게 물어본 조건이 없습니다. ';
-        note.appendChild(b);
-        note.appendChild(document.createTextNode('이번 주 측정에는 ' + D.topics.reduce((s, t2) => s + t2.conditions.length, 0) + '개 조건 질문만 있습니다. 대신 가까운 조건을 실험해 보세요: '));
+        if (!toks.length) {
+          b.textContent = '‘' + q + '’만으로는 조건을 고르기 어려워요. ';
+          note.appendChild(b);
+          note.appendChild(document.createTextNode('‘부모님 선물’, ‘편의점’처럼 상황을 한 가지 더 붙여 보세요. 이 주제의 조건: '));
+        } else {
+          b.textContent = '‘' + q + '’은 아직 6곳 AI에게 물어본 조건이 없습니다. ';
+          note.appendChild(b);
+          note.appendChild(document.createTextNode('이번 주 측정에는 ' + D.topics.reduce((s, t2) => s + t2.conditions.length, 0) + '개 조건 질문만 있습니다. 대신 가까운 조건을 실험해 보세요: '));
+        }
         const alts = t.conditions.slice(0, 3);
         alts.forEach((c, i) => {
           if (i) note.appendChild(document.createTextNode(' · '));
@@ -285,7 +294,7 @@
           note.appendChild(btn);
         });
       }
-      toast('측정된 조건이 없어 가까운 대안을 보여 드려요.');
+      toast(!toks.length ? '상황을 한 단어 더 붙여 보세요.' : '측정된 조건이 없어 가까운 대안을 보여 드려요.');
       return;
     }
     const alt = ev.target.closest('[data-lab-alt]');
