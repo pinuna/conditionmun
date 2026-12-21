@@ -3,7 +3,7 @@
 > **GenRank.com 개발·영상 공모전 2027 · 개발 트랙 출품작**
 > 배포: https://pinuna.github.io/conditionmun/
 > 저장소: https://github.com/pinuna/conditionmun
-> 시연 영상: (제출 후 채움) YouTube
+> 시연 영상: https://youtu.be/4H02ACaiDsQ (YouTube, 1분 41초, 공개)
 
 ---
 
