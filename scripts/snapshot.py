@@ -1,0 +1,370 @@
+#!/usr/bin/env python3
+"""GenRank.com API v2 스냅샷 → data/data.json
+
+- 한국 인덱스(ko), 활성(active) 질문만 사용
+- 각 질문의 최신 측정 주(week_start) 응답 가운데 현재 패널(6곳 AI)만 사용
+- API 키는 환경 변수 GENRANK_API_KEY 에서만 읽고 저장소·출력 파일에 남기지 않는다.
+
+사용:
+    GENRANK_API_KEY=... python3 scripts/snapshot.py
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections import defaultdict
+from datetime import datetime, timezone, timedelta
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+API = "https://www.genrank.com/api/v2"
+CONFIG = json.loads((ROOT / "scripts" / "config.json").read_text(encoding="utf-8"))
+TYPE_CACHE_PATH = ROOT / "scripts" / "entity_types.json"
+OUT_PATH = ROOT / "data" / "data.json"
+
+KST = timezone(timedelta(hours=9))
+
+
+def api_get(path: str, retries: int = 4):
+    key = os.environ.get("GENRANK_API_KEY", "")
+    if not key:
+        raise SystemExit("GENRANK_API_KEY 환경 변수가 없습니다.")
+    url = API + path
+    for attempt in range(retries):
+        req = urllib.request.Request(url, headers={"Authorization": "Bearer " + key})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code == 429:
+                wait = int(e.headers.get("Retry-After", "20")) + 2
+                time.sleep(wait)
+                continue
+            raise
+        except Exception:
+            if attempt == retries - 1:
+                raise
+            time.sleep(3)
+    raise RuntimeError("API 요청 실패: " + path)
+
+
+def load_type_cache() -> dict:
+    if TYPE_CACHE_PATH.exists():
+        return json.loads(TYPE_CACHE_PATH.read_text(encoding="utf-8"))
+    return {}
+
+
+def save_type_cache(cache: dict) -> None:
+    TYPE_CACHE_PATH.write_text(json.dumps(cache, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def clean_text(s: str) -> str:
+    if not s:
+        return ""
+    s = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", s)
+    s = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", s)
+    s = s.replace("[강조 표시 시작]", "").replace("[강조 표시 끝]", "")
+    s = re.sub(r"\[\s*citation[:\s]*\d+\s*\]", "", s, flags=re.I)
+    s = s.replace("**", "").replace("__", "").replace("`", "")
+    s = re.sub(r"^\s{0,3}#{1,6}\s*", "", s, flags=re.M)
+    s = re.sub(r"^\s{0,3}[-*•]\s*", "", s, flags=re.M)
+    s = re.sub(r"[ \t]+", " ", s)
+    return s.strip()
+
+
+def core_name(name: str) -> str:
+    return name.split("(")[0].strip() if "(" in name else name.strip()
+
+
+def find_span(text: str, key: str):
+    """text 에서 key 가 나오는 (start, end). 띄어쓰기를 무시한 2차 시도를 포함한다."""
+    if not key:
+        return None
+    low_text, low_key = text.lower(), key.lower()
+    i = low_text.find(low_key)
+    if i >= 0:
+        return i, i + len(key)
+    # 띄어쓰기 무시 검색
+    compact, pos = [], []
+    for idx, ch in enumerate(text):
+        if not ch.isspace():
+            compact.append(ch.lower())
+            pos.append(idx)
+    key2 = re.sub(r"\s+", "", low_key)
+    j = "".join(compact).find(key2)
+    if j >= 0:
+        return pos[j], pos[j + len(key2) - 1] + 1
+    return None
+
+
+def extract_quote(response_text: str, name: str, max_len: int = 150) -> str:
+    """응답 원문에서 후보 이름이 나온 첫 문장을 잘라 돌려준다."""
+    text = clean_text(response_text or "")
+    if not text:
+        return ""
+    core = core_name(name)
+    keys = [core]
+    # 이름 전체가 안 보이면(다른 표기·띄어쓰기 차이) 긴 낱말부터 시도
+    tokens = sorted([t for t in re.split(r"[\s,]+", core) if len(t) >= 2], key=len, reverse=True)
+    keys += tokens
+    span = None
+    for k in keys:
+        span = find_span(text, k)
+        if span:
+            break
+    if not span:
+        return ""
+    idx = span[0]
+    start = max(text.rfind("\n", 0, idx), text.rfind(". ", 0, idx), text.rfind("? ", 0, idx), text.rfind("! ", 0, idx), text.rfind("다. ", 0, idx))
+    start = 0 if start < 0 else start + 1
+    ends = [text.find(ch, idx) for ch in ["\n", ". ", "? ", "! ", "다. "]]
+    ends = [e for e in ends if e >= 0]
+    end = min(ends) + 1 if ends else len(text)
+    sent = text[start:end].strip()
+    if len(sent) > max_len:
+        rel = sent.lower().find(core.lower()[:max(2, len(core) // 2)])
+        rel = max(0, rel)
+        left = max(0, rel - max_len // 2 + len(core) // 2)
+        sent = ("…" if left > 0 else "") + sent[left:left + max_len].strip() + "…"
+    return sent
+
+
+def pick_sources(response: dict, limit: int = 3):
+    out = []
+    seen = set()
+    for c in response.get("citations") or []:
+        dom = c.get("domain") or ""
+        url = c.get("url") or ""
+        if not dom or dom in seen:
+            continue
+        seen.add(dom)
+        out.append({"domain": dom, "url": url, "title": (c.get("title") or "")[:80]})
+        if len(out) >= limit:
+            break
+    return out
+
+
+def main() -> int:
+    panel = {m["id"]: m for m in CONFIG["panel"]}
+    exclude_types = {t.lower() for t in CONFIG.get("exclude_types", [])}
+    exclude_names = set(CONFIG.get("exclude_names", []))
+    topic_exclude_contains = CONFIG.get("topic_exclude_type_contains", {})
+
+    models_resp = api_get("/models?language=ko")
+    current_panel = {m["model_id"] for m in models_resp.get("models", [])}
+    panel_ids = [mid for mid in panel if mid in current_panel]
+    if len(panel_ids) != len(panel):
+        print("경고: 현재 패널과 설정 패널이 다릅니다:", sorted(current_panel), file=sys.stderr)
+
+    out_topics = []
+    stats = {"topics": 0, "conditions": 0, "overall_absent": 0, "overall_first": 0, "distinct_top": set()}
+    week_counter = defaultdict(int)
+
+    for topic in CONFIG["topics"]:
+        tkey = topic["key"]
+        qresp = api_get(f"/categories/{urllib.parse.quote(tkey)}/questions?language=ko")
+        qmap = {q["slug"]: q for q in qresp.get("questions", [])}
+        order = [slug for slug in topic["conditions"] if slug in qmap and qmap[slug].get("status") == "active"]
+
+        # 질문 결과 (50개 이하 묶음이지만 주제당 8개 → 한 번에)
+        res = api_get("/questions/results?language=ko&slugs=" + ",".join(order))
+        results = {item["question"]["slug"]: item for item in res.get("results", [])}
+
+        rk = api_get(f"/categories/{urllib.parse.quote(tkey)}/rankings?language=ko&limit=10")
+        overall = [{"rank": r["rank"], "name": r["name"], "slug": r.get("slug"), "score": r.get("score")} for r in rk.get("rankings", [])[:5]]
+        overall1 = overall[0]["name"] if overall else None
+
+        conditions_out = []
+        pending_type_ids = {}
+
+        for slug in order:
+            item = results.get(slug)
+            if not item:
+                continue
+            q = item.get("question") or {}
+            responses = [r for r in item.get("responses", []) if r.get("model_id") in panel and r.get("model_id") in current_panel]
+            if not responses:
+                continue
+            week = max(r.get("week_start") or "" for r in responses)
+            responses = [r for r in responses if (r.get("week_start") or "") == week]
+            week_counter[week] += 1
+
+            agg = {}
+            for r in responses:
+                mid = r["model_id"]
+                for i, e in enumerate(r.get("entities") or []):
+                    eid = e.get("id")
+                    a = agg.setdefault(eid, {
+                        "id": eid, "name": e["name"], "slug": e.get("slug"),
+                        "mentions": 0, "firsts": 0, "rank_sum": 0,
+                        "models": [], "best_model": None,
+                    })
+                    a["mentions"] += 1
+                    a["rank_sum"] += i + 1
+                    if i == 0:
+                        a["firsts"] += 1
+                    a["models"].append({"id": mid, "short": panel[mid]["short"], "rank": i + 1})
+                    if a["best_model"] is None or (i + 1) < a["best_model"]["rank"]:
+                        a["best_model"] = {"id": mid, "short": panel[mid]["short"], "rank": i + 1, "response": r}
+
+            for a in agg.values():
+                a["avg_rank"] = round(a["rank_sum"] / a["mentions"], 2)
+                a["best_rank"] = min(m["rank"] for m in a["models"])
+
+            ranked = sorted(
+                agg.values(),
+                key=lambda a: (-a["firsts"], -a["mentions"], a["avg_rank"], a["name"]),
+            )
+
+            # 상위 후보의 엔티티 유형 확인 (캐시에 없으면 나중에 조회)
+            for a in ranked[:10]:
+                if a["id"] not in panel and a["id"] not in pending_type_ids:
+                    pending_type_ids[a["id"]] = a["name"]
+            conditions_out.append({
+                "slug": slug, "label": topic["conditions"].get(slug, q.get("text", "")[:20]),
+                "text": q.get("text", ""), "week_start": week, "week": None,
+                "n_models": len(responses), "n_entities": len(agg),
+                "_ranked": ranked, "_responses": responses, "_agg": agg,
+            })
+
+        # 엔티티 유형 조회
+        tcache = load_type_cache()
+        fetched = 0
+        for eid, name in pending_type_ids.items():
+            if eid in tcache:
+                continue
+            d = api_get(f"/entities/{eid}?language=ko")
+            en = d.get("entity") or {}
+            tcache[eid] = {"name": name, "type": en.get("type"), "slug": en.get("slug")}
+            fetched += 1
+            time.sleep(0.4)
+            if fetched % 25 == 0:
+                save_type_cache(tcache)
+        save_type_cache(tcache)
+
+        def allowed(a):
+            if a["name"] in exclude_names:
+                return False
+            typ = (tcache.get(a["id"], {}).get("type") or "").lower()
+            if any(t and t in typ for t in exclude_types):
+                return False
+            # 주제별 제외 유형 (예: 미용실 주제에서 헤어 제품 브랜드)
+            for extra in topic_exclude_contains.get(tkey, []):
+                if extra.lower() in typ:
+                    return False
+            return True
+
+        for c in conditions_out:
+            ranked = c.pop("_ranked")
+            agg = c.pop("_agg")
+            group = set()
+            cands = []
+            for a in ranked:
+                grp = re.sub(r"\s+", " ", re.sub(r"\s*\([^)]*\)\s*", " ", a["name"])).strip().lower()
+                if not allowed(a) or grp in group:
+                    continue
+                group.add(grp)
+                quote = ""
+                if a["best_model"]:
+                    resp = a["best_model"]["response"]
+                    quote = extract_quote(resp.get("response_text", ""), a["name"])
+                    sources = pick_sources(resp)
+                else:
+                    sources = []
+                cands.append({
+                    "name": a["name"], "slug": a.get("slug"),
+                    "mentions": a["mentions"], "firsts": a["firsts"],
+                    "avg_rank": a["avg_rank"], "best_rank": a["best_rank"],
+                    "models": [{"short": m["short"], "rank": m["rank"]} for m in a["models"]],
+                    "quote": quote,
+                    "quote_by": a["best_model"]["short"] if a["best_model"] else None,
+                    "sources": sources,
+                })
+                if len(cands) >= 6:
+                    break
+
+            # 종합 순위권 브랜드가 이 조건에서 어떻게 됐나
+            overall_check = []
+            for o in overall[:3]:
+                # 이름이 같은 엔티티 찾기
+                match = next((v for v in agg.values() if v["name"] == o["name"]), None)
+                overall_check.append({
+                    "rank": o["rank"], "name": o["name"],
+                    "mentions": match["mentions"] if match else 0,
+                    "firsts": match["firsts"] if match else 0,
+                    "avg_rank": match["avg_rank"] if match else None,
+                })
+            c["overall_check"] = overall_check
+            c["candidates"] = cands
+
+            # 통계
+            stats["conditions"] += 1
+            if overall1:
+                o1 = next((v for v in agg.values() if v["name"] == overall1), None)
+                if not o1:
+                    stats["overall_absent"] += 1
+                elif o1["firsts"] > 0:
+                    stats["overall_first"] += 1
+            for r in c["_responses"]:
+                es = r.get("entities") or []
+                if es:
+                    stats["distinct_top"].add(es[0]["name"])
+            c.pop("_responses")
+
+        # 대표 측정 주
+        week_start = max((c["week_start"] for c in conditions_out), default=None)
+        for c in conditions_out:
+            c["week"] = c["week_start"]
+
+        out_topics.append({
+            "key": tkey, "name": topic["name"], "emoji": topic.get("emoji", ""), "hook": topic.get("hook", ""),
+            "url": f"https://www.genrank.com/ko-kr/c/{tkey}",
+            "overall": overall, "overall_week": rk.get("meta", {}).get("week_start") or rk.get("meta", {}).get("week") or None,
+            "conditions": conditions_out,
+        })
+        stats["topics"] += 1
+        print(f"· {topic['name']}: 조건 {len(conditions_out)}개, 후보 {sum(len(c['candidates']) for c in conditions_out)}개")
+
+    week_start = max(week_counter, key=week_counter.get) if week_counter else None
+    methodology = None
+    try:
+        meth = api_get("/methodology?language=ko")
+        methodology = (meth.get("current") or {}).get("version")
+    except Exception:
+        pass
+
+    payload = {
+        "meta": {
+            "generated_at": datetime.now(KST).strftime("%Y-%m-%d %H:%M KST"),
+            "week_start": week_start,
+            "methodology_version": methodology,
+            "source": "GenRank.com",
+            "source_url": "https://www.genrank.com",
+            "api_docs": "https://www.genrank.com/api/v2/docs.md",
+            "panel": [{"short": m["short"], "color": m["color"]} for m in CONFIG["panel"]],
+            "stats": {
+                "topics": stats["topics"],
+                "conditions": stats["conditions"],
+                "overall_absent": stats["overall_absent"],
+                "overall_first": stats["overall_first"],
+                "distinct_top": len(stats["distinct_top"]),
+            },
+            "note": "모든 순위·후보·인용문·출처는 GenRank.com API v2 응답(한국 인덱스)에서 계산했습니다.",
+        },
+        "topics": out_topics,
+    }
+    OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    OUT_PATH.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print("저장:", OUT_PATH, f"({OUT_PATH.stat().st_size/1024:.0f} KB)")
+    print("stats:", payload["meta"]["stats"], "week:", week_start, "methodology:", methodology)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
