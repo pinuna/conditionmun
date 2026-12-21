@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>커피 — 조건문 | GenRank.com 조건 질문</title>
-<meta name="description" content="커피에 대해 GenRank.com이 6곳 AI에게 실제로 물은 조건 질문 8개. 조건 없이 물었을 때의 종합 1위는 스타벅스. 조건을 말하면 답이 달라집니다. 출처: GenRank.com">
+<title>커피 — 조건 민감도 실험실 | 조건문</title>
+<meta name="description" content="커피에 대해 GenRank.com이 6곳 AI에게 실제로 물은 조건 질문 8개. 조건마다 민감도 지수와 6곳 AI의 1위 갈림, 종합 1위 증발 여부, 조건 A/B 맞대결을 보여 줍니다. 출처: GenRank.com">
 <link rel="canonical" href="https://pinuna.github.io/conditionmun/t/products-food-coffee/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="조건문">
+<meta property="og:site_name" content="조건문 실험실">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="커피 — 조건문 | GenRank.com 조건 질문">
-<meta property="og:description" content="커피에 대해 GenRank.com이 6곳 AI에게 실제로 물은 조건 질문 8개. 조건 없이 물었을 때의 종합 1위는 스타벅스. 조건을 말하면 답이 달라집니다. 출처: GenRank.com">
+<meta property="og:title" content="커피 — 조건 민감도 실험실 | 조건문">
+<meta property="og:description" content="커피에 대해 GenRank.com이 6곳 AI에게 실제로 물은 조건 질문 8개. 조건마다 민감도 지수와 6곳 AI의 1위 갈림, 종합 1위 증발 여부, 조건 A/B 맞대결을 보여 줍니다. 출처: GenRank.com">
 <meta property="og:url" content="https://pinuna.github.io/conditionmun/t/products-food-coffee/">
 <meta property="og:image" content="https://pinuna.github.io/conditionmun/assets/og-products-food-coffee.png">
 <meta property="og:image:width" content="1200">
@@ -18,9 +18,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f6f1e8">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../assets/style.css?v=10">
-<style>@media (min-width:640px){.wrap{max-width:720px}.hero{padding-top:46px}}@media (max-width:480px){.wrap{padding:0 16px}.hero{padding-top:24px}.hero .lead{font-size:15px}.ledger-row{grid-template-columns:4.6em 1fr;gap:10px}.lnum{font-size:30px}.ltext{font-size:13.2px}.topic-row{grid-template-columns:1.8em 1fr}.q-text{font-size:22px}.cand-stats,.cand-models,.quote,.sources,.cand-linkrow{padding-left:0;margin-left:0}.btn{min-height:46px}.q-actions .btn{flex:1 1 auto}}</style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "CollectionPage", "name": "커피 조건 질문", "url": "https://pinuna.github.io/conditionmun/t/products-food-coffee/", "isPartOf": {"@type": "WebSite", "name": "조건문", "url": "https://pinuna.github.io/conditionmun/"}}</script>
+<link rel="stylesheet" href="../../assets/style.css?v=11">
+<style>@media (min-width:640px){.wrap{max-width:720px}.hero{padding-top:40px}}@media (max-width:480px){.wrap{padding:0 16px}.hero{padding-top:22px}.hero .lead{font-size:15px}.ledger-row{grid-template-columns:4.6em 1fr;gap:10px}.lnum{font-size:30px}.ltext{font-size:13.2px}.topic-row{grid-template-columns:1.8em 1fr}.q-text{font-size:22px}.cand-stats,.cand-models,.quote,.sources,.cand-linkrow{padding-left:0;margin-left:0}.btn{min-height:46px}.q-actions .btn{flex:1 1 auto}.rep-num{font-size:54px}}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "CollectionPage", "name": "커피 조건 민감도 실험실", "url": "https://pinuna.github.io/conditionmun/t/products-food-coffee/", "isPartOf": {"@type": "WebSite", "name": "조건문 실험실", "url": "https://pinuna.github.io/conditionmun/"}}</script>
 </head>
 <body data-base="../../">
 <a class="skip" href="#main">본문으로</a>
@@ -28,6 +28,7 @@
   <div class="topbar-inner">
     <a class="brand" href="../../">조건문<span class="brand-dot">.</span></a>
     <nav class="topnav" aria-label="주요 메뉴">
+      <a class="topnav-link" href="../../lab/">실험실</a>
       <a class="topnav-link" href="../../">주제</a>
       <a class="topnav-link" href="../../notes/">내 노트 <span class="pill" id="notesCount" aria-label="저장한 노트 수">0</span></a>
     </nav>
@@ -42,90 +43,141 @@
   </header>
 
   <section class="overall-box" aria-label="조건 없이 물었을 때의 종합 순위">
-    <p class="overall-label">조건 없이 물으면 — GenRank 종합 순위</p>
+    <p class="overall-label">조건 없이 물으면 — GenRank 종합 순위 (조건을 말하기 전의 ‘평균의 답’)</p>
     <ol class="overall-list"><li><span class="r">1</span><a class="n" href="https://www.genrank.com/ko-kr/e/스타벅스">스타벅스</a><span class="s">95.4</span></li><li><span class="r">2</span><a class="n" href="https://www.genrank.com/ko-kr/e/모모스커피">모모스커피</a><span class="s">80.0</span></li><li><span class="r">3</span><a class="n" href="https://www.genrank.com/ko-kr/e/프릳츠">프릳츠</a><span class="s">53.0</span></li></ol>
     <p class="fine">이 카테고리의 모든 질문 답변을 모아 GenRank.com이 매긴 주간 순위(2026-12-20 주차). 조건 하나를 말하는 순간 이 순위는 달라집니다. · <a href="https://www.genrank.com/ko-kr/c/products-food-coffee">GenRank.com 커피 전체 순위</a></p>
   </section>
 
   <section class="section">
-    <h2 class="sec-title">조건을 말해 보세요
-      <span class="sel">GenRank.com이 6곳 AI에게 실제로 물은 질문 8개</span>
+    <h2 class="sec-title">조건 민감도 기록
+      <span class="sel">GenRank.com이 6곳 AI에게 실제로 물은 질문 8개 — 지수·AI 1위 갈림·종합 1위 생존을 한 줄씩</span>
     </h2>
     <ol class="cond-list">
       <li><a class="cond-row" href="../../c/food-coffee-best-capsule-coffee/">
         <span class="cond-label">캡슐</span>
+        <span class="cond-sens"><b>67</b><em class="rep-tier t-split">갈림</em></span>
         <span class="cond-text">“맛있는 캡슐 커피 추천해 줘”</span>
         <span class="cond-go" aria-hidden="true">→</span>
-        <span class="cond-top">AI가 1위로 꼽은 곳 <b>아르페지오</b> <span class="first">3곳</span></span>
+        <span class="cond-top">AI가 1위로 꼽은 곳 <b>아르페지오</b> <span class="first">3곳</span> · 6곳 중 <b>3곳</b> 같은 1위 · 종합 1위 증발</span>
       </a></li>
       <li><a class="cond-row" href="../../c/coffee-brands-ko/">
         <span class="cond-label">가장 좋은 브랜드</span>
+        <span class="cond-sens"><b>42</b><em class="rep-tier t-wobble">흔들림</em></span>
         <span class="cond-text">“가장 좋은 커피 브랜드는?”</span>
         <span class="cond-go" aria-hidden="true">→</span>
-        <span class="cond-top">AI가 1위로 꼽은 곳 <b>스타벅스</b> <span class="first">3곳</span></span>
+        <span class="cond-top">AI가 1위로 꼽은 곳 <b>스타벅스</b> <span class="first">3곳</span> · 6곳 중 <b>3곳</b> 같은 1위 · 종합 1위 생존(4곳 언급)</span>
       </a></li>
       <li><a class="cond-row" href="../../c/food-coffee-best-bean-coffee/">
         <span class="cond-label">고소한 원두</span>
+        <span class="cond-sens"><b>92</b><em class="rep-tier t-storm">폭풍</em></span>
         <span class="cond-text">“산미 적고 고소한 원두 추천해 줘”</span>
         <span class="cond-go" aria-hidden="true">→</span>
-        <span class="cond-top">AI가 1위로 꼽은 곳 <b>Brazil Cerrado coffee bean</b> <span class="first">1곳</span></span>
+        <span class="cond-top">AI가 1위로 꼽은 곳 <b>Brazil Cerrado coffee bean</b> <span class="first">1곳</span> · 6곳 중 <b>1곳</b> 같은 1위 · 종합 1위 증발</span>
       </a></li>
       <li><a class="cond-row" href="../../c/food-coffee-best-decaf-coffee/">
         <span class="cond-label">디카페인</span>
+        <span class="cond-sens"><b>71</b><em class="rep-tier t-split">갈림</em></span>
         <span class="cond-text">“디카페인 커피 브랜드 중에 맛있는 거 추천해 줘”</span>
         <span class="cond-go" aria-hidden="true">→</span>
-        <span class="cond-top">AI가 1위로 꼽은 곳 <b>브라운체리</b> <span class="first">1곳</span></span>
+        <span class="cond-top">AI가 1위로 꼽은 곳 <b>브라운체리</b> <span class="first">1곳</span> · 1곳 중 <b>1곳</b> 같은 1위 · 종합 1위 증발</span>
       </a></li>
       <li><a class="cond-row" href="../../c/food-coffee-best-drip-bag/">
         <span class="cond-label">드립백</span>
+        <span class="cond-sens"><b>29</b><em class="rep-tier t-calm">잔잔함</em></span>
         <span class="cond-text">“드립백 커피 맛있는 브랜드 추천해 줘”</span>
         <span class="cond-go" aria-hidden="true">→</span>
-        <span class="cond-top">AI가 1위로 꼽은 곳 <b>모모스커피</b> <span class="first">4곳</span></span>
+        <span class="cond-top">AI가 1위로 꼽은 곳 <b>모모스커피</b> <span class="first">4곳</span> · 6곳 중 <b>4곳</b> 같은 1위 · 종합 1위 생존(3곳 언급)</span>
       </a></li>
       <li><a class="cond-row" href="../../c/coffees-home-brewing-ko/">
         <span class="cond-label">홈카페</span>
+        <span class="cond-sens"><b>88</b><em class="rep-tier t-storm">폭풍</em></span>
         <span class="cond-text">“홈카페용으로 가장 좋은 커피는?”</span>
         <span class="cond-go" aria-hidden="true">→</span>
-        <span class="cond-top">AI가 1위로 꼽은 곳 <b>Nespresso</b> <span class="first">1곳</span></span>
+        <span class="cond-top">AI가 1위로 꼽은 곳 <b>Nespresso</b> <span class="first">1곳</span> · 5곳 중 <b>1곳</b> 같은 1위 · 종합 1위 증발</span>
       </a></li>
       <li><a class="cond-row" href="../../c/food-coffee-best-instant-coffee/">
         <span class="cond-label">스틱</span>
+        <span class="cond-sens"><b>92</b><em class="rep-tier t-storm">폭풍</em></span>
         <span class="cond-text">“맛있는 스틱 커피 추천해 줘”</span>
         <span class="cond-go" aria-hidden="true">→</span>
-        <span class="cond-top">AI가 1위로 꼽은 곳 <b>G7 퓨어블랙</b> <span class="first">1곳</span></span>
+        <span class="cond-top">AI가 1위로 꼽은 곳 <b>G7 퓨어블랙</b> <span class="first">1곳</span> · 6곳 중 <b>1곳</b> 같은 1위 · 종합 1위 증발</span>
       </a></li>
       <li><a class="cond-row" href="../../c/food-coffee-best-rtd-coffee/">
         <span class="cond-label">편의점 컵커피</span>
+        <span class="cond-sens"><b>71</b><em class="rep-tier t-split">갈림</em></span>
         <span class="cond-text">“편의점 컵커피 중에 맛있는 거 추천해 줘”</span>
         <span class="cond-go" aria-hidden="true">→</span>
-        <span class="cond-top">AI가 1위로 꼽은 곳 <b>매일유업 바리스타룰스 시리즈</b> <span class="first">2곳</span></span>
+        <span class="cond-top">AI가 1위로 꼽은 곳 <b>매일유업 바리스타룰스 시리즈</b> <span class="first">2곳</span> · 4곳 중 <b>2곳</b> 같은 1위 · 종합 1위 증발</span>
       </a></li>
     </ol>
   </section>
 
-
-  <section class="builder" data-topic="커피" aria-label="조건 조합기">
-    <h2 class="sec-title">조건 여러 개를 겹쳐 물어보기
-      <span class="sel">내 상황에 맞는 조건을 2~4개 고르면, 내 AI에게 물어볼 질문 문장과 GenRank.com이 실제로 물은 가까운 질문을 만들어 줍니다</span>
+  <section class="block" aria-label="조건 A/B 맞대결">
+    <h2 class="sec-title">조건 A vs B 맞대결
+      <span class="sel">같은 주제에서 조건 하나만 바꿨을 때 6곳 AI의 1위가 어떻게 바뀌는지 — 이 주제 28가지</span>
     </h2>
-    <div class="bchips" role="group" aria-label="조건 고르기"><button type="button" class="bchip" data-label="캡슐" data-slug="food-coffee-best-capsule-coffee" aria-pressed="false">캡슐</button><button type="button" class="bchip" data-label="가장 좋은 브랜드" data-slug="coffee-brands-ko" aria-pressed="false">가장 좋은 브랜드</button><button type="button" class="bchip" data-label="고소한 원두" data-slug="food-coffee-best-bean-coffee" aria-pressed="false">고소한 원두</button><button type="button" class="bchip" data-label="디카페인" data-slug="food-coffee-best-decaf-coffee" aria-pressed="false">디카페인</button><button type="button" class="bchip" data-label="드립백" data-slug="food-coffee-best-drip-bag" aria-pressed="false">드립백</button><button type="button" class="bchip" data-label="홈카페" data-slug="coffees-home-brewing-ko" aria-pressed="false">홈카페</button><button type="button" class="bchip" data-label="스틱" data-slug="food-coffee-best-instant-coffee" aria-pressed="false">스틱</button><button type="button" class="bchip" data-label="편의점 컵커피" data-slug="food-coffee-best-rtd-coffee" aria-pressed="false">편의점 컵커피</button></div>
-    <div class="bout" id="builderOut" aria-live="polite"></div>
+    <ul class="ab-list"><li><a class="ab-link" href="../../ab/products-food-coffee/food-coffee-best-capsule-coffee--vs--coffee-brands-ko/"><span class="ab-link-q">‘캡슐’ <span class="vs">vs</span> ‘가장 좋은 브랜드’</span><span class="ab-link-r"><b>6곳 중 6곳</b> 1위 바뀜 · 공통 후보 0곳 · 모두 바뀜</span></a></li><li><a class="ab-link" href="../../ab/products-food-coffee/food-coffee-best-capsule-coffee--vs--food-coffee-best-bean-coffee/"><span class="ab-link-q">‘캡슐’ <span class="vs">vs</span> ‘고소한 원두’</span><span class="ab-link-r"><b>6곳 중 6곳</b> 1위 바뀜 · 공통 후보 0곳 · 모두 바뀜</span></a></li></ul>
+    <details class="ab-all"><summary>전체 맞대결 28가지 보기</summary><ul><li><a href="../../ab/products-food-coffee/coffee-brands-ko--vs--food-coffee-best-bean-coffee/">‘가장 좋은 브랜드’ vs ‘고소한 원두’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/products-food-coffee/coffee-brands-ko--vs--food-coffee-best-decaf-coffee/">‘가장 좋은 브랜드’ vs ‘디카페인’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/products-food-coffee/coffee-brands-ko--vs--coffees-home-brewing-ko/">‘가장 좋은 브랜드’ vs ‘홈카페’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/products-food-coffee/coffee-brands-ko--vs--food-coffee-best-instant-coffee/">‘가장 좋은 브랜드’ vs ‘스틱’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/products-food-coffee/coffee-brands-ko--vs--food-coffee-best-rtd-coffee/">‘가장 좋은 브랜드’ vs ‘편의점 컵커피’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/products-food-coffee/food-coffee-best-bean-coffee--vs--food-coffee-best-decaf-coffee/">‘고소한 원두’ vs ‘디카페인’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/products-food-coffee/food-coffee-best-bean-coffee--vs--food-coffee-best-drip-bag/">‘고소한 원두’ vs ‘드립백’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/products-food-coffee/food-coffee-best-bean-coffee--vs--food-coffee-best-instant-coffee/">‘고소한 원두’ vs ‘스틱’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/products-food-coffee/food-coffee-best-bean-coffee--vs--food-coffee-best-rtd-coffee/">‘고소한 원두’ vs ‘편의점 컵커피’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/products-food-coffee/food-coffee-best-drip-bag--vs--coffees-home-brewing-ko/">‘드립백’ vs ‘홈카페’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/products-food-coffee/food-coffee-best-drip-bag--vs--food-coffee-best-instant-coffee/">‘드립백’ vs ‘스틱’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/products-food-coffee/food-coffee-best-drip-bag--vs--food-coffee-best-rtd-coffee/">‘드립백’ vs ‘편의점 컵커피’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/products-food-coffee/food-coffee-best-decaf-coffee--vs--food-coffee-best-drip-bag/">‘디카페인’ vs ‘드립백’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/products-food-coffee/food-coffee-best-decaf-coffee--vs--food-coffee-best-instant-coffee/">‘디카페인’ vs ‘스틱’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/products-food-coffee/food-coffee-best-instant-coffee--vs--food-coffee-best-rtd-coffee/">‘스틱’ vs ‘편의점 컵커피’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/products-food-coffee/food-coffee-best-capsule-coffee--vs--coffee-brands-ko/">‘캡슐’ vs ‘가장 좋은 브랜드’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/products-food-coffee/food-coffee-best-capsule-coffee--vs--food-coffee-best-bean-coffee/">‘캡슐’ vs ‘고소한 원두’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/products-food-coffee/food-coffee-best-capsule-coffee--vs--food-coffee-best-decaf-coffee/">‘캡슐’ vs ‘디카페인’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/products-food-coffee/food-coffee-best-capsule-coffee--vs--food-coffee-best-drip-bag/">‘캡슐’ vs ‘드립백’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/products-food-coffee/food-coffee-best-capsule-coffee--vs--coffees-home-brewing-ko/">‘캡슐’ vs ‘홈카페’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/products-food-coffee/food-coffee-best-capsule-coffee--vs--food-coffee-best-instant-coffee/">‘캡슐’ vs ‘스틱’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/products-food-coffee/food-coffee-best-capsule-coffee--vs--food-coffee-best-rtd-coffee/">‘캡슐’ vs ‘편의점 컵커피’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/products-food-coffee/coffees-home-brewing-ko--vs--food-coffee-best-instant-coffee/">‘홈카페’ vs ‘스틱’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/products-food-coffee/coffees-home-brewing-ko--vs--food-coffee-best-rtd-coffee/">‘홈카페’ vs ‘편의점 컵커피’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/products-food-coffee/coffee-brands-ko--vs--food-coffee-best-drip-bag/">‘가장 좋은 브랜드’ vs ‘드립백’</a> — 6곳 중 6곳 1위 바뀜 · 공통 1곳</li><li><a href="../../ab/products-food-coffee/food-coffee-best-bean-coffee--vs--coffees-home-brewing-ko/">‘고소한 원두’ vs ‘홈카페’</a> — 6곳 중 6곳 1위 바뀜 · 공통 1곳</li><li><a href="../../ab/products-food-coffee/food-coffee-best-decaf-coffee--vs--coffees-home-brewing-ko/">‘디카페인’ vs ‘홈카페’</a> — 5곳 중 5곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/products-food-coffee/food-coffee-best-decaf-coffee--vs--food-coffee-best-rtd-coffee/">‘디카페인’ vs ‘편의점 컵커피’</a> — 5곳 중 5곳 1위 바뀜 · 공통 0곳</li></ul></details>
   </section>
 
-  <p class="fine">출처: GenRank.com · 측정 주 2026-12-20 · 각 조건의 ‘AI가 1위로 꼽은 곳’은 그 조건 질문에 6곳 AI가 답한 내용에서 가장 많이 1위로 불린 후보입니다.</p>
+  <div class="topic-widget"><section class="lab-widget" data-lab-widget data-topic="products-food-coffee" data-selected="coffees-home-brewing-ko,food-coffee-best-bean-coffee" data-presets='[{&quot;name&quot;: &quot;아침 홈카페&quot;, &quot;slugs&quot;: [&quot;coffees-home-brewing-ko&quot;, &quot;food-coffee-best-bean-coffee&quot;]}, {&quot;name&quot;: &quot;사무실 스틱&quot;, &quot;slugs&quot;: [&quot;food-coffee-best-instant-coffee&quot;, &quot;food-coffee-best-rtd-coffee&quot;]}]' aria-label="내 조건 처방전">
+  <h2 class="sec-title">커피 조건으로 처방전 만들기
+    <span class="sel">이 주제의 조건을 1~4개 고르거나, 다른 주제로 바꿔 실험해 보세요</span>
+  </h2>
+  <div class="lab-step">
+    <p class="lab-k">1. 주제</p>
+    <div class="lab-topics" role="group" aria-label="주제 고르기"><button type="button" class="tchip" data-lab-topic="products-food-wine" aria-pressed="false">와인</button><button type="button" class="tchip" data-lab-topic="places-accommodations" aria-pressed="false">숙소</button><button type="button" class="tchip on" data-lab-topic="products-food-coffee" aria-pressed="true">커피</button><button type="button" class="tchip" data-lab-topic="services-beauty-hair" aria-pressed="false">미용실</button><button type="button" class="tchip" data-lab-topic="products-pets-dog-food" aria-pressed="false">강아지 사료</button><button type="button" class="tchip" data-lab-topic="services-financial-creditcards" aria-pressed="false">신용카드</button><button type="button" class="tchip" data-lab-topic="services-health-dental" aria-pressed="false">치과</button></div>
+    <p class="lab-k">2. 내 상황에 맞는 조건 <span class="fine">(1~4개 · 고르는 대로 결과가 달라집니다)</span></p>
+    <div class="lab-conds" data-lab-conds role="group" aria-label="조건 고르기"><button type="button" class="cchip" data-lab-cond="food-coffee-best-capsule-coffee" aria-pressed="false">캡슐</button><button type="button" class="cchip" data-lab-cond="coffee-brands-ko" aria-pressed="false">가장 좋은 브랜드</button><button type="button" class="cchip on" data-lab-cond="food-coffee-best-bean-coffee" aria-pressed="true">고소한 원두</button><button type="button" class="cchip" data-lab-cond="food-coffee-best-decaf-coffee" aria-pressed="false">디카페인</button><button type="button" class="cchip" data-lab-cond="food-coffee-best-drip-bag" aria-pressed="false">드립백</button><button type="button" class="cchip on" data-lab-cond="coffees-home-brewing-ko" aria-pressed="true">홈카페</button><button type="button" class="cchip" data-lab-cond="food-coffee-best-instant-coffee" aria-pressed="false">스틱</button><button type="button" class="cchip" data-lab-cond="food-coffee-best-rtd-coffee" aria-pressed="false">편의점 컵커피</button></div>
+    <div class="lab-free">
+      <label class="lab-k" for="labFree">3. 내 상황을 한 줄로 적어 보기 <span class="fine">(선택 · 측정된 조건 53개에서 가까운 것을 찾아 줍니다)</span></label>
+      <div class="lab-free-row">
+        <input id="labFree" class="lab-free-in" type="search" placeholder="예) 부모님 선물, 편의점, 첫 카드" autocomplete="off">
+        <button type="button" class="btn small" data-lab-find>가까운 조건 찾기</button>
+      </div>
+      <p class="empty-note" data-lab-empty hidden></p>
+    </div>
+    <p class="q-actions lab-run-row"><button type="button" class="btn btn-primary" data-lab-run>처방전 만들기</button><a class="btn" href="../../lab/">실험실 전체 보기 →</a></p>
+  </div>
+  <div class="lab-out" data-lab-out aria-live="polite"><div class="report" data-report="products-food-coffee:coffees-home-brewing-ko,food-coffee-best-bean-coffee">
+  <p class="rep-kicker">조건 처방전 · 커피</p>
+  <p class="rep-score"><span class="rep-num">90</span><span class="rep-of">/100</span><span class="rep-tier t-storm">폭풍</span></p>
+  <p class="rep-desc">6곳 AI의 1위가 거의 다 갈리고 종합 1위도 흔적이 없는 조건</p>
+  <p class="rep-conds"><span class="rep-k">고른 조건 2개</span> <a href="../../c/coffees-home-brewing-ko/">홈카페</a> · <a href="../../c/food-coffee-best-bean-coffee/">고소한 원두</a> <span class="rep-arrow">→</span> “홈카페, 고소한 원두 조건에 맞는 커피 추천해 줘”</p>
+  <ul class="rep-facts">
+    <li><span class="fk">가장 예민한 조건</span><span class="fv"><a href="../../c/food-coffee-best-bean-coffee/">‘고소한 원두’</a> <b>92점 · 폭풍</b> — 6곳 중 <b>1곳</b>만 같은 후보를 1위로, 서로 다른 1위 후보 <b>6곳</b></span></li>
+    <li><span class="fk">종합 1위</span><span class="fv"><b>‘스타벅스’</b> — 고른 2개 조건 중 <b>2개</b>에서 6곳 답변에 나오지 않음</span></li>
+    <li><span class="fk">맞대결</span><span class="fv"><a href="../../ab/products-food-coffee/food-coffee-best-bean-coffee--vs--coffees-home-brewing-ko/">‘고소한 원두’ vs ‘홈카페’</a> — 6곳 중 <b>6곳</b>의 1위가 바뀜 · 공통 후보 <b>1곳</b></span></li>
+  </ul>
+  <div class="rep-rx">
+    <p class="rep-rx-k">오늘의 처방</p>
+    <ol>
+      <li>6곳 AI의 1위가 거의 다 갈립니다. 한 AI의 답을 정답처럼 쓰지 말고, 아래 질문 문장을 AI 두 곳 이상에 똑같이 물어 겹치는 후보를 고르세요.</li>
+      <li>종합 1위 ‘스타벅스’가 고른 2개 조건 중 <b>2개</b>에서 6곳 AI 답변에 한 번도 나오지 않았습니다. 검색 1위가 내 조건의 답은 아닙니다.</li>
+      <li>맞대결 추천: ‘고소한 원두’ ↔ ‘홈카페’ — 1위 후보를 꼽은 AI 6곳 중 6곳의 1위가 바뀝니다. 함께 오른 후보 1곳.</li>
+    </ol>
+  </div>
+  <p class="q-actions rep-acts"><button type="button" class="btn" data-copy-q="홈카페, 고소한 원두 조건에 맞는 커피 추천해 줘">질문 문장 복사</button><button type="button" class="btn" data-ics="products-food-coffee:coffees-home-brewing-ko,food-coffee-best-bean-coffee">실험 일정(.ics)</button><button type="button" class="btn" data-card="food-coffee-best-bean-coffee">조건 카드 PNG</button></p>
+  <p class="fine">출처: GenRank.com · 측정 주 2026-12-20 · 민감도 지수는 6곳 AI의 1위 갈림·종합 1위 증발·1위 후보 분산으로 계산한 이 사이트의 값입니다.</p>
+</div></div>
+</section></div>
+
+  <p class="fine">출처: GenRank.com · 측정 주 2026-12-20 · 민감도 지수는 6곳 AI의 1위 갈림(0.50)·종합 1위 증발(0.25)·1위 후보 분산(0.25)으로 계산합니다. <a href="../../how/">계산식 보기 →</a></p>
 </div>
 </main>
 <footer class="site-footer">
   <div class="wrap">
-    <p class="footer-brand">조건문 <span>— AI에게는 조건을 말해야 합니다</span></p>
-    <p class="footer-note">순위·후보·인용문·출처는 모두 <a href="https://www.genrank.com/ko-kr">GenRank.com</a> 공개 API v2(한국 인덱스) 응답에서 계산했습니다. AI가 추천한 순위는 품질이나 판매 순위가 아닙니다.</p>
+    <p class="footer-brand">조건문 실험실 <span>— 조건을 바꾸면 6곳 AI의 1위가 어떻게 바뀌는지 재는 실험실 · 만든 사람 김서현</span></p>
+    <p class="footer-note">순위·후보·인용문·출처는 모두 <a href="https://www.genrank.com/ko-kr">GenRank.com</a> 공개 API v2(한국 인덱스) 응답에서 계산했습니다. 조건 민감도 지수와 맞대결 결과는 그 응답으로 이 사이트가 계산한 값입니다. AI가 추천한 순위는 품질이나 판매 순위가 아닙니다.</p>
     <p class="footer-meta">측정 주 2026-12-20 (한국 인덱스 주간) · 방법론 v7.2 · 다음 측정 주 2026-12-27 · 조건 질문 53개 · 주제 7개 · 스냅샷 2026-12-21 15:44 KST</p>
     <p class="live-check" id="liveCheck" role="status" aria-live="polite">스냅샷 확인 중…</p>
-    <p class="footer-links"><a href="../../how/">데이터를 만드는 코드와 실행 방법</a> · <a href="https://github.com/pinuna/conditionmun">GitHub 저장소 pinuna/conditionmun</a></p>
+    <p class="footer-links"><a href="../../how/">민감도 지수 계산식과 데이터를 만드는 코드</a> · <a href="../../lab/">조건 민감도 실험실</a> · <a href="https://github.com/pinuna/conditionmun">GitHub 저장소 pinuna/conditionmun</a></p>
   </div>
 </footer>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="../../assets/conditions.js?v=10" defer></script>
-<script src="../../assets/app.js?v=10" defer></script>
+<script src="../../assets/conditions.js?v=11" defer></script>
+<script src="../../assets/lab_data.js?v=11" defer></script>
+<script src="../../assets/app.js?v=11" defer></script>
+<script src="../../assets/lab.js?v=11" defer></script>
 </body>
 </html>

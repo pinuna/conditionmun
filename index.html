@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>조건문 — AI에게는 조건을 말해야 합니다</title>
-<meta name="description" content="GenRank.com이 6곳 AI에게 실제로 던진 조건 질문 53개로, 조건을 말했을 때만 보이는 후보와 ‘종합 1위는 어디 갔나’를 보여 주는 앱. 출처: GenRank.com">
+<title>조건문 실험실 — AI에게는 조건을 말해야 합니다</title>
+<meta name="description" content="GenRank.com이 6곳 AI에게 실제로 던진 조건 질문 53개로 내 조건을 고르면 6곳 AI가 얼마나 갈리는지 ‘조건 민감도 지수’와 개인 처방전, 조건 A/B 맞대결을 만들어 주는 실험실. 출처: GenRank.com">
 <link rel="canonical" href="https://pinuna.github.io/conditionmun/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="조건문">
+<meta property="og:site_name" content="조건문 실험실">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="조건문 — AI에게는 조건을 말해야 합니다">
-<meta property="og:description" content="GenRank.com이 6곳 AI에게 실제로 던진 조건 질문 53개로, 조건을 말했을 때만 보이는 후보와 ‘종합 1위는 어디 갔나’를 보여 주는 앱. 출처: GenRank.com">
+<meta property="og:title" content="조건문 실험실 — AI에게는 조건을 말해야 합니다">
+<meta property="og:description" content="GenRank.com이 6곳 AI에게 실제로 던진 조건 질문 53개로 내 조건을 고르면 6곳 AI가 얼마나 갈리는지 ‘조건 민감도 지수’와 개인 처방전, 조건 A/B 맞대결을 만들어 주는 실험실. 출처: GenRank.com">
 <meta property="og:url" content="https://pinuna.github.io/conditionmun/">
 <meta property="og:image" content="https://pinuna.github.io/conditionmun/assets/og.png">
 <meta property="og:image:width" content="1200">
@@ -18,9 +18,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f6f1e8">
 <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./assets/style.css?v=10">
-<style>@media (min-width:640px){.wrap{max-width:720px}.hero{padding-top:46px}}@media (max-width:480px){.wrap{padding:0 16px}.hero{padding-top:24px}.hero .lead{font-size:15px}.ledger-row{grid-template-columns:4.6em 1fr;gap:10px}.lnum{font-size:30px}.ltext{font-size:13.2px}.topic-row{grid-template-columns:1.8em 1fr}.q-text{font-size:22px}.cand-stats,.cand-models,.quote,.sources,.cand-linkrow{padding-left:0;margin-left:0}.btn{min-height:46px}.q-actions .btn{flex:1 1 auto}}</style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "조건문", "url": "https://pinuna.github.io/conditionmun/", "description": "GenRank.com이 6곳 AI에게 실제로 던진 조건 질문 53개로, 조건을 말했을 때만 보이는 후보를 보여 주는 앱", "inLanguage": "ko"}</script>
+<link rel="stylesheet" href="./assets/style.css?v=11">
+<style>@media (min-width:640px){.wrap{max-width:720px}.hero{padding-top:40px}}@media (max-width:480px){.wrap{padding:0 16px}.hero{padding-top:22px}.hero .lead{font-size:15px}.ledger-row{grid-template-columns:4.6em 1fr;gap:10px}.lnum{font-size:30px}.ltext{font-size:13.2px}.topic-row{grid-template-columns:1.8em 1fr}.q-text{font-size:22px}.cand-stats,.cand-models,.quote,.sources,.cand-linkrow{padding-left:0;margin-left:0}.btn{min-height:46px}.q-actions .btn{flex:1 1 auto}.rep-num{font-size:54px}}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "조건문 실험실", "url": "https://pinuna.github.io/conditionmun/", "description": "GenRank.com이 6곳 AI에게 실제로 던진 조건 질문 53개로, 내가 고른 조건에서 6곳 AI가 얼마나 갈리는지 ‘조건 민감도 지수’와 개인 처방전·조건 A/B 맞대결로 보여 주는 실험실", "inLanguage": "ko"}</script>
 </head>
 <body data-base="./">
 <a class="skip" href="#main">본문으로</a>
@@ -28,6 +28,7 @@
   <div class="topbar-inner">
     <a class="brand" href="./">조건문<span class="brand-dot">.</span></a>
     <nav class="topnav" aria-label="주요 메뉴">
+      <a class="topnav-link" href="./lab/">실험실</a>
       <a class="topnav-link" href="./" aria-current="page">주제</a>
       <a class="topnav-link" href="./notes/">내 노트 <span class="pill" id="notesCount" aria-label="저장한 노트 수">0</span></a>
     </nav>
@@ -36,75 +37,144 @@
 <main id="main">
 <div class="wrap page">
   <section class="hero">
+    <p class="kicker">조건문 실험실 · GenRank.com 개발 트랙 0218</p>
     <h1>AI에게는 조건을 말해야 합니다<span class="accent">.</span></h1>
-    <p class="lead">‘와인 추천해 줘’와 ‘부모님 선물용 와인 추천해 줘’는 다른 질문입니다. GenRank.com이 6곳 AI에게 실제로 던진 조건 질문으로, 조건을 말했을 때만 보이는 후보를 꺼냅니다.</p>
+    <p class="lead">‘와인 추천해 줘’와 ‘부모님 선물용 와인 추천해 줘’는 다른 질문입니다. 내 상황을 <strong>조건 2~4개</strong>로 고르면 6곳 AI가 얼마나 갈리는지 <strong>‘조건 민감도 지수’</strong>로 재서, 오늘 해 볼 실험 처방전과 조건 A/B 맞대결을 만들어 드리는 실험실입니다.</p>
+    <p class="q-actions hero-acts"><a class="btn btn-primary" href="#lab">내 조건 처방전 만들기</a> <a class="btn" href="#ab-example">조건 A/B 맞대결 보기</a></p>
+    <p class="hero-note fine">이번 주 실험실 기록 · 조건 질문 53개 · 평균 민감도 <b>65.6</b>/100 · ‘갈림’ 이상 <b>30</b>개 · ‘폭풍’ <b>13</b>개</p>
+  </section>
+
+  <div id="lab" class="home-widget"><section class="lab-widget" data-lab-widget data-topic="products-food-wine" data-selected="food-wine-best-wine-gift,food-wine-best-wine-pairing-2" data-presets='[{&quot;name&quot;: &quot;부모님 선물 와인&quot;, &quot;slugs&quot;: [&quot;food-wine-best-wine-gift&quot;, &quot;food-wine-best-wine-pairing-2&quot;]}, {&quot;name&quot;: &quot;편의점에서 한 병&quot;, &quot;slugs&quot;: [&quot;food-wine-best-general&quot;, &quot;budget-friendly-wines-ko&quot;]}]' aria-label="내 조건 처방전">
+  <h2 class="sec-title">내 조건 처방전 만들기
+    <span class="sel">주제와 조건을 2~4개 고르면 6곳 AI가 얼마나 갈리는지 계산해 처방전을 만들어 드립니다</span>
+  </h2>
+  <div class="lab-step">
+    <p class="lab-k">1. 주제</p>
+    <div class="lab-topics" role="group" aria-label="주제 고르기"><button type="button" class="tchip on" data-lab-topic="products-food-wine" aria-pressed="true">와인</button><button type="button" class="tchip" data-lab-topic="places-accommodations" aria-pressed="false">숙소</button><button type="button" class="tchip" data-lab-topic="products-food-coffee" aria-pressed="false">커피</button><button type="button" class="tchip" data-lab-topic="services-beauty-hair" aria-pressed="false">미용실</button><button type="button" class="tchip" data-lab-topic="products-pets-dog-food" aria-pressed="false">강아지 사료</button><button type="button" class="tchip" data-lab-topic="services-financial-creditcards" aria-pressed="false">신용카드</button><button type="button" class="tchip" data-lab-topic="services-health-dental" aria-pressed="false">치과</button></div>
+    <p class="lab-k">2. 내 상황에 맞는 조건 <span class="fine">(1~4개 · 고르는 대로 결과가 달라집니다)</span></p>
+    <div class="lab-conds" data-lab-conds role="group" aria-label="조건 고르기"><button type="button" class="cchip" data-lab-cond="food-wine-best-general" aria-pressed="false">편의점에서</button><button type="button" class="cchip" data-lab-cond="food-wine-best-red-wine" aria-pressed="false">레드</button><button type="button" class="cchip" data-lab-cond="budget-friendly-wines-ko" aria-pressed="false">가성비</button><button type="button" class="cchip" data-lab-cond="food-wine-best-white-wine" aria-pressed="false">화이트</button><button type="button" class="cchip on" data-lab-cond="food-wine-best-wine-gift" aria-pressed="true">부모님 선물</button><button type="button" class="cchip" data-lab-cond="wines-beginners-ko" aria-pressed="false">입문자</button><button type="button" class="cchip" data-lab-cond="food-wine-best-sparkling-wine" aria-pressed="false">파티·모임 스파클링</button><button type="button" class="cchip on" data-lab-cond="food-wine-best-wine-pairing-2" aria-pressed="true">스테이크 페어링</button></div>
+    <div class="lab-free">
+      <label class="lab-k" for="labFree">3. 내 상황을 한 줄로 적어 보기 <span class="fine">(선택 · 측정된 조건 53개에서 가까운 것을 찾아 줍니다)</span></label>
+      <div class="lab-free-row">
+        <input id="labFree" class="lab-free-in" type="search" placeholder="예) 부모님 선물, 편의점, 첫 카드" autocomplete="off">
+        <button type="button" class="btn small" data-lab-find>가까운 조건 찾기</button>
+      </div>
+      <p class="empty-note" data-lab-empty hidden></p>
+    </div>
+    <p class="q-actions lab-run-row"><button type="button" class="btn btn-primary" data-lab-run>처방전 만들기</button><a class="btn" href="./lab/">실험실 전체 보기 →</a></p>
+  </div>
+  <div class="lab-out" data-lab-out aria-live="polite"><div class="report" data-report="products-food-wine:food-wine-best-wine-gift,food-wine-best-wine-pairing-2">
+  <p class="rep-kicker">조건 처방전 · 와인</p>
+  <p class="rep-score"><span class="rep-num">71</span><span class="rep-of">/100</span><span class="rep-tier t-split">갈림</span></p>
+  <p class="rep-desc">AI마다 1위가 갈리고 종합 1위가 사라지기 쉬운 조건</p>
+  <p class="rep-conds"><span class="rep-k">고른 조건 2개</span> <a href="./c/food-wine-best-wine-gift/">부모님 선물</a> · <a href="./c/food-wine-best-wine-pairing-2/">스테이크 페어링</a> <span class="rep-arrow">→</span> “부모님 선물, 스테이크 페어링 조건에 맞는 와인 추천해 줘”</p>
+  <ul class="rep-facts">
+    <li><span class="fk">가장 예민한 조건</span><span class="fv"><a href="./c/food-wine-best-wine-pairing-2/">‘스테이크 페어링’</a> <b>75점 · 갈림</b> — 6곳 중 <b>1곳</b>만 같은 후보를 1위로, 서로 다른 1위 후보 <b>2곳</b></span></li>
+    <li><span class="fk">종합 1위</span><span class="fv"><b>‘몬테스 알파 카베르네 소비뇽’</b> — 고른 2개 조건 중 <b>1개</b>에서 6곳 답변에 나오지 않음</span></li>
+    <li><span class="fk">맞대결</span><span class="fv"><a href="./ab/products-food-wine/food-wine-best-wine-gift--vs--food-wine-best-wine-pairing-2/">‘스테이크 페어링’ vs ‘부모님 선물’</a> — 6곳 중 <b>6곳</b>의 1위가 바뀜 · 공통 후보 <b>0곳</b></span></li>
+  </ul>
+  <div class="rep-rx">
+    <p class="rep-rx-k">오늘의 처방</p>
+    <ol>
+      <li>AI마다 1위가 갈립니다. 가장 예민한 ‘스테이크 페어링’ 조건을 붙인 질문 문장을 두 곳 이상 AI에 물어, 겹치는 후보부터 보세요.</li>
+      <li>종합 1위 ‘몬테스 알파 카베르네 소비뇽’가 고른 2개 조건 중 <b>1개</b>에서 6곳 AI 답변에 한 번도 나오지 않았습니다. 검색 1위가 내 조건의 답은 아닙니다.</li>
+      <li>맞대결 추천: ‘스테이크 페어링’ ↔ ‘부모님 선물’ — 1위 후보를 꼽은 AI 6곳 중 6곳의 1위가 바뀝니다. 함께 오른 후보 0곳.</li>
+    </ol>
+  </div>
+  <p class="q-actions rep-acts"><button type="button" class="btn" data-copy-q="부모님 선물, 스테이크 페어링 조건에 맞는 와인 추천해 줘">질문 문장 복사</button><button type="button" class="btn" data-ics="products-food-wine:food-wine-best-wine-gift,food-wine-best-wine-pairing-2">실험 일정(.ics)</button><button type="button" class="btn" data-card="food-wine-best-wine-pairing-2">조건 카드 PNG</button></p>
+  <p class="fine">출처: GenRank.com · 측정 주 2026-12-20 · 민감도 지수는 6곳 AI의 1위 갈림·종합 1위 증발·1위 후보 분산으로 계산한 이 사이트의 값입니다.</p>
+</div></div>
+</section></div>
+  <section class="section" aria-label="같은 주제, 다른 사람 — 다른 결과">
+    <h2 class="sec-title">같은 커피 주제, 세 사람 — 결과가 이렇게 다릅니다
+      <span class="sel">같은 6곳 AI 데이터라도 내가 고른 조건에 따라 민감도 지수·처방·맞대결이 달라집니다 (행을 누르면 그 조합으로 실험실이 열립니다)</span>
+    </h2>
+    <ul class="people-list">
+      <li><a class="person-row" href="lab/?topic=products-food-coffee&amp;c=coffees-home-brewing-ko,food-coffee-best-bean-coffee"><span class="person-name">집에서 아침 홈카페</span><span class="person-who">집에서 아침 커피를 내려 마시는 사람 · “홈카페, 고소한 원두”</span><span class="person-score"><b>90</b><small>/100</small><em class="rep-tier t-storm">폭풍</em></span><span class="person-note">가장 예민한 조건 ‘고소한 원두’ 92점 · 종합 1위 증발 2/2 · 맞대결 6/6곳 1위 바뀜</span></a></li>
+      <li><a class="person-row" href="lab/?topic=products-food-coffee&amp;c=food-coffee-best-instant-coffee,food-coffee-best-rtd-coffee"><span class="person-name">사무실 서랍엔 스틱</span><span class="person-who">회사에서 간편하게 타 마시는 사람 · “스틱, 편의점 컵커피”</span><span class="person-score"><b>82</b><small>/100</small><em class="rep-tier t-split">갈림</em></span><span class="person-note">가장 예민한 조건 ‘스틱’ 92점 · 종합 1위 증발 2/2 · 맞대결 6/6곳 1위 바뀜</span></a></li>
+      <li><a class="person-row" href="lab/?topic=products-food-coffee&amp;c=coffee-brands-ko,food-coffee-best-drip-bag"><span class="person-name">그냥 가장 좋은 브랜드</span><span class="person-who">브랜드 이름만 알고 시작하는 사람 · “가장 좋은 브랜드, 드립백”</span><span class="person-score"><b>36</b><small>/100</small><em class="rep-tier t-calm">잔잔함</em></span><span class="person-note">가장 예민한 조건 ‘가장 좋은 브랜드’ 42점 · 종합 1위 증발 0/2 · 맞대결 6/6곳 1위 바뀜</span></a></li>
+    </ul>
+  </section>
+  <section class="section" id="ab-example" aria-label="조건 A/B 맞대결 예시">
+    <h2 class="sec-title">조건 하나만 바꿔 본 맞대결
+      <span class="sel">같은 와인 주제에서 ‘부모님 선물’과 ‘편의점에서’ — 6곳 AI의 1위가 어떻게 바뀌는지</span>
+    </h2>
+    <div class="ab-mini">
+      <p class="ab-mini-q"><span class="ab-tag">A</span> “부모님 선물용 와인 추천해 줘”</p>
+      <p class="ab-mini-q"><span class="ab-tag">B</span> “편의점에서 사기 좋은 와인 추천해 줘”</p>
+      <p class="ab-big"><b>6</b><span>/ 6곳의 1위가 바뀐다</span> <em class="rep-tier t-storm">모두 바뀜</em></p>
+      <p class="ab-sub">함께 오른 후보 <b>0곳</b> · A에만 <b>6곳</b> · B에만 <b>6곳</b> — 조건 하나로 후보가 완전히 갈렸습니다.</p>
+      <ul class="ab-rows"><li class="changed"><span class="abm"><i style="background:#d97757"></i>Claude</span><span class="abp">베라몬테 레세르바 카버네 소비뇽</span><span class="abv" aria-hidden="true">→</span><span class="abp">Montes Classic Chardonnay</span><span class="abf">바뀜</span></li><li class="changed"><span class="abm"><i style="background:#10a37f"></i>GPT</span><span class="abp">1865 까베르네 소비뇽</span><span class="abv" aria-hidden="true">→</span><span class="abp">CU 음mmm! 메를로</span><span class="abf">바뀜</span></li><li class="changed"><span class="abm"><i style="background:#4285f4"></i>Gemini</span><span class="abp">케이머스</span><span class="abv" aria-hidden="true">→</span><span class="abp">몬테스 클래식 카베르네 소비뇽</span><span class="abf">바뀜</span></li><li class="changed"><span class="abm"><i style="background:#34a853"></i>구글 AI 개요</span><span class="abp">모에 샹동 임페리얼</span><span class="abv" aria-hidden="true">→</span><span class="abp">까시에로 디아블로 카베르네 소비뇽</span><span class="abf">바뀜</span></li><li class="changed"><span class="abm"><i style="background:#03c75a"></i>네이버 AI탭</span><span class="abp">몬테스 알파 카베르네 소비뇽</span><span class="abv" aria-hidden="true">→</span><span class="abp">토아 쉬라즈</span><span class="abf">바뀜</span></li><li class="changed"><span class="abm"><i style="background:#00a850"></i>네이버 AI 브리핑</span><span class="abp">샤또네프 뒤 파프</span><span class="abv" aria-hidden="true">→</span><span class="abp">까시에로 디아블로 카베르네 소비뇽</span><span class="abf">바뀜</span></li></ul>
+      <p class="q-actions"><a class="btn" href="ab/products-food-wine/food-wine-best-general--vs--food-wine-best-wine-gift/">이 맞대결 전체 보기 →</a> <a class="btn" href="lab/#abBox">실험실에서 다른 조건 맞대결 →</a></p>
+    </div>
   </section>
 
   <section class="ledger" aria-label="이번 스냅샷 숫자">
     <p class="ledger-row"><span class="lnum">53</span><span class="ltext">GenRank.com이 6곳 AI에게 실제로 물은 <strong>조건 질문</strong> · 7개 주제</span></p>
     <p class="ledger-row"><span class="lnum">32<small>/53</small></span><span class="ltext">조건에서, GenRank 종합 1위 브랜드가 6곳 AI의 답변에 <strong>한 번도</strong> 나오지 않았습니다</span></p>
+    <p class="ledger-row"><span class="lnum">30<small>/53</small></span><span class="ltext">조건 민감도가 <strong>‘갈림’ 이상</strong> — 6곳 AI의 1위가 갈리는 조건 (평균 65.6/100)</span></p>
     <p class="ledger-row"><span class="lnum">201</span><span class="ltext">조건마다 6곳 AI가 1위로 꼽은 서로 다른 후보</span></p>
   </section>
 
-  <section class="howto" aria-label="조건 실험">
-    <h2>조건문은 ‘조건 실험’ 도구입니다</h2>
-    <ol>
-      <li>주제 페이지에서 내 상황에 맞는 <strong>조건</strong>을 고르고, 조건을 2~4개 겹쳐 <strong>내 AI에게 물어볼 질문 문장</strong>을 만듭니다.</li>
-      <li>그 조건 그대로 GenRank.com이 6곳 AI에게 물었을 때 <strong>누가 꼽혔는지</strong>(언급한 AI 수·1위로 꼽은 AI 수·평균 순위)와 AI가 실제로 한 말·인용한 출처를 봅니다.</li>
-      <li>맨 아래 <strong>‘종합 1위는?’</strong>에서 조건 없이 물으면 1위인 브랜드가 이 조건에서 어디로 갔는지 확인합니다.</li>
-      <li>같은 문장을 내 ChatGPT·Claude·Gemini에 물어, <strong>내 AI가 꼽은 곳이 6곳 후보와 겹치는지 자동 대조</strong>해 노트로 남기고, 조건 카드를 PNG로 저장합니다.</li>
-    </ol>
-  </section>
-
-  <section class="preview" aria-label="미리 보기">
-    <h2 class="sec-title">미리 보기 <span class="sel">조건 질문마다 6곳 AI가 꼽은 후보가 다릅니다 · 후보 이름은 GenRank.com 브랜드 페이지로 연결됩니다</span></h2>
+  <section class="preview" aria-label="실험 근거 데이터 미리 보기">
+    <h2 class="sec-title">실험 근거 데이터 미리 보기 <span class="sel">GenRank.com이 6곳 AI에게 실제로 물은 조건 질문과, 그 조건에서 꼽힌 후보 · 후보 이름은 GenRank.com 브랜드 페이지로 연결됩니다</span></h2>
     <ul class="pv-list">
-      <li><a class="pv-q" href="c/food-wine-best-wine-gift/">“부모님 선물용 와인 추천해 줘”</a><span class="pv-cands"><a href="https://www.genrank.com/ko-kr/e/모에-샹동-임페리얼">모에 샹동 임페리얼</a> <span class="pv-n">1곳 1위</span><a href="https://www.genrank.com/ko-kr/e/몬테스-알파-카베르네-소비뇽">몬테스 알파 카베르네 소비뇽</a> <span class="pv-n">1곳 1위</span></span><span class="pv-links"><a href="https://www.genrank.com/ko-kr/q/food-wine-best-wine-gift">GenRank.com 질문 페이지 ↗</a> · <a href="c/food-wine-best-wine-gift/">조건 페이지 →</a></span></li>
-      <li><a class="pv-q" href="c/accommodations-best-family-resort-2/">“아이랑 가기 좋은 키즈 리조트 추천해 줘”</a><span class="pv-cands"><a href="https://www.genrank.com/ko-kr/e/레고랜드-코리아-리조트">레고랜드 코리아 리조트</a> <span class="pv-n">2곳 1위</span><a href="https://www.genrank.com/ko-kr/e/휘닉스-리조트-평창">휘닉스 리조트 평창</a> <span class="pv-n">1곳 1위</span></span><span class="pv-links"><a href="https://www.genrank.com/ko-kr/q/accommodations-best-family-resort-2">GenRank.com 질문 페이지 ↗</a> · <a href="c/accommodations-best-family-resort-2/">조건 페이지 →</a></span></li>
-      <li><a class="pv-q" href="c/dental-network-brands-affordable/">“합리적인 가격의 네트워크 치과 브랜드는?”</a><span class="pv-cands"><a href="https://www.genrank.com/ko-kr/e/유디치과">유디치과</a> <span class="pv-n">6곳 1위</span><a href="https://www.genrank.com/ko-kr/e/오스템임플란트">오스템임플란트</a></span><span class="pv-links"><a href="https://www.genrank.com/ko-kr/q/dental-network-brands-affordable">GenRank.com 질문 페이지 ↗</a> · <a href="c/dental-network-brands-affordable/">조건 페이지 →</a></span></li>
+      <li><a class="pv-q" href="c/food-wine-best-wine-gift/">“부모님 선물용 와인 추천해 줘”</a><span class="pv-cands"><a href="https://www.genrank.com/ko-kr/e/모에-샹동-임페리얼">모에 샹동 임페리얼</a> <span class="pv-n">1곳 1위</span><a href="https://www.genrank.com/ko-kr/e/몬테스-알파-카베르네-소비뇽">몬테스 알파 카베르네 소비뇽</a> <span class="pv-n">1곳 1위</span></span><span class="pv-sens">민감도 <b>67</b> · 갈림 · 1위 후보를 꼽은 AI <b>6곳</b> 중 최다 <b>1곳</b>이 같은 곳</span><span class="pv-links"><a href="https://www.genrank.com/ko-kr/q/food-wine-best-wine-gift">GenRank.com 질문 페이지 ↗</a> · <a href="c/food-wine-best-wine-gift/">조건 관찰 시트 →</a></span></li>
+      <li><a class="pv-q" href="c/accommodations-best-family-resort-2/">“아이랑 가기 좋은 키즈 리조트 추천해 줘”</a><span class="pv-cands"><a href="https://www.genrank.com/ko-kr/e/레고랜드-코리아-리조트">레고랜드 코리아 리조트</a> <span class="pv-n">2곳 1위</span><a href="https://www.genrank.com/ko-kr/e/휘닉스-리조트-평창">휘닉스 리조트 평창</a> <span class="pv-n">1곳 1위</span></span><span class="pv-sens">민감도 <b>54</b> · 흔들림 · 1위 후보를 꼽은 AI <b>6곳</b> 중 최다 <b>2곳</b>이 같은 곳</span><span class="pv-links"><a href="https://www.genrank.com/ko-kr/q/accommodations-best-family-resort-2">GenRank.com 질문 페이지 ↗</a> · <a href="c/accommodations-best-family-resort-2/">조건 관찰 시트 →</a></span></li>
+      <li><a class="pv-q" href="c/dental-network-brands-affordable/">“합리적인 가격의 네트워크 치과 브랜드는?”</a><span class="pv-cands"><a href="https://www.genrank.com/ko-kr/e/유디치과">유디치과</a> <span class="pv-n">6곳 1위</span><a href="https://www.genrank.com/ko-kr/e/오스템임플란트">오스템임플란트</a></span><span class="pv-sens">민감도 <b>29</b> · 잔잔함 · 1위 후보를 꼽은 AI <b>6곳</b> 중 최다 <b>6곳</b>이 같은 곳</span><span class="pv-links"><a href="https://www.genrank.com/ko-kr/q/dental-network-brands-affordable">GenRank.com 질문 페이지 ↗</a> · <a href="c/dental-network-brands-affordable/">조건 관찰 시트 →</a></span></li>
     </ul>
   </section>
 
   <section class="section">
-    <h2 class="sec-title">어떤 조건을 말할까요?</h2>
+    <h2 class="sec-title">주제별 실험실</h2>
     <ol class="topic-list">
       <li><a class="topic-row" href="t/products-food-wine/">
         <span class="topic-idx" aria-hidden="true">01</span>
         <span class="topic-main"><span class="topic-name">와인</span><span class="topic-hook">송년회·집들이·부모님 선물 — 한 병 고르는 밤</span></span>
         <span class="topic-conds">편의점에서 · 레드 · 가성비 · 화이트 · 부모님 선물 · 입문자 · 파티·모임 스파클링 · 스테이크 페어링</span>
-        <span class="topic-more">조건 8개 →</span>
+        <span class="topic-more">평균 민감도 75 · 조건 8개 →</span>
       </a></li>      <li><a class="topic-row" href="t/places-accommodations/">
         <span class="topic-idx" aria-hidden="true">02</span>
         <span class="topic-main"><span class="topic-name">숙소</span><span class="topic-hook">이번 겨울, 누구와 어디로 갈까</span></span>
         <span class="topic-conds">애견 동반 · 호캉스 · 커플 풀빌라 · 가성비 비즈니스호텔 · 개별 자쿠지 스파 · 아이랑 키즈 리조트 · 부모님 모시고 · 한옥 스테이</span>
-        <span class="topic-more">조건 8개 →</span>
+        <span class="topic-more">평균 민감도 73 · 조건 8개 →</span>
       </a></li>      <li><a class="topic-row" href="t/products-food-coffee/">
         <span class="topic-idx" aria-hidden="true">03</span>
         <span class="topic-main"><span class="topic-name">커피</span><span class="topic-hook">아침 한 잔의 조건</span></span>
         <span class="topic-conds">캡슐 · 가장 좋은 브랜드 · 고소한 원두 · 디카페인 · 드립백 · 홈카페 · 스틱 · 편의점 컵커피</span>
-        <span class="topic-more">조건 8개 →</span>
+        <span class="topic-more">평균 민감도 69 · 조건 8개 →</span>
       </a></li>      <li><a class="topic-row" href="t/services-beauty-hair/">
         <span class="topic-idx" aria-hidden="true">04</span>
         <span class="topic-main"><span class="topic-name">미용실</span><span class="topic-hook">머리 망치기 싫은 날</span></span>
         <span class="topic-conds">남자 펌 · 커트·스타일링 · 염색·펌 · 손상모 펌 · 연예인 단골 · 가격 대비 만족 · 프랜차이즈 · 헤드스파</span>
-        <span class="topic-more">조건 8개 →</span>
+        <span class="topic-more">평균 민감도 60 · 조건 8개 →</span>
       </a></li>      <li><a class="topic-row" href="t/products-pets-dog-food/">
         <span class="topic-idx" aria-hidden="true">05</span>
         <span class="topic-main"><span class="topic-name">강아지 사료</span><span class="topic-hook">우리 애한테 맞는 한 봉지</span></span>
         <span class="topic-conds">눈물 자국 · 가성비 · 새끼 강아지 · 가장 믿을 만한 · 가수분해 · 노령견 · 습식 · 간식</span>
-        <span class="topic-more">조건 8개 →</span>
+        <span class="topic-more">평균 민감도 70 · 조건 8개 →</span>
       </a></li>      <li><a class="topic-row" href="t/services-financial-creditcards/">
         <span class="topic-idx" aria-hidden="true">06</span>
         <span class="topic-main"><span class="topic-name">신용카드</span><span class="topic-hook">연말정산 전에 카드 정리</span></span>
         <span class="topic-conds">혜택 최고 · 사회초년생 첫 카드 · 해외여행 트래블카드 · 연회비 싼 카드 · 체크카드 · 전월 실적 없는 · 항공 마일리지 · 주유 할인</span>
-        <span class="topic-more">조건 8개 →</span>
+        <span class="topic-more">평균 민감도 54 · 조건 8개 →</span>
       </a></li>      <li><a class="topic-row" href="t/services-health-dental/">
         <span class="topic-idx" aria-hidden="true">07</span>
         <span class="topic-main"><span class="topic-name">치과</span><span class="topic-hook">아프기 전에, 사랑니</span></span>
         <span class="topic-conds">사랑니 발치 · 치과대학병원 · 어린이 치과 · 라미네이트 · 합리적 네트워크 치과</span>
-        <span class="topic-more">조건 5개 →</span>
+        <span class="topic-more">평균 민감도 54 · 조건 5개 →</span>
       </a></li>
     </ol>
+  </section>
+
+  <section class="howto" aria-label="만든 사람의 관점">
+    <h2>만든 사람의 관점 — 조건문 연구 노트</h2>
+    <ol>
+      <li>AI는 <strong>조건을 말하지 않으면 ‘평균의 답’</strong>을 하고, 조건을 말하면 <strong>‘각자의 답’</strong>이 갈린다고 봅니다. 그래서 순위표가 아니라 <strong>“조건 하나로 6곳 중 몇 곳의 1위가 바뀌는가”</strong>를 셉니다.</li>
+      <li>이번 주 53개 조건 중 <strong>32개</strong>에서 조건 없는 종합 1위가 6곳 답변에 한 번도 나오지 않았습니다. ‘종합 1위’는 조건 앞에서 자주 사라집니다.</li>
+      <li>같은 커피 주제라도 ‘집에서 아침 홈카페’는 90점 ‘폭풍’, ‘그냥 가장 좋은 브랜드’는 36점 ‘잔잔함’입니다. <strong>같은 사람에게 같은 결과를 주지 않는 것</strong>이 이 실험실의 목표입니다.</li>
+    </ol>
+    <p class="fine"><a href="how/">민감도 지수 계산식 · API 호출 코드 · 주간 갱신 방법 보기 →</a></p>
   </section>
 
   <p class="fine home-fine">출처: GenRank.com · 측정 주 2026-12-20 · 방법론 v7.2 · 이 화면의 숫자는 모두 GenRank.com API v2 응답에서 계산했습니다.</p>
@@ -112,15 +182,17 @@
 </main>
 <footer class="site-footer">
   <div class="wrap">
-    <p class="footer-brand">조건문 <span>— AI에게는 조건을 말해야 합니다</span></p>
-    <p class="footer-note">순위·후보·인용문·출처는 모두 <a href="https://www.genrank.com/ko-kr">GenRank.com</a> 공개 API v2(한국 인덱스) 응답에서 계산했습니다. AI가 추천한 순위는 품질이나 판매 순위가 아닙니다.</p>
+    <p class="footer-brand">조건문 실험실 <span>— 조건을 바꾸면 6곳 AI의 1위가 어떻게 바뀌는지 재는 실험실 · 만든 사람 김서현</span></p>
+    <p class="footer-note">순위·후보·인용문·출처는 모두 <a href="https://www.genrank.com/ko-kr">GenRank.com</a> 공개 API v2(한국 인덱스) 응답에서 계산했습니다. 조건 민감도 지수와 맞대결 결과는 그 응답으로 이 사이트가 계산한 값입니다. AI가 추천한 순위는 품질이나 판매 순위가 아닙니다.</p>
     <p class="footer-meta">측정 주 2026-12-20 (한국 인덱스 주간) · 방법론 v7.2 · 다음 측정 주 2026-12-27 · 조건 질문 53개 · 주제 7개 · 스냅샷 2026-12-21 15:44 KST</p>
     <p class="live-check" id="liveCheck" role="status" aria-live="polite">스냅샷 확인 중…</p>
-    <p class="footer-links"><a href="./how/">데이터를 만드는 코드와 실행 방법</a> · <a href="https://github.com/pinuna/conditionmun">GitHub 저장소 pinuna/conditionmun</a></p>
+    <p class="footer-links"><a href="./how/">민감도 지수 계산식과 데이터를 만드는 코드</a> · <a href="./lab/">조건 민감도 실험실</a> · <a href="https://github.com/pinuna/conditionmun">GitHub 저장소 pinuna/conditionmun</a></p>
   </div>
 </footer>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="./assets/conditions.js?v=10" defer></script>
-<script src="./assets/app.js?v=10" defer></script>
+<script src="./assets/conditions.js?v=11" defer></script>
+<script src="./assets/lab_data.js?v=11" defer></script>
+<script src="./assets/app.js?v=11" defer></script>
+<script src="./assets/lab.js?v=11" defer></script>
 </body>
 </html>

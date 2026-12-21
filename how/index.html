@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>데이터를 만드는 코드 — 조건문</title>
-<meta name="description" content="조건문이 GenRank.com API v2를 호출해 스냅샷과 정적 HTML을 만드는 코드(snapshot.py·build_site.py)와 실행 방법, 화면의 오류 처리.">
+<title>조건 민감도 지수와 데이터를 만드는 코드 — 조건문 실험실</title>
+<meta name="description" content="조건문 실험실이 GenRank.com API v2를 호출해 스냅샷을 만들고, 조건 민감도 지수와 A/B 맞대결·개인 처방전·.ics 일정을 계산하는 코드(lab_metrics.py·snapshot.py·build_site.py)와 실행 방법, 오류 처리.">
 <link rel="canonical" href="https://pinuna.github.io/conditionmun/how/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="조건문">
+<meta property="og:site_name" content="조건문 실험실">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="데이터를 만드는 코드 — 조건문">
-<meta property="og:description" content="조건문이 GenRank.com API v2를 호출해 스냅샷과 정적 HTML을 만드는 코드(snapshot.py·build_site.py)와 실행 방법, 화면의 오류 처리.">
+<meta property="og:title" content="조건 민감도 지수와 데이터를 만드는 코드 — 조건문 실험실">
+<meta property="og:description" content="조건문 실험실이 GenRank.com API v2를 호출해 스냅샷을 만들고, 조건 민감도 지수와 A/B 맞대결·개인 처방전·.ics 일정을 계산하는 코드(lab_metrics.py·snapshot.py·build_site.py)와 실행 방법, 오류 처리.">
 <meta property="og:url" content="https://pinuna.github.io/conditionmun/how/">
 <meta property="og:image" content="https://pinuna.github.io/conditionmun/assets/og.png">
 <meta property="og:image:width" content="1200">
@@ -18,8 +18,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f6f1e8">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/style.css?v=10">
-<style>@media (min-width:640px){.wrap{max-width:720px}.hero{padding-top:46px}}@media (max-width:480px){.wrap{padding:0 16px}.hero{padding-top:24px}.hero .lead{font-size:15px}.ledger-row{grid-template-columns:4.6em 1fr;gap:10px}.lnum{font-size:30px}.ltext{font-size:13.2px}.topic-row{grid-template-columns:1.8em 1fr}.q-text{font-size:22px}.cand-stats,.cand-models,.quote,.sources,.cand-linkrow{padding-left:0;margin-left:0}.btn{min-height:46px}.q-actions .btn{flex:1 1 auto}}</style>
+<link rel="stylesheet" href="../assets/style.css?v=11">
+<style>@media (min-width:640px){.wrap{max-width:720px}.hero{padding-top:40px}}@media (max-width:480px){.wrap{padding:0 16px}.hero{padding-top:22px}.hero .lead{font-size:15px}.ledger-row{grid-template-columns:4.6em 1fr;gap:10px}.lnum{font-size:30px}.ltext{font-size:13.2px}.topic-row{grid-template-columns:1.8em 1fr}.q-text{font-size:22px}.cand-stats,.cand-models,.quote,.sources,.cand-linkrow{padding-left:0;margin-left:0}.btn{min-height:46px}.q-actions .btn{flex:1 1 auto}.rep-num{font-size:54px}}</style>
 </head>
 <body data-base="../">
 <a class="skip" href="#main">본문으로</a>
@@ -27,6 +27,7 @@
   <div class="topbar-inner">
     <a class="brand" href="../">조건문<span class="brand-dot">.</span></a>
     <nav class="topnav" aria-label="주요 메뉴">
+      <a class="topnav-link" href="../lab/">실험실</a>
       <a class="topnav-link" href="../">주제</a>
       <a class="topnav-link" href="../notes/">내 노트 <span class="pill" id="notesCount" aria-label="저장한 노트 수">0</span></a>
     </nav>
@@ -35,11 +36,39 @@
 <main id="main">
 <div class="wrap page">
   <a class="back" href="../">← 홈</a>
-  <h1 class="hero-h">데이터를 만드는 코드</h1>
-  <p class="lead">조건문의 모든 순위·후보·인용문·출처는 GenRank.com 공개 API v2(한국 인덱스) 응답에서 계산했습니다. 코드는 저장소에 그대로 공개되어 있습니다.</p>
+  <h1 class="hero-h">조건 민감도 지수는 어떻게 만들었나</h1>
+  <p class="lead">조건문 실험실의 모든 순위·후보·인용문·출처는 GenRank.com 공개 API v2(한국 인덱스) 응답에서 계산했습니다. 민감도 지수와 맞대결은 그 응답에 이 사이트가 계산식을 얹어 만든 값입니다. 코드는 저장소에 그대로 공개되어 있습니다.</p>
 
   <section class="how-block">
-    <h2>1. <code>snapshot.py</code> — GenRank.com API를 부릅니다</h2>
+    <h2>1. 조건 민감도 지수 (lab_metrics.py)</h2>
+    <p>조건 하나를 말했을 때 6곳 AI의 답이 얼마나 갈리고, 조건 없이 물었을 때의 종합 1위가 사라지는지를 세 가지 관찰값으로 합칩니다. 최종 점수는 0~100이며, 85 이상 ‘폭풍’ · 65 이상 ‘갈림’ · 40 이상 ‘흔들림’ · 40 미만 ‘잔잔함’ 네 등급으로 나눕니다.</p>
+    <pre class="code"><code># lab_metrics.py — 조건 민감도 지수 (실제 코드 그대로)
+def condition_metrics(c: dict) -&gt; dict:
+    top = model_top(c)                     # AI(short)별 1위 후보 이름
+    counts = Counter(top.values())
+    distinct_top = len(counts)             # 서로 다른 1위 후보 수
+    max_votes = max(counts.values()) if counts else 0
+    o1 = (c.get(&quot;overall_check&quot;) or [{}])[0]
+    vanish = (o1.get(&quot;mentions&quot;, 0) or 0) == 0   # 종합 1위가 이 조건 답변에 없는가
+    score = round(100 * (
+        0.50 * (1 - max_votes / 6)
+        + 0.25 * (1 if vanish else 0)
+        + 0.25 * (distinct_top / 6)
+    ))
+    return {&quot;score&quot;: score, &quot;tier&quot;: tier_of(score), ...}
+
+# lab_metrics.py — 조건 A/B 맞대결
+def ab_diff(a: dict, b: dict, panel_order: list[str]) -&gt; dict:
+    ta, tb = model_top(a), model_top(b)
+    rows = [{&quot;model&quot;: m, &quot;a&quot;: ta.get(m), &quot;b&quot;: tb.get(m),
+             &quot;changed&quot;: ta.get(m) != tb.get(m)}
+            for m in panel_order if ta.get(m) is not None or tb.get(m) is not None]
+    ...  # 함께 오른 후보 / A에만 / B에만</code></pre>
+    <p class="fine">파일: <a href="https://github.com/pinuna/conditionmun/blob/main/lab_metrics.py">lab_metrics.py</a> · 개인 처방전은 고른 조건 1~4개의 민감도 평균으로 등급을 정하고, 가장 예민한 조건·종합 1위 증발 수·가장 예민한 조건과 가장 잔잔한 조건의 A/B 맞대결을 함께 보여 줍니다.</p>
+  </section>
+
+  <section class="how-block">
+    <h2>2. <code>snapshot.py</code> — GenRank.com API를 부릅니다</h2>
     <p>매주 새 측정 주가 나오면 <code>snapshot.py</code>가 아래처럼 API를 호출해 <code>data/data.json</code> 스냅샷을 만듭니다. 아래는 <code>snapshot.py</code>의 실제 코드를 그대로 옮긴 것입니다(34–54행, 160·172·177·180·243·338행). API 키는 환경 변수 <code>GENRANK_API_KEY</code>로만 읽고 저장소·화면·출력 파일에 남기지 않습니다.</p>
     <pre class="code"><code># snapshot.py 34–54행 — 실제 코드를 그대로 옮긴 것
 def api_get(path: str, retries: int = 4):
@@ -75,24 +104,36 @@ meth = api_get(&quot;/methodology?language=ko&quot;)</code></pre>
   </section>
 
   <section class="how-block">
-    <h2>2. <code>build_site.py</code> — 정적 HTML 62쪽을 만듭니다</h2>
-    <p><code>data/data.json</code>을 읽어 홈·주제 7·조건 53·노트 페이지를 정적 HTML로 씁니다. 결과가 첫 HTML에 그대로 들어가 검색엔진이 읽고, 페이지마다 제목·설명·canonical·og:image가 다릅니다. <code>sitemap.xml</code>·<code>robots.txt</code>·공유 그림(<code>assets/og.png</code>)도 여기서 만듭니다.</p>
+    <h2>3. <code>build_site.py</code> — 정적 HTML 페이지를 만듭니다</h2>
+    <p><code>data/data.json</code>을 읽어 홈·주제 7·조건 53·맞대결 178·실험실(<code>/lab/</code>)·노트·how를 정적 HTML로 씁니다. 결과가 첫 HTML에 그대로 들어가 검색엔진이 읽고, 페이지마다 제목·설명·canonical·og:image가 다릅니다. <code>sitemap.xml</code>·<code>robots.txt</code>·공유 그림(<code>assets/og.png</code>)도 여기서 만듭니다.</p>
     <p class="fine">파일: <a href="https://github.com/pinuna/conditionmun/blob/main/build_site.py">build_site.py</a></p>
   </section>
 
   <section class="how-block">
-    <h2>3. <code>assets/app.js</code> — 복사·노트·스냅샷 확인</h2>
-    <p>화면의 내용은 HTML에 이미 있어 JavaScript가 없어도 읽힙니다. 스크립트는 ① 질문 문장·결과 요약 복사 ② 내 AI가 꼽은 곳을 이 기기(localStorage)에 노트로 저장 ③ 페이지를 열 때 <code>data/data.json</code>을 8초 제한으로 다시 읽어 스냅샷이 열리는지 확인합니다. 1.5초가 지나도 응답이 없으면 “연결이 느려요” 안내를, 실패·시간 초과면 “스냅샷을 확인하지 못했어요 — 마지막 스냅샷으로 표시됩니다” 안내를 화면 아래에 보여 줍니다.</p>
-    <p class="fine">파일: <a href="https://github.com/pinuna/conditionmun/blob/main/assets/app.js">assets/app.js</a> · <a href="https://github.com/pinuna/conditionmun/blob/main/assets/style.css">assets/style.css</a></p>
+    <h2>4. <code>assets/lab.js</code> — 조건 고르기 · 처방전 · 맞대결 · .ics</h2>
+    <p>화면의 기본 결과는 HTML에 이미 있어 JavaScript 없이도 읽힙니다. <code>lab.js</code>는 ① 주제·조건 고르기(1~4개)와 처방전 다시 계산 ② 측정되지 않은 상황을 적었을 때 빈 결과 안내와 가까운 대안 조건 ③ 조건 A/B 맞대결 ④ 실험 일정 <code>.ics</code> 파일 만들기 ⑤ 공유용 주소(<code>/lab/?topic=…&amp;c=…</code>)를 담당합니다. <code>app.js</code>는 질문·요약 복사, 내 AI 노트(localStorage), 조건 카드 PNG, 스냅샷 확인(8초 제한·1.5초 느림·실패 안내)을 맡습니다. 1.5초가 지나도 응답이 없으면 “연결이 느려요” 안내를, 실패·시간 초과면 “스냅샷을 확인하지 못했어요 — 마지막 스냅샷으로 표시됩니다” 안내를 화면 아래에 보여 줍니다.</p>
+    <p class="fine">파일: <a href="https://github.com/pinuna/conditionmun/blob/main/assets/lab.js">assets/lab.js</a> · <a href="https://github.com/pinuna/conditionmun/blob/main/assets/app.js">assets/app.js</a> · <a href="https://github.com/pinuna/conditionmun/blob/main/assets/style.css">assets/style.css</a></p>
   </section>
 
   <section class="how-block">
-    <h2>4. 실행 방법</h2>
+    <h2>5. 빈 결과 · 느린 응답 · 오류 처리</h2>
+    <p><b>빈 결과</b>: 실험실 입력칸에 이번 주 53개 조건 질문과 맞지 않는 상황(예: ‘비건 와인’)을 넣으면 화면에 “아직 6곳 AI에게 물어본 조건이 없습니다” 안내와 가까운 대안 조건 3개를 보여 줍니다. A/B 맞대결에서 두 조건이 같으면 “두 조건이 같습니다 — B에서 다른 조건을 고르세요”라고 안내합니다. 조건을 하나도 고르지 않고 처방전을 누르면 “조건을 하나 이상 골라 주세요”라고 안내합니다. 후보가 빈 조건 페이지에는 “이 조건에서 추출된 후보가 없습니다. GenRank.com의 이 질문 페이지에서 원문을 확인해 주세요”가 표시됩니다.</p>
+    <p><b>느린 응답 · 실패</b>: 페이지를 열 때 <code>data/data.json</code>을 8초 제한(AbortController)으로 다시 읽어, 1.5초가 넘으면 “연결이 느려요”, 실패하면 “스냅샷을 확인하지 못했어요 — 마지막 스냅샷으로 표시됩니다”를 화면 아래에 띄웁니다. 없는 주소는 <code>404.html</code> 안내로 보냅니다.</p>
+  </section>
+
+  <section class="how-block">
+    <h2>6. 주간 자동 갱신</h2>
+    <p>저장소 루트의 <code>weekly-refresh.sh</code>가 <code>snapshot.py</code> → <code>build_site.py</code> → 테스트를 차례로 실행합니다. GitHub Actions에 넣을 워크플로 정의는 <code>docs/ci/weekly-snapshot.yml</code>(매주 월요일 10:00 KST, <code>cron: "0 1 * * 1"</code>)에 있고, 로컬에서는 <code>crontab -e</code>에 <code>0 10 * * 1 /path/conditionmun/weekly-refresh.sh</code> 한 줄로 같은 주기로 돌릴 수 있습니다. <code>GENRANK_API_KEY</code>는 환경 변수(또는 저장소 Secrets)로만 넣습니다.</p>
+    <p class="fine">파일: <a href="https://github.com/pinuna/conditionmun/blob/main/weekly-refresh.sh">weekly-refresh.sh</a> · <a href="https://github.com/pinuna/conditionmun/blob/main/docs/ci/weekly-snapshot.yml">docs/ci/weekly-snapshot.yml</a></p>
+  </section>
+
+  <section class="how-block">
+    <h2>7. 실행 방법</h2>
     <ol class="how-steps">
       <li><code>git clone https://github.com/pinuna/conditionmun.git</code> → 폴더로 이동</li>
       <li><code>python3 -m http.server 8000</code> → 브라우저에서 <code>http://localhost:8000/</code> (정적 HTML이라 서버는 이거면 충분)</li>
       <li>새 스냅샷: <code>GENRANK_API_KEY=… python3 snapshot.py</code> → <code>python3 build_site.py</code></li>
-      <li>검사: <code>python3 -m unittest tests/test_data.py -v</code> (스냅샷 정합성·정적 페이지 내용·API 키 문자열 부재)</li>
+      <li>검사: <code>python3 -m unittest tests/test_data.py -v</code> (스냅샷 정합성·정적 페이지 내용·민감도 계산·빈 결과 안내·맞대결 페이지·API 키 문자열 부재)</li>
     </ol>
   </section>
 
@@ -101,15 +142,17 @@ meth = api_get(&quot;/methodology?language=ko&quot;)</code></pre>
 </main>
 <footer class="site-footer">
   <div class="wrap">
-    <p class="footer-brand">조건문 <span>— AI에게는 조건을 말해야 합니다</span></p>
-    <p class="footer-note">순위·후보·인용문·출처는 모두 <a href="https://www.genrank.com/ko-kr">GenRank.com</a> 공개 API v2(한국 인덱스) 응답에서 계산했습니다. AI가 추천한 순위는 품질이나 판매 순위가 아닙니다.</p>
+    <p class="footer-brand">조건문 실험실 <span>— 조건을 바꾸면 6곳 AI의 1위가 어떻게 바뀌는지 재는 실험실 · 만든 사람 김서현</span></p>
+    <p class="footer-note">순위·후보·인용문·출처는 모두 <a href="https://www.genrank.com/ko-kr">GenRank.com</a> 공개 API v2(한국 인덱스) 응답에서 계산했습니다. 조건 민감도 지수와 맞대결 결과는 그 응답으로 이 사이트가 계산한 값입니다. AI가 추천한 순위는 품질이나 판매 순위가 아닙니다.</p>
     <p class="footer-meta">측정 주 2026-12-20 (한국 인덱스 주간) · 방법론 v7.2 · 다음 측정 주 2026-12-27 · 조건 질문 53개 · 주제 7개 · 스냅샷 2026-12-21 15:44 KST</p>
     <p class="live-check" id="liveCheck" role="status" aria-live="polite">스냅샷 확인 중…</p>
-    <p class="footer-links"><a href="../how/">데이터를 만드는 코드와 실행 방법</a> · <a href="https://github.com/pinuna/conditionmun">GitHub 저장소 pinuna/conditionmun</a></p>
+    <p class="footer-links"><a href="../how/">민감도 지수 계산식과 데이터를 만드는 코드</a> · <a href="../lab/">조건 민감도 실험실</a> · <a href="https://github.com/pinuna/conditionmun">GitHub 저장소 pinuna/conditionmun</a></p>
   </div>
 </footer>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="../assets/conditions.js?v=10" defer></script>
-<script src="../assets/app.js?v=10" defer></script>
+<script src="../assets/conditions.js?v=11" defer></script>
+<script src="../assets/lab_data.js?v=11" defer></script>
+<script src="../assets/app.js?v=11" defer></script>
+<script src="../assets/lab.js?v=11" defer></script>
 </body>
 </html>

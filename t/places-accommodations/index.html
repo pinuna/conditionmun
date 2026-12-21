@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>숙소 — 조건문 | GenRank.com 조건 질문</title>
-<meta name="description" content="숙소에 대해 GenRank.com이 6곳 AI에게 실제로 물은 조건 질문 8개. 조건 없이 물었을 때의 종합 1위는 파라다이스시티. 조건을 말하면 답이 달라집니다. 출처: GenRank.com">
+<title>숙소 — 조건 민감도 실험실 | 조건문</title>
+<meta name="description" content="숙소에 대해 GenRank.com이 6곳 AI에게 실제로 물은 조건 질문 8개. 조건마다 민감도 지수와 6곳 AI의 1위 갈림, 종합 1위 증발 여부, 조건 A/B 맞대결을 보여 줍니다. 출처: GenRank.com">
 <link rel="canonical" href="https://pinuna.github.io/conditionmun/t/places-accommodations/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="조건문">
+<meta property="og:site_name" content="조건문 실험실">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="숙소 — 조건문 | GenRank.com 조건 질문">
-<meta property="og:description" content="숙소에 대해 GenRank.com이 6곳 AI에게 실제로 물은 조건 질문 8개. 조건 없이 물었을 때의 종합 1위는 파라다이스시티. 조건을 말하면 답이 달라집니다. 출처: GenRank.com">
+<meta property="og:title" content="숙소 — 조건 민감도 실험실 | 조건문">
+<meta property="og:description" content="숙소에 대해 GenRank.com이 6곳 AI에게 실제로 물은 조건 질문 8개. 조건마다 민감도 지수와 6곳 AI의 1위 갈림, 종합 1위 증발 여부, 조건 A/B 맞대결을 보여 줍니다. 출처: GenRank.com">
 <meta property="og:url" content="https://pinuna.github.io/conditionmun/t/places-accommodations/">
 <meta property="og:image" content="https://pinuna.github.io/conditionmun/assets/og-places-accommodations.png">
 <meta property="og:image:width" content="1200">
@@ -18,9 +18,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f6f1e8">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../assets/style.css?v=10">
-<style>@media (min-width:640px){.wrap{max-width:720px}.hero{padding-top:46px}}@media (max-width:480px){.wrap{padding:0 16px}.hero{padding-top:24px}.hero .lead{font-size:15px}.ledger-row{grid-template-columns:4.6em 1fr;gap:10px}.lnum{font-size:30px}.ltext{font-size:13.2px}.topic-row{grid-template-columns:1.8em 1fr}.q-text{font-size:22px}.cand-stats,.cand-models,.quote,.sources,.cand-linkrow{padding-left:0;margin-left:0}.btn{min-height:46px}.q-actions .btn{flex:1 1 auto}}</style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "CollectionPage", "name": "숙소 조건 질문", "url": "https://pinuna.github.io/conditionmun/t/places-accommodations/", "isPartOf": {"@type": "WebSite", "name": "조건문", "url": "https://pinuna.github.io/conditionmun/"}}</script>
+<link rel="stylesheet" href="../../assets/style.css?v=11">
+<style>@media (min-width:640px){.wrap{max-width:720px}.hero{padding-top:40px}}@media (max-width:480px){.wrap{padding:0 16px}.hero{padding-top:22px}.hero .lead{font-size:15px}.ledger-row{grid-template-columns:4.6em 1fr;gap:10px}.lnum{font-size:30px}.ltext{font-size:13.2px}.topic-row{grid-template-columns:1.8em 1fr}.q-text{font-size:22px}.cand-stats,.cand-models,.quote,.sources,.cand-linkrow{padding-left:0;margin-left:0}.btn{min-height:46px}.q-actions .btn{flex:1 1 auto}.rep-num{font-size:54px}}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "CollectionPage", "name": "숙소 조건 민감도 실험실", "url": "https://pinuna.github.io/conditionmun/t/places-accommodations/", "isPartOf": {"@type": "WebSite", "name": "조건문 실험실", "url": "https://pinuna.github.io/conditionmun/"}}</script>
 </head>
 <body data-base="../../">
 <a class="skip" href="#main">본문으로</a>
@@ -28,6 +28,7 @@
   <div class="topbar-inner">
     <a class="brand" href="../../">조건문<span class="brand-dot">.</span></a>
     <nav class="topnav" aria-label="주요 메뉴">
+      <a class="topnav-link" href="../../lab/">실험실</a>
       <a class="topnav-link" href="../../">주제</a>
       <a class="topnav-link" href="../../notes/">내 노트 <span class="pill" id="notesCount" aria-label="저장한 노트 수">0</span></a>
     </nav>
@@ -42,90 +43,141 @@
   </header>
 
   <section class="overall-box" aria-label="조건 없이 물었을 때의 종합 순위">
-    <p class="overall-label">조건 없이 물으면 — GenRank 종합 순위</p>
+    <p class="overall-label">조건 없이 물으면 — GenRank 종합 순위 (조건을 말하기 전의 ‘평균의 답’)</p>
     <ol class="overall-list"><li><span class="r">1</span><a class="n" href="https://www.genrank.com/ko-kr/e/파라다이스시티">파라다이스시티</a><span class="s">73.2</span></li><li><span class="r">2</span><a class="n" href="https://www.genrank.com/ko-kr/e/서울-신라호텔">서울 신라호텔</a><span class="s">64.5</span></li><li><span class="r">3</span><a class="n" href="https://www.genrank.com/ko-kr/e/signiel-seoul">Signiel Seoul</a><span class="s">59.3</span></li></ol>
     <p class="fine">이 카테고리의 모든 질문 답변을 모아 GenRank.com이 매긴 주간 순위(2026-12-20 주차). 조건 하나를 말하는 순간 이 순위는 달라집니다. · <a href="https://www.genrank.com/ko-kr/c/places-accommodations">GenRank.com 숙소 전체 순위</a></p>
   </section>
 
   <section class="section">
-    <h2 class="sec-title">조건을 말해 보세요
-      <span class="sel">GenRank.com이 6곳 AI에게 실제로 물은 질문 8개</span>
+    <h2 class="sec-title">조건 민감도 기록
+      <span class="sel">GenRank.com이 6곳 AI에게 실제로 물은 질문 8개 — 지수·AI 1위 갈림·종합 1위 생존을 한 줄씩</span>
     </h2>
     <ol class="cond-list">
       <li><a class="cond-row" href="../../c/accommodations-best-pet-friendly/">
         <span class="cond-label">애견 동반</span>
+        <span class="cond-sens"><b>83</b><em class="rep-tier t-split">갈림</em></span>
         <span class="cond-text">“애견 동반 숙소 추천해 줘”</span>
         <span class="cond-go" aria-hidden="true">→</span>
-        <span class="cond-top">AI가 1위로 꼽은 곳 <b>강릉 세인트존스 호텔</b> <span class="first">1곳</span></span>
+        <span class="cond-top">AI가 1위로 꼽은 곳 <b>강릉 세인트존스 호텔</b> <span class="first">1곳</span> · 4곳 중 <b>1곳</b> 같은 1위 · 종합 1위 증발</span>
       </a></li>
       <li><a class="cond-row" href="../../c/accommodations-best-hocance/">
         <span class="cond-label">호캉스</span>
+        <span class="cond-sens"><b>38</b><em class="rep-tier t-calm">잔잔함</em></span>
         <span class="cond-text">“호캉스로 인기 많은 호텔 추천해 줘”</span>
         <span class="cond-go" aria-hidden="true">→</span>
-        <span class="cond-top">AI가 1위로 꼽은 곳 <b>Signiel Seoul</b> <span class="first">3곳</span></span>
+        <span class="cond-top">AI가 1위로 꼽은 곳 <b>Signiel Seoul</b> <span class="first">3곳</span> · 6곳 중 <b>3곳</b> 같은 1위 · 종합 1위 생존(2곳 언급)</span>
       </a></li>
       <li><a class="cond-row" href="../../c/accommodations-best-pool-villa/">
         <span class="cond-label">커플 풀빌라</span>
+        <span class="cond-sens"><b>92</b><em class="rep-tier t-storm">폭풍</em></span>
         <span class="cond-text">“커플 여행 가기 좋은 풀빌라 추천해 줘”</span>
         <span class="cond-go" aria-hidden="true">→</span>
-        <span class="cond-top">AI가 1위로 꼽은 곳 <b>가평 두밀두밀 풀빌라</b> <span class="first">1곳</span></span>
+        <span class="cond-top">AI가 1위로 꼽은 곳 <b>가평 두밀두밀 풀빌라</b> <span class="first">1곳</span> · 6곳 중 <b>1곳</b> 같은 1위 · 종합 1위 증발</span>
       </a></li>
       <li><a class="cond-row" href="../../c/accommodations-best-general/">
         <span class="cond-label">가성비 비즈니스호텔</span>
+        <span class="cond-sens"><b>83</b><em class="rep-tier t-split">갈림</em></span>
         <span class="cond-text">“가성비 좋은 비즈니스호텔 추천해 줘”</span>
         <span class="cond-go" aria-hidden="true">→</span>
-        <span class="cond-top">AI가 1위로 꼽은 곳 <b>L7 광명 바이 롯데호텔</b> <span class="first">1곳</span></span>
+        <span class="cond-top">AI가 1위로 꼽은 곳 <b>L7 광명 바이 롯데호텔</b> <span class="first">1곳</span> · 4곳 중 <b>1곳</b> 같은 1위 · 종합 1위 증발</span>
       </a></li>
       <li><a class="cond-row" href="../../c/accommodations-best-spa-pension/">
         <span class="cond-label">개별 자쿠지 스파</span>
+        <span class="cond-sens"><b>88</b><em class="rep-tier t-storm">폭풍</em></span>
         <span class="cond-text">“개별 자쿠지 있는 스파 펜션 유명한 데 추천해 줘”</span>
         <span class="cond-go" aria-hidden="true">→</span>
-        <span class="cond-top">AI가 1위로 꼽은 곳 <b>홍천 올라운드원</b> <span class="first">1곳</span></span>
+        <span class="cond-top">AI가 1위로 꼽은 곳 <b>홍천 올라운드원</b> <span class="first">1곳</span> · 5곳 중 <b>1곳</b> 같은 1위 · 종합 1위 증발</span>
       </a></li>
       <li><a class="cond-row" href="../../c/accommodations-best-family-resort-2/">
         <span class="cond-label">아이랑 키즈 리조트</span>
+        <span class="cond-sens"><b>54</b><em class="rep-tier t-wobble">흔들림</em></span>
         <span class="cond-text">“아이랑 가기 좋은 키즈 리조트 추천해 줘”</span>
         <span class="cond-go" aria-hidden="true">→</span>
-        <span class="cond-top">AI가 1위로 꼽은 곳 <b>레고랜드 코리아 리조트</b> <span class="first">2곳</span></span>
+        <span class="cond-top">AI가 1위로 꼽은 곳 <b>레고랜드 코리아 리조트</b> <span class="first">2곳</span> · 6곳 중 <b>2곳</b> 같은 1위 · 종합 1위 생존(2곳 언급)</span>
       </a></li>
       <li><a class="cond-row" href="../../c/accommodations-best-family-resort/">
         <span class="cond-label">부모님 모시고</span>
+        <span class="cond-sens"><b>54</b><em class="rep-tier t-wobble">흔들림</em></span>
         <span class="cond-text">“부모님 모시고 가기 좋은 가족 리조트 추천해 줘”</span>
         <span class="cond-go" aria-hidden="true">→</span>
-        <span class="cond-top">AI가 1위로 꼽은 곳 <b>파크로쉬 리조트</b> <span class="first">2곳</span></span>
+        <span class="cond-top">AI가 1위로 꼽은 곳 <b>파크로쉬 리조트</b> <span class="first">2곳</span> · 6곳 중 <b>2곳</b> 같은 1위 · 종합 1위 생존(2곳 언급)</span>
       </a></li>
       <li><a class="cond-row" href="../../c/accommodations-best-hanok-stay/">
         <span class="cond-label">한옥 스테이</span>
+        <span class="cond-sens"><b>92</b><em class="rep-tier t-storm">폭풍</em></span>
         <span class="cond-text">“분위기 좋은 한옥 숙소 추천해 줘”</span>
         <span class="cond-go" aria-hidden="true">→</span>
-        <span class="cond-top">AI가 1위로 꼽은 곳 <b>당진 아미뜰한옥향기</b> <span class="first">1곳</span></span>
+        <span class="cond-top">AI가 1위로 꼽은 곳 <b>당진 아미뜰한옥향기</b> <span class="first">1곳</span> · 6곳 중 <b>1곳</b> 같은 1위 · 종합 1위 증발</span>
       </a></li>
     </ol>
   </section>
 
-
-  <section class="builder" data-topic="숙소" aria-label="조건 조합기">
-    <h2 class="sec-title">조건 여러 개를 겹쳐 물어보기
-      <span class="sel">내 상황에 맞는 조건을 2~4개 고르면, 내 AI에게 물어볼 질문 문장과 GenRank.com이 실제로 물은 가까운 질문을 만들어 줍니다</span>
+  <section class="block" aria-label="조건 A/B 맞대결">
+    <h2 class="sec-title">조건 A vs B 맞대결
+      <span class="sel">같은 주제에서 조건 하나만 바꿨을 때 6곳 AI의 1위가 어떻게 바뀌는지 — 이 주제 28가지</span>
     </h2>
-    <div class="bchips" role="group" aria-label="조건 고르기"><button type="button" class="bchip" data-label="애견 동반" data-slug="accommodations-best-pet-friendly" aria-pressed="false">애견 동반</button><button type="button" class="bchip" data-label="호캉스" data-slug="accommodations-best-hocance" aria-pressed="false">호캉스</button><button type="button" class="bchip" data-label="커플 풀빌라" data-slug="accommodations-best-pool-villa" aria-pressed="false">커플 풀빌라</button><button type="button" class="bchip" data-label="가성비 비즈니스호텔" data-slug="accommodations-best-general" aria-pressed="false">가성비 비즈니스호텔</button><button type="button" class="bchip" data-label="개별 자쿠지 스파" data-slug="accommodations-best-spa-pension" aria-pressed="false">개별 자쿠지 스파</button><button type="button" class="bchip" data-label="아이랑 키즈 리조트" data-slug="accommodations-best-family-resort-2" aria-pressed="false">아이랑 키즈 리조트</button><button type="button" class="bchip" data-label="부모님 모시고" data-slug="accommodations-best-family-resort" aria-pressed="false">부모님 모시고</button><button type="button" class="bchip" data-label="한옥 스테이" data-slug="accommodations-best-hanok-stay" aria-pressed="false">한옥 스테이</button></div>
-    <div class="bout" id="builderOut" aria-live="polite"></div>
+    <ul class="ab-list"><li><a class="ab-link" href="../../ab/places-accommodations/accommodations-best-pet-friendly--vs--accommodations-best-hocance/"><span class="ab-link-q">‘애견 동반’ <span class="vs">vs</span> ‘호캉스’</span><span class="ab-link-r"><b>6곳 중 6곳</b> 1위 바뀜 · 공통 후보 0곳 · 모두 바뀜</span></a></li><li><a class="ab-link" href="../../ab/places-accommodations/accommodations-best-pet-friendly--vs--accommodations-best-pool-villa/"><span class="ab-link-q">‘애견 동반’ <span class="vs">vs</span> ‘커플 풀빌라’</span><span class="ab-link-r"><b>6곳 중 6곳</b> 1위 바뀜 · 공통 후보 0곳 · 모두 바뀜</span></a></li></ul>
+    <details class="ab-all"><summary>전체 맞대결 28가지 보기</summary><ul><li><a href="../../ab/places-accommodations/accommodations-best-general--vs--accommodations-best-spa-pension/">‘가성비 비즈니스호텔’ vs ‘개별 자쿠지 스파’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/places-accommodations/accommodations-best-general--vs--accommodations-best-family-resort-2/">‘가성비 비즈니스호텔’ vs ‘아이랑 키즈 리조트’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/places-accommodations/accommodations-best-general--vs--accommodations-best-family-resort/">‘가성비 비즈니스호텔’ vs ‘부모님 모시고’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/places-accommodations/accommodations-best-general--vs--accommodations-best-hanok-stay/">‘가성비 비즈니스호텔’ vs ‘한옥 스테이’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/places-accommodations/accommodations-best-spa-pension--vs--accommodations-best-family-resort-2/">‘개별 자쿠지 스파’ vs ‘아이랑 키즈 리조트’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/places-accommodations/accommodations-best-spa-pension--vs--accommodations-best-family-resort/">‘개별 자쿠지 스파’ vs ‘부모님 모시고’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/places-accommodations/accommodations-best-spa-pension--vs--accommodations-best-hanok-stay/">‘개별 자쿠지 스파’ vs ‘한옥 스테이’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/places-accommodations/accommodations-best-family-resort--vs--accommodations-best-hanok-stay/">‘부모님 모시고’ vs ‘한옥 스테이’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/places-accommodations/accommodations-best-family-resort-2--vs--accommodations-best-hanok-stay/">‘아이랑 키즈 리조트’ vs ‘한옥 스테이’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/places-accommodations/accommodations-best-pet-friendly--vs--accommodations-best-hocance/">‘애견 동반’ vs ‘호캉스’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/places-accommodations/accommodations-best-pet-friendly--vs--accommodations-best-pool-villa/">‘애견 동반’ vs ‘커플 풀빌라’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/places-accommodations/accommodations-best-pet-friendly--vs--accommodations-best-spa-pension/">‘애견 동반’ vs ‘개별 자쿠지 스파’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/places-accommodations/accommodations-best-pet-friendly--vs--accommodations-best-family-resort-2/">‘애견 동반’ vs ‘아이랑 키즈 리조트’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/places-accommodations/accommodations-best-pet-friendly--vs--accommodations-best-family-resort/">‘애견 동반’ vs ‘부모님 모시고’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/places-accommodations/accommodations-best-pet-friendly--vs--accommodations-best-hanok-stay/">‘애견 동반’ vs ‘한옥 스테이’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/places-accommodations/accommodations-best-pool-villa--vs--accommodations-best-general/">‘커플 풀빌라’ vs ‘가성비 비즈니스호텔’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/places-accommodations/accommodations-best-pool-villa--vs--accommodations-best-spa-pension/">‘커플 풀빌라’ vs ‘개별 자쿠지 스파’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/places-accommodations/accommodations-best-pool-villa--vs--accommodations-best-family-resort-2/">‘커플 풀빌라’ vs ‘아이랑 키즈 리조트’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/places-accommodations/accommodations-best-pool-villa--vs--accommodations-best-family-resort/">‘커플 풀빌라’ vs ‘부모님 모시고’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/places-accommodations/accommodations-best-pool-villa--vs--accommodations-best-hanok-stay/">‘커플 풀빌라’ vs ‘한옥 스테이’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/places-accommodations/accommodations-best-hocance--vs--accommodations-best-pool-villa/">‘호캉스’ vs ‘커플 풀빌라’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/places-accommodations/accommodations-best-hocance--vs--accommodations-best-general/">‘호캉스’ vs ‘가성비 비즈니스호텔’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/places-accommodations/accommodations-best-hocance--vs--accommodations-best-spa-pension/">‘호캉스’ vs ‘개별 자쿠지 스파’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/places-accommodations/accommodations-best-hocance--vs--accommodations-best-family-resort-2/">‘호캉스’ vs ‘아이랑 키즈 리조트’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/places-accommodations/accommodations-best-hocance--vs--accommodations-best-family-resort/">‘호캉스’ vs ‘부모님 모시고’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/places-accommodations/accommodations-best-hocance--vs--accommodations-best-hanok-stay/">‘호캉스’ vs ‘한옥 스테이’</a> — 6곳 중 6곳 1위 바뀜 · 공통 0곳</li><li><a href="../../ab/places-accommodations/accommodations-best-family-resort-2--vs--accommodations-best-family-resort/">‘아이랑 키즈 리조트’ vs ‘부모님 모시고’</a> — 6곳 중 6곳 1위 바뀜 · 공통 1곳</li><li><a href="../../ab/places-accommodations/accommodations-best-pet-friendly--vs--accommodations-best-general/">‘애견 동반’ vs ‘가성비 비즈니스호텔’</a> — 4곳 중 4곳 1위 바뀜 · 공통 0곳</li></ul></details>
   </section>
 
-  <p class="fine">출처: GenRank.com · 측정 주 2026-12-20 · 각 조건의 ‘AI가 1위로 꼽은 곳’은 그 조건 질문에 6곳 AI가 답한 내용에서 가장 많이 1위로 불린 후보입니다.</p>
+  <div class="topic-widget"><section class="lab-widget" data-lab-widget data-topic="places-accommodations" data-selected="accommodations-best-family-resort-2,accommodations-best-hocance" data-presets='[{&quot;name&quot;: &quot;아이랑 겨울 여행&quot;, &quot;slugs&quot;: [&quot;accommodations-best-family-resort-2&quot;, &quot;accommodations-best-hocance&quot;]}, {&quot;name&quot;: &quot;부모님 모시고&quot;, &quot;slugs&quot;: [&quot;accommodations-best-family-resort&quot;, &quot;accommodations-best-hanok-stay&quot;]}]' aria-label="내 조건 처방전">
+  <h2 class="sec-title">숙소 조건으로 처방전 만들기
+    <span class="sel">이 주제의 조건을 1~4개 고르거나, 다른 주제로 바꿔 실험해 보세요</span>
+  </h2>
+  <div class="lab-step">
+    <p class="lab-k">1. 주제</p>
+    <div class="lab-topics" role="group" aria-label="주제 고르기"><button type="button" class="tchip" data-lab-topic="products-food-wine" aria-pressed="false">와인</button><button type="button" class="tchip on" data-lab-topic="places-accommodations" aria-pressed="true">숙소</button><button type="button" class="tchip" data-lab-topic="products-food-coffee" aria-pressed="false">커피</button><button type="button" class="tchip" data-lab-topic="services-beauty-hair" aria-pressed="false">미용실</button><button type="button" class="tchip" data-lab-topic="products-pets-dog-food" aria-pressed="false">강아지 사료</button><button type="button" class="tchip" data-lab-topic="services-financial-creditcards" aria-pressed="false">신용카드</button><button type="button" class="tchip" data-lab-topic="services-health-dental" aria-pressed="false">치과</button></div>
+    <p class="lab-k">2. 내 상황에 맞는 조건 <span class="fine">(1~4개 · 고르는 대로 결과가 달라집니다)</span></p>
+    <div class="lab-conds" data-lab-conds role="group" aria-label="조건 고르기"><button type="button" class="cchip" data-lab-cond="accommodations-best-pet-friendly" aria-pressed="false">애견 동반</button><button type="button" class="cchip on" data-lab-cond="accommodations-best-hocance" aria-pressed="true">호캉스</button><button type="button" class="cchip" data-lab-cond="accommodations-best-pool-villa" aria-pressed="false">커플 풀빌라</button><button type="button" class="cchip" data-lab-cond="accommodations-best-general" aria-pressed="false">가성비 비즈니스호텔</button><button type="button" class="cchip" data-lab-cond="accommodations-best-spa-pension" aria-pressed="false">개별 자쿠지 스파</button><button type="button" class="cchip on" data-lab-cond="accommodations-best-family-resort-2" aria-pressed="true">아이랑 키즈 리조트</button><button type="button" class="cchip" data-lab-cond="accommodations-best-family-resort" aria-pressed="false">부모님 모시고</button><button type="button" class="cchip" data-lab-cond="accommodations-best-hanok-stay" aria-pressed="false">한옥 스테이</button></div>
+    <div class="lab-free">
+      <label class="lab-k" for="labFree">3. 내 상황을 한 줄로 적어 보기 <span class="fine">(선택 · 측정된 조건 53개에서 가까운 것을 찾아 줍니다)</span></label>
+      <div class="lab-free-row">
+        <input id="labFree" class="lab-free-in" type="search" placeholder="예) 부모님 선물, 편의점, 첫 카드" autocomplete="off">
+        <button type="button" class="btn small" data-lab-find>가까운 조건 찾기</button>
+      </div>
+      <p class="empty-note" data-lab-empty hidden></p>
+    </div>
+    <p class="q-actions lab-run-row"><button type="button" class="btn btn-primary" data-lab-run>처방전 만들기</button><a class="btn" href="../../lab/">실험실 전체 보기 →</a></p>
+  </div>
+  <div class="lab-out" data-lab-out aria-live="polite"><div class="report" data-report="places-accommodations:accommodations-best-family-resort-2,accommodations-best-hocance">
+  <p class="rep-kicker">조건 처방전 · 숙소</p>
+  <p class="rep-score"><span class="rep-num">46</span><span class="rep-of">/100</span><span class="rep-tier t-wobble">흔들림</span></p>
+  <p class="rep-desc">AI가 조금씩 갈리지만 종합 1위가 버티는 조건</p>
+  <p class="rep-conds"><span class="rep-k">고른 조건 2개</span> <a href="../../c/accommodations-best-family-resort-2/">아이랑 키즈 리조트</a> · <a href="../../c/accommodations-best-hocance/">호캉스</a> <span class="rep-arrow">→</span> “아이랑 키즈 리조트, 호캉스 조건에 맞는 숙소 추천해 줘”</p>
+  <ul class="rep-facts">
+    <li><span class="fk">가장 예민한 조건</span><span class="fv"><a href="../../c/accommodations-best-family-resort-2/">‘아이랑 키즈 리조트’</a> <b>54점 · 흔들림</b> — 6곳 중 <b>2곳</b>만 같은 후보를 1위로, 서로 다른 1위 후보 <b>5곳</b></span></li>
+    <li><span class="fk">종합 1위</span><span class="fv"><b>‘파라다이스시티’</b> — 고른 조건 모두에서 6곳 답변에 살아남음</span></li>
+    <li><span class="fk">맞대결</span><span class="fv"><a href="../../ab/places-accommodations/accommodations-best-hocance--vs--accommodations-best-family-resort-2/">‘아이랑 키즈 리조트’ vs ‘호캉스’</a> — 6곳 중 <b>6곳</b>의 1위가 바뀜 · 공통 후보 <b>0곳</b></span></li>
+  </ul>
+  <div class="rep-rx">
+    <p class="rep-rx-k">오늘의 처방</p>
+    <ol>
+      <li>AI가 조금씩 갈립니다. 가장 예민한 ‘아이랑 키즈 리조트’(54점) 조건을 하나 더 구체적으로 바꿔 다시 물어보세요.</li>
+      <li>종합 1위 ‘파라다이스시티’는 고른 조건 모두에서 6곳 답변에 남아 있었습니다. 그래도 AI가 꼽은 다른 후보도 함께 보세요.</li>
+      <li>맞대결 추천: ‘아이랑 키즈 리조트’ ↔ ‘호캉스’ — 1위 후보를 꼽은 AI 6곳 중 6곳의 1위가 바뀝니다. 함께 오른 후보 0곳.</li>
+    </ol>
+  </div>
+  <p class="q-actions rep-acts"><button type="button" class="btn" data-copy-q="아이랑 키즈 리조트, 호캉스 조건에 맞는 숙소 추천해 줘">질문 문장 복사</button><button type="button" class="btn" data-ics="places-accommodations:accommodations-best-family-resort-2,accommodations-best-hocance">실험 일정(.ics)</button><button type="button" class="btn" data-card="accommodations-best-family-resort-2">조건 카드 PNG</button></p>
+  <p class="fine">출처: GenRank.com · 측정 주 2026-12-20 · 민감도 지수는 6곳 AI의 1위 갈림·종합 1위 증발·1위 후보 분산으로 계산한 이 사이트의 값입니다.</p>
+</div></div>
+</section></div>
+
+  <p class="fine">출처: GenRank.com · 측정 주 2026-12-20 · 민감도 지수는 6곳 AI의 1위 갈림(0.50)·종합 1위 증발(0.25)·1위 후보 분산(0.25)으로 계산합니다. <a href="../../how/">계산식 보기 →</a></p>
 </div>
 </main>
 <footer class="site-footer">
   <div class="wrap">
-    <p class="footer-brand">조건문 <span>— AI에게는 조건을 말해야 합니다</span></p>
-    <p class="footer-note">순위·후보·인용문·출처는 모두 <a href="https://www.genrank.com/ko-kr">GenRank.com</a> 공개 API v2(한국 인덱스) 응답에서 계산했습니다. AI가 추천한 순위는 품질이나 판매 순위가 아닙니다.</p>
+    <p class="footer-brand">조건문 실험실 <span>— 조건을 바꾸면 6곳 AI의 1위가 어떻게 바뀌는지 재는 실험실 · 만든 사람 김서현</span></p>
+    <p class="footer-note">순위·후보·인용문·출처는 모두 <a href="https://www.genrank.com/ko-kr">GenRank.com</a> 공개 API v2(한국 인덱스) 응답에서 계산했습니다. 조건 민감도 지수와 맞대결 결과는 그 응답으로 이 사이트가 계산한 값입니다. AI가 추천한 순위는 품질이나 판매 순위가 아닙니다.</p>
     <p class="footer-meta">측정 주 2026-12-20 (한국 인덱스 주간) · 방법론 v7.2 · 다음 측정 주 2026-12-27 · 조건 질문 53개 · 주제 7개 · 스냅샷 2026-12-21 15:44 KST</p>
     <p class="live-check" id="liveCheck" role="status" aria-live="polite">스냅샷 확인 중…</p>
-    <p class="footer-links"><a href="../../how/">데이터를 만드는 코드와 실행 방법</a> · <a href="https://github.com/pinuna/conditionmun">GitHub 저장소 pinuna/conditionmun</a></p>
+    <p class="footer-links"><a href="../../how/">민감도 지수 계산식과 데이터를 만드는 코드</a> · <a href="../../lab/">조건 민감도 실험실</a> · <a href="https://github.com/pinuna/conditionmun">GitHub 저장소 pinuna/conditionmun</a></p>
   </div>
 </footer>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="../../assets/conditions.js?v=10" defer></script>
-<script src="../../assets/app.js?v=10" defer></script>
+<script src="../../assets/conditions.js?v=11" defer></script>
+<script src="../../assets/lab_data.js?v=11" defer></script>
+<script src="../../assets/app.js?v=11" defer></script>
+<script src="../../assets/lab.js?v=11" defer></script>
 </body>
 </html>
