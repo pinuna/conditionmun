@@ -84,11 +84,17 @@
 
 ```
 scripts/snapshot.py     # API → data/data.json 스냅샷 (실행 시에만 GENRANK_API_KEY 환경 변수 사용)
+scripts/build_site.py   # data/data.json → 정적 HTML 62쪽(홈·주제 7·조건 53·노트) + sitemap.xml·robots.txt·og.png
 scripts/config.json     # 주제·조건 이름·제외 규칙·패널 표시 설정
 scripts/entity_types.json  # 엔티티 유형 캐시(플랫폼·국가 등 비브랜드 후보 제외)
-data/data.json          # 앱이 읽는 유일한 데이터 (정적)
-assets/app.js, style.css, index.html  # 프레임워크 없는 정적 웹앱
+data/data.json          # 스냅샷 원본 (정적 페이지와 assets/conditions.js가 여기서 만들어짐)
+assets/app.js           # 복사·노트(localStorage)·토스트 (데이터를 불러오지 않음)
+assets/conditions.js    # 내 노트 화면이 쓰는 조건 색인(53개)
+assets/style.css, assets/og.png, assets/favicon.svg
 ```
+
+- **정적 생성(SSG)**: 결과가 모두 **첫 HTML 안에** 들어갑니다(JavaScript 없이도 읽힘). 검색엔진이 조건 질문·후보 이름·인용문을 그대로 읽고, 공유 카드에는 `og:image`(1200×630)가 붙습니다. 페이지마다 `title`·`meta description`·`canonical`·`og:` 태그가 다릅니다.
+- **주소**: 항목마다 따로 열리는 주소가 있습니다 — `/t/{주제}/`, `/c/{조건 질문}/`, `/notes/`. `sitemap.xml`과 `robots.txt`(전체 허용)로 색인을 엽니다.
 
 - **API 키는 저장소와 화면에 없습니다.** `snapshot.py`는 환경 변수 `GENRANK_API_KEY`만 읽고, 응답을 가공해 정적 JSON으로 저장합니다. 브라우저는 GenRank API를 직접 호출하지 않습니다(문서상 CORS 헤더가 없고, 키를 페이지에 둘 수 없기 때문).
 - **응답 저장·재사용**: 주 1회 측정 데이터를 스냅샷 JSON으로 저장해 두고 화면은 그 JSON만 읽습니다(API 호출 절약, 순위는 주간 단위로 갱신).
@@ -100,28 +106,38 @@ assets/app.js, style.css, index.html  # 프레임워크 없는 정적 웹앱
 
 ## 완성도
 
-- **빈 결과·느린 응답·오류 안내**: 데이터 요청 12초 타임아웃, 0.7초 지연 시 안내 문구, 실패 시 원인별 문구(시간 초과/빈 데이터/네트워크)와 ‘다시 시도’ 버튼. 후보·종합 순위가 비었을 때의 빈 상태 문구. 없는 주제·조건 링크도 안내 화면.
-- **휴대폰 화면**: 모바일 우선(max-width 720px), 최소 40~44px 터치 영역, `clamp()` 글자 크기, 가로 스크롤 조건 칩, 줄바꿈은 한국어 어절 단위(`word-break: keep-all`).
+- **정적 HTML**: 홈·주제·조건 페이지의 내용(질문, 6곳 AI 후보, 실제 답변 인용문, 인용 출처, ‘종합 1위는?’)이 모두 첫 HTML에 있습니다. JavaScript는 복사·노트·토스트만 담당합니다(브라우저에서 API를 부르지 않음).
+- **빈 결과·오류 안내**: 후보가 없는 조건은 “이 조건에서 추출된 후보가 없습니다” 문구를 보여 주고, 스냅샷 생성 시 API 오류는 스크립트가 원인을 출력하고 멈춥니다. 없는 주소(404)는 GitHub Pages 기본 안내로 떨어집니다.
+- **휴대폰 화면**: 모바일 우선(max-width 720px 기준 레이아웃, 480px 이하 전용 규칙: 한 줄 원장 숫자·세로 주제 목록·버튼 46px), 최소 40~46px 터치 영역, `clamp()` 글자 크기, 가로 스크롤 조건 칩, 줄바꿈은 한국어 어절 단위(`word-break: keep-all`).
+- **디자인**: 이모지 아이콘·상자 격자·색 띠 카드를 쓰지 않고, 종이색 바탕에 활자(큰 숫자 원장, 가는 괘선 목록, 인용문)로만 구성했습니다.
 - **키보드·접근성**: 건너뛰기 링크, 포커스 링, `aria-current`, `aria-live`, 라벨 있는 버튼.
 - **모션 배려**: `prefers-reduced-motion`에서 애니메이션 최소화.
 - **인쇄**: 인쇄 시 내비·버튼 숨김.
 - **테스트**: `tests/test_data.py` — 스냅샷 정합성(주제·조건·후보·모델 수·측정 주·금지 후보·인용문 길이)과 **저장소 전체에 API 키 문자열(`grk_`)이 없는지** 검사.
 - **노트**: localStorage에만 저장(서버 없음), 같은 기기에서 조건별·전체 목록으로 확인, 삭제 가능.
 
-### 화면 구조
+### 화면 구조 (정적 페이지 · 각기 다른 주소)
 
-- `#/` 홈 — 서비스 한 줄 소개, 이번 스냅샷 숫자 3개, 주제 7장, 읽는 법
-- `#/t/{주제}` — 종합 순위 1~3위 + 조건 8개 목록
-- `#/c/{조건 질문}` — 질문 카드, 후보 카드(인용문·출처), ‘종합 1위는?’, 내 AI 노트
-- `#/notes` — 내 조건 노트 모아 보기
+- `/` 홈 — 서비스 한 줄 소개, 이번 스냅샷 숫자(활자 원장), 주제 7개 목록, 읽는 법
+- `/t/{주제}/` — 조건 없이 물었을 때의 종합 순위 1~3위 + 조건 8개(치과 5개) 목록
+- `/c/{조건 질문}/` — 질문, 6곳 AI가 꼽은 후보(인용문·인용 출처), ‘종합 1위는?’, 내 AI 노트
+- `/notes/` — 내 조건 노트 모아 보기
+- 예전 해시 주소(`#/c/…`, `#/t/…`, `#/notes`)로 들어와도 새 주소로 넘어갑니다.
 
 ---
+
+## GenRank.com으로 가는 길 · 자동 갱신
+
+- 데이터가 나온 곳마다 GenRank.com 상세 페이지로 갑니다: 조건 질문 → `genrank.com/ko-kr/q/{질문}`, 후보 브랜드 → `genrank.com/ko-kr/e/{브랜드}`, 주제 → `genrank.com/ko-kr/c/{카테고리}`.
+- 측정 주(2026-12-20)와 다음 측정 주(2026-12-27)를 푸터·조건 화면에 적었습니다.
+- **주간 자동 갱신**: `.github/workflows/weekly-snapshot.yml`이 매주 월요일 10:00 KST에 `scripts/snapshot.py` → `scripts/build_site.py`를 돌려 새 측정 주로 다시 만들고 바뀐 게 있으면 커밋합니다(저장소 Secrets에 `GENRANK_API_KEY`가 있으면 바로 동작, 없으면 수동 실행 시 실패로 표시). `Actions` 탭에서 수동 실행(workflow_dispatch)도 됩니다.
+- 수동 갱신: `GENRANK_API_KEY=… python3 scripts/snapshot.py && python3 scripts/build_site.py`
 
 ## AI 도구 사용 내역 (규칙에 따른 공개)
 
 - **AI 코딩 도우미(Claude 기반 비서, Pickle)**: 기획 정리, `scripts/snapshot.py`·프론트엔드 코드·문구 초안 작성, 테스트 코드.
 - **사람(참가자)**: 공모전 확인·참가 등록, 방향 선택, 검토·수정 요청, 제출 결정.
-- 외부 이미지·음악·폰트 등 남의 창작물을 쓰지 않았습니다(이모지는 OS 기본 문자, 아이콘은 인라인 SVG). 화면의 브랜드 이름·순위·인용문은 지어낸 것이 아니라 **GenRank.com API가 기록한 실제 AI 답변**입니다.
+- 외부 이미지·음악·폰트 등 남의 창작물을 쓰지 않았습니다(파비콘·공유 그림은 직접 만든 SVG/PNG). 화면의 브랜드 이름·순위·인용문은 지어낸 것이 아니라 **GenRank.com API가 기록한 실제 AI 답변**입니다.
 
 ---
 
@@ -139,12 +155,13 @@ assets/app.js, style.css, index.html  # 프레임워크 없는 정적 웹앱
 ## 로컬 실행
 
 ```bash
-# 정적 서버면 충분합니다 (fetch('data/data.json') 사용)
+# 정적 서버면 충분합니다 (HTML은 정적으로 생성돼 있고, JS는 복사·노트만)
 python3 -m http.server 8000
 # → http://localhost:8000/
 
-# 스냅샷 새로 만들기 (주 1회, 한국 인덱스 측정 주가 갱신될 때)
+# 스냅샷 새로 만들고 정적 페이지 다시 만들기 (주 1회, 한국 인덱스 측정 주가 갱신될 때)
 GENRANK_API_KEY=… python3 scripts/snapshot.py
+python3 scripts/build_site.py
 
 # 테스트
 python3 -m unittest tests/test_data.py -v
@@ -153,13 +170,13 @@ python3 -m unittest tests/test_data.py -v
 ## 파일 구조
 
 ```
-index.html
-assets/style.css
-assets/app.js
-data/data.json
-scripts/config.json
-scripts/snapshot.py
-scripts/entity_types.json
+index.html                         정적 생성된 홈
+t/  c/  notes/                      주제 7 · 조건 53 · 노트 정적 페이지
+assets/style.css  app.js  conditions.js  og.png  favicon.svg
+data/data.json                     스냅샷 원본
+sitemap.xml  robots.txt            검색 색인용
+scripts/config.json  snapshot.py  build_site.py  entity_types.json
+.github/workflows/weekly-snapshot.yml   주간 자동 갱신
 tests/test_data.py
 README.md
 ```

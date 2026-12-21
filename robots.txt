@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://pinuna.github.io/conditionmun/sitemap.xml

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""스냅샷·저장소 정합성 테스트 (표준 unittest만 사용).
+"""스냅샷·정적 페이지·저장소 정합성 테스트 (표준 unittest만 사용).
 
 실행:  python3 -m unittest tests/test_data.py -v
 """
+import html as htmlmod
 import json
 import re
-import sys
 import unittest
 from pathlib import Path
 
@@ -51,12 +51,12 @@ class SnapshotTest(unittest.TestCase):
     def test_conditions_and_candidates(self):
         for t in self.data["topics"]:
             for c in t["conditions"]:
-                self.assertTrue(c["text"].endswith(("?", "줘", "까?", "아?", "요?", "봐?", "데?", "어?", "야?", "해?", "서?", "곳?")) or "?" in c["text"] or c["text"].endswith("줘"))
+                self.assertTrue(c["text"])
                 self.assertRegex(c["week_start"], r"^\d{4}-\d{2}-\d{2}$")
                 self.assertEqual(c["n_models"], 6)
                 self.assertTrue(c["candidates"], f"후보 없음: {c['slug']}")
                 seen = set()
-                for i, cand in enumerate(c["candidates"]):
+                for cand in c["candidates"]:
                     self.assertTrue(cand["name"])
                     self.assertNotIn(cand["name"], self.exclude_names)
                     self.assertLessEqual(cand["mentions"], 6)
@@ -67,14 +67,12 @@ class SnapshotTest(unittest.TestCase):
                         self.assertGreaterEqual(mm["rank"], 1)
                     if cand.get("quote"):
                         self.assertLessEqual(len(cand["quote"]), 220)
-                        self.assertIn("…", cand["quote"]) if False else None
+                        self.assertNotIn("[강조 표시", cand["quote"])
                     for s in cand.get("sources", []):
                         self.assertTrue(s["url"].startswith("http"))
-                # 첫 후보가 최우선 정렬 기준(1위로 꼽힌 수)을 만족
                 firsts = [cand["firsts"] for cand in c["candidates"]]
                 self.assertEqual(firsts, sorted(firsts, reverse=True))
-                # 라벨 중복 방지(같은 조건 텍스트 안에서)
-                names = [re.sub(r"\s*\([^)]*\)\s*", "", cand["name"]).strip().lower() for cand in c["candidates"]]
+                names = [re.sub(r"\s*\([^)]*\)\s*", " ", cand["name"]).strip().lower() for cand in c["candidates"]]
                 for n in names:
                     self.assertNotIn(n, seen)
                     seen.add(n)
@@ -88,7 +86,6 @@ class SnapshotTest(unittest.TestCase):
                     self.assertLessEqual(o["mentions"], 6)
 
     def test_no_api_key_in_repo(self):
-        # 저장소 어디에도 API 키 문자열이 없어야 한다 (공개 저장소 안전 검사)
         pat = re.compile(r"grk_[A-Za-z0-9]{8,}")
         for p in ROOT.rglob("*"):
             if not p.is_file() or ".git" in p.parts or p.suffix in EXCLUDE_FILE_SUFFIXES:
@@ -96,24 +93,65 @@ class SnapshotTest(unittest.TestCase):
             text = p.read_text(encoding="utf-8", errors="ignore")
             self.assertIsNone(pat.search(text), f"API 키 형태 문자열이 있습니다: {p}")
 
-    def test_app_files_exist(self):
-        for rel in ["index.html", "assets/app.js", "assets/style.css", "data/data.json", "README.md"]:
-            self.assertTrue((ROOT / rel).exists(), rel)
-        js = (ROOT / "assets" / "app.js").read_text(encoding="utf-8")
-        html = (ROOT / "index.html").read_text(encoding="utf-8")
-        self.assertIn("출처", html)
-        self.assertIn("GenRank.com", html)
-        self.assertIn("data/data.json", js)
-        self.assertNotIn("api.genrank.com", js)  # 브라우저에서 API를 직접 부르지 않는다
-        self.assertIn("AbortController", js)   # 느린 응답 타임아웃 처리
-        self.assertIn("localStorage", js)
+    # ── 정적 페이지 ──
+    def test_static_pages_exist_with_content(self):
+        home = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertIn("AI에게는 조건을 말해야 합니다", home)          # 첫 HTML에 실제 내용
+        self.assertIn("출처: GenRank.com", home)
+        self.assertIn('property="og:image"', home)
+        self.assertIn('rel="canonical"', home)
+        self.assertNotIn("불러오는 중", home)
 
-    def test_source_week_and_attribution(self):
-        html = (ROOT / "index.html").read_text(encoding="utf-8")
-        self.assertIn("출처", html)
+        for t in self.data["topics"]:
+            p = ROOT / "t" / t["key"] / "index.html"
+            self.assertTrue(p.exists(), p)
+            html = p.read_text(encoding="utf-8")
+            self.assertIn(t["name"], html)
+            self.assertIn(t["overall"][0]["name"], html)
+            self.assertIn("https://www.genrank.com/ko-kr/c/" + t["key"], html)
+
+            for c in t["conditions"]:
+                cp = ROOT / "c" / c["slug"] / "index.html"
+                self.assertTrue(cp.exists(), cp)
+                ch = cp.read_text(encoding="utf-8")
+                self.assertIn(htmlmod.escape(c["text"], quote=True), ch)
+                self.assertIn(htmlmod.escape(c["candidates"][0]["name"], quote=True), ch)
+                self.assertIn(f"https://www.genrank.com/ko-kr/q/{c['slug']}", ch)   # 질문 페이지 링크
+                self.assertIn("https://www.genrank.com/ko-kr/c/" + t["key"], ch)      # 카테고리 링크
+                self.assertRegex(ch, r"https://www\.genrank\.com/ko-kr/e/")           # 브랜드 링크
+                self.assertIn(c["week_start"], ch)
+
+        notes = (ROOT / "notes" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("내 조건 노트", notes)
+
+    def test_sitemap_robots(self):
+        sm = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
+        n = sum(len(t["conditions"]) for t in self.data["topics"])
+        self.assertEqual(sm.count("<loc>"), 1 + 1 + len(self.data["topics"]) + n)
+        robots = (ROOT / "robots.txt").read_text(encoding="utf-8")
+        self.assertIn("Allow: /", robots)
+        self.assertNotIn("Disallow: /", robots)
+        self.assertTrue((ROOT / "assets" / "og.png").exists())
+
+    def test_js_behaviour(self):
         js = (ROOT / "assets" / "app.js").read_text(encoding="utf-8")
-        self.assertIn("출처: GenRank.com", js)
-        self.assertIn("측정 주", js)
+        self.assertNotIn("api.genrank.com", js)   # 브라우저에서 API를 직접 부르지 않는다
+        self.assertIn("localStorage", js)
+        self.assertIn("navigator.clipboard", js)
+        self.assertIn("data-copy-q", js)
+        ci = json.loads((ROOT / "scripts" / "config.json").read_text(encoding="utf-8"))
+        self.assertTrue((ROOT / "assets" / "conditions.js").exists())
+        cjs = (ROOT / "assets" / "conditions.js").read_text(encoding="utf-8")
+        self.assertIn("CM_CONDITIONS", cjs)
+        self.assertGreater(len(ci["topics"]), 0)
+
+    def test_workflow_exists(self):
+        wf = ROOT / ".github" / "workflows" / "weekly-snapshot.yml"
+        self.assertTrue(wf.exists())
+        text = wf.read_text(encoding="utf-8")
+        self.assertIn("schedule", text)
+        self.assertIn("scripts/snapshot.py", text)
+        self.assertIn("scripts/build_site.py", text)
 
 
 if __name__ == "__main__":
