@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent
 DATA = json.loads((ROOT / "data" / "data.json").read_text(encoding="utf-8"))
 CONFIG = json.loads((ROOT / "scripts" / "config.json").read_text(encoding="utf-8"))
 SITE = "https://pinuna.github.io/conditionmun/"
-V = "8"  # 자산 버전 쿼리 (CSS/JS 바뀌면 올린다)
+V = "9"  # 자산 버전 쿼리 (CSS/JS 바뀌면 올린다)
 
 META = DATA["meta"]
 STATS = META["stats"]
