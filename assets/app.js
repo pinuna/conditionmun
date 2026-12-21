@@ -59,6 +59,7 @@
         <div class="txt">${esc(n.answer)}</div>
         <div class="when">${esc(fmtWhen(n.savedAt))} 저장</div>
         <button type="button" class="btn small btn-danger" data-del-note="${esc(n.id)}">삭제</button>
+        <div class="note-match">${matchLine(n)}</div>
       </div>`).join('');
   }
 
@@ -70,13 +71,16 @@
       root.innerHTML = '<div class="empty"><b>아직 적어 둔 답이 없어요.</b>조건 화면 맨 아래 ‘같은 문장을 내 AI에게 물어보세요’에서 첫 노트를 남겨 보세요.</div>';
       return;
     }
-    root.innerHTML = notes.map((n) => {
+    const hitCount = notes.filter((n) => n.got && n.got.length).length;
+    const summary = '<p class="note-summary">노트 ' + notes.length + '개 · 내 AI가 GenRank 후보를 꼽은 노트 <b>' + hitCount + '</b>개 · GenRank 후보 밖의 답 ' + (notes.length - hitCount) + '개</p>';
+    root.innerHTML = summary + notes.map((n) => {
       const info = conditionInfo(n.slug);
       return `
         <article class="note-card">
           <div class="src">${esc(info.topic || n.topicName || '')}${(info.label || n.label) ? ' · ' + esc(info.label || n.label) : ''}</div>
           <h2 class="q">“${esc(info.text || n.question || '')}”</h2>
           <div class="a">${esc(n.answer)}</div>
+          <div class="note-match">${matchLine(n)}</div>
           <div class="foot">
             <span class="when">${esc(fmtWhen(n.savedAt))} 저장</span>
             <span class="acts">
@@ -127,6 +131,7 @@
         id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
         slug, answer, savedAt: new Date().toISOString(),
         question: info.text || '', label: info.label || '', topicName: info.topic || '',
+        got: matchCandidates(slug, answer),
       });
       setNotes(notes);
       if (input) input.value = '';
@@ -160,13 +165,128 @@
         clearTimeout(hard); clearTimeout(slow);
         const m = (d && d.meta) || {};
         el.classList.remove('warn');
+        WEEK_TEXT = m.week_start || ''; METHOD_TEXT = m.methodology_version || '';
         el.textContent = '스냅샷 확인됨 · ' + (m.week_start || '') + ' 주 · ' + (m.generated_at || '');
+        try {
+          const prev = localStorage.getItem('conditionmun.week.v1');
+          if (prev && m.week_start && prev !== m.week_start) showNewWeek(prev, m.week_start);
+          if (m.week_start) localStorage.setItem('conditionmun.week.v1', m.week_start);
+        } catch (e) { /* 저장 불가해도 계속 */ }
       })
       .catch(() => {
         clearTimeout(hard); clearTimeout(slow);
         el.classList.add('warn');
         el.textContent = '스냅샷을 확인하지 못했어요(오프라인 또는 응답 지연). 아래 내용은 마지막 스냅샷으로 표시됩니다.';
       });
+  }
+
+
+  /* ── v4: 내 AI 답변 ↔ GenRank 후보 자동 대조 ── */
+  function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ''); }
+  function coreName(n) { return String(n).split('(')[0]; }
+  function matchCandidates(slug, text) {
+    const info = conditionInfo(slug);
+    const t = norm(text); const out = [];
+    (info.all || []).forEach((name) => {
+      const k = norm(coreName(name));
+      if (k.length >= 2 && t.includes(k) && out.indexOf(name) < 0) out.push(name);
+    });
+    return out;
+  }
+  function matchLine(n) {
+    if (!n.got || !n.got.length) return '<div class="match miss">GenRank 6곳 후보에 없는 곳을 꼽았어요 — 내 AI만의 답</div>';
+    return '<div class="match hit">GenRank 후보와 겹침: ' + esc(n.got.join(', ')) + '</div>';
+  }
+
+  /* ── v4: 조건 조합기 (주제 페이지) ── */
+  function renderBuilder(box) {
+    const out = box.querySelector('#builderOut');
+    if (!out) return;
+    const on = [...box.querySelectorAll('.bchip[aria-pressed="true"]')];
+    if (!on.length) { out.innerHTML = '<p class="fine">조건을 고르면 여기에 내 AI에게 물어볼 문장이 만들어집니다.</p>'; return; }
+    const labels = on.map((b) => b.getAttribute('data-label'));
+    const sentence = labels.join(', ') + ' 조건에 맞는 ' + box.dataset.topic + ' 추천해 줘';
+    const links = on.map((b) => '<a class="blink" href="../../c/' + encodeURIComponent(b.getAttribute('data-slug')) + '/">“' + esc(b.getAttribute('data-slug') ? b.getAttribute('data-label') : '') + '” 질문 페이지 →</a>').join(' ');
+    out.innerHTML = '<p class="bsent">“' + esc(sentence) + '”</p>' +
+      '<p class="q-actions"><button type="button" class="btn btn-primary small" data-copy-q="' + esc(sentence) + '">이 문장 복사</button></p>' +
+      '<p class="fine">GenRank.com이 실제로 물은 질문은 조건 하나씩입니다. 고른 조건에 해당하는 질문 페이지: ' + links + '</p>';
+  }
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest('.bchip');
+    if (b) {
+      const box = b.closest('.builder');
+      const on = box.querySelectorAll('.bchip[aria-pressed="true"]');
+      const pressed = b.getAttribute('aria-pressed') === 'true';
+      if (!pressed && on.length >= 4) { toast('조건은 4개까지 고를 수 있어요.'); return; }
+      b.setAttribute('aria-pressed', pressed ? 'false' : 'true');
+      b.classList.toggle('on', !pressed);
+      renderBuilder(box);
+      return;
+    }
+    const card = ev.target.closest('[data-card]');
+    if (card) { drawCard(card.getAttribute('data-card')); return; }
+    const j = ev.target.closest('[data-jump-slug]');
+    if (j) { location.href = BASE + 'c/' + encodeURIComponent(j.getAttribute('data-jump-slug')) + '/'; }
+  });
+
+  /* ── v4: 조건 카드 PNG (1080×1350, Canvas 2D → 내려받기) ── */
+  function wrapCanvas(ctx, text, maxW) {
+    const out = []; let cur = '';
+    for (const ch of String(text)) {
+      if (ctx.measureText(cur + ch).width > maxW && cur) { out.push(cur); cur = ch; } else cur += ch;
+    }
+    if (cur) out.push(cur); return out;
+  }
+  function drawCard(slug) {
+    const info = conditionInfo(slug);
+    if (!info || !info.text) { toast('카드를 만들 정보가 없어요.'); return; }
+    try {
+      const W = 1080, H = 1350;
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const x = c.getContext('2d');
+      const F = '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif';
+      x.fillStyle = '#f6f1e8'; x.fillRect(0, 0, W, H);
+      x.fillStyle = '#efe7d8'; x.beginPath(); x.arc(1040, 40, 340, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#d9482b'; x.fillRect(72, 84, 12, 40);
+      x.fillStyle = '#a5301a'; x.font = '700 30px ' + F; x.fillText('조건문 · ' + (info.topic || '') + ' · ' + (info.label || ''), 100, 116);
+      x.fillStyle = '#1f1b16'; x.font = '850 76px ' + F;
+      const ql = wrapCanvas(x, '“' + info.text + '”', 940);
+      let y = 230; ql.forEach((ln) => { x.fillText(ln, 66, y); y += 92; });
+      y += 20;
+      x.font = '700 30px ' + F; x.fillStyle = '#6f665b'; x.fillText('이 조건에서 6곳 AI가 꼽은 후보', 72, y); y += 58;
+      (info.cands || []).slice(0, 3).forEach((name, i) => {
+        x.fillStyle = '#a5301a'; x.font = '800 36px ' + F; x.fillText(String(i + 1), 72, y);
+        x.fillStyle = '#1f1b16'; x.font = '800 44px ' + F;
+        const nl = wrapCanvas(x, name, 860); nl.slice(0, 2).forEach((ln, k) => { x.fillText(ln, 120, y + k * 54); });
+        y += 54 * nl.length;
+        const f = (info.firsts || [])[i] || 0, m = (info.mentions || [])[i] || 0;
+        x.fillStyle = '#6f665b'; x.font = '600 28px ' + F; x.fillText('6곳 중 ' + m + '곳 언급 · ' + (f ? f + '곳이 1위로' : '1위로 꼽힌 AI 없음'), 120, y + 6);
+        y += 86;
+      });
+      x.fillStyle = '#6f665b'; x.font = '600 26px ' + F;
+      x.fillText('출처: GenRank.com · 측정 주 ' + WEEK_TEXT + ' · 방법론 v' + METHOD_TEXT, 72, H - 78);
+      x.fillText('pinuna.github.io/conditionmun', 72, H - 40);
+      c.toBlob((blob) => {
+        if (!blob) { toast('카드를 만들지 못했어요.'); return; }
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '조건문-' + slug + '.png';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+        toast('조건 카드 PNG를 저장했어요.');
+      }, 'image/png');
+    } catch (e) { toast('카드를 만들지 못했어요.'); }
+  }
+  let WEEK_TEXT = '', METHOD_TEXT = '';
+
+  /* ── v4: 새 측정 주 배너 ── */
+  function showNewWeek(prev, cur) {
+    if (!cur || !prev || prev === cur) return;
+    const main = document.getElementById('main');
+    if (!main || document.getElementById('newWeekBanner')) return;
+    const d = document.createElement('div');
+    d.id = 'newWeekBanner'; d.className = 'week-banner';
+    d.setAttribute('role', 'status');
+    d.textContent = '새 측정 주 스냅샷이에요 (' + prev + ' → ' + cur + '). 지난번에 본 순위와 달라졌는지 확인해 보세요.';
+    main.insertBefore(d, main.firstChild);
   }
 
   redirectOldHash();

@@ -18,7 +18,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f6f1e8">
 <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./assets/style.css?v=7">
+<link rel="stylesheet" href="./assets/style.css?v=8">
+<style>@media (min-width:640px){.wrap{max-width:720px}.hero{padding-top:46px}}@media (max-width:480px){.wrap{padding:0 16px}.hero{padding-top:24px}.hero .lead{font-size:15px}.ledger-row{grid-template-columns:4.6em 1fr;gap:10px}.lnum{font-size:30px}.ltext{font-size:13.2px}.topic-row{grid-template-columns:1.8em 1fr}.q-text{font-size:22px}.cand-stats,.cand-models,.quote,.sources,.cand-linkrow{padding-left:0;margin-left:0}.btn{min-height:46px}.q-actions .btn{flex:1 1 auto}}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "조건문", "url": "https://pinuna.github.io/conditionmun/", "description": "GenRank.com이 6곳 AI에게 실제로 던진 조건 질문 53개로, 조건을 말했을 때만 보이는 후보를 보여 주는 앱", "inLanguage": "ko"}</script>
 </head>
 <body data-base="./">
 <a class="skip" href="#main">본문으로</a>
@@ -42,6 +44,16 @@
     <p class="ledger-row"><span class="lnum">53</span><span class="ltext">GenRank.com이 6곳 AI에게 실제로 물은 <strong>조건 질문</strong> · 7개 주제</span></p>
     <p class="ledger-row"><span class="lnum">32<small>/53</small></span><span class="ltext">조건에서, GenRank 종합 1위 브랜드가 6곳 AI의 답변에 <strong>한 번도</strong> 나오지 않았습니다</span></p>
     <p class="ledger-row"><span class="lnum">201</span><span class="ltext">조건마다 6곳 AI가 1위로 꼽은 서로 다른 후보</span></p>
+  </section>
+
+  <section class="howto" aria-label="조건 실험">
+    <h2>조건문은 ‘조건 실험’ 도구입니다</h2>
+    <ol>
+      <li>주제 페이지에서 내 상황에 맞는 <strong>조건</strong>을 고르고, 조건을 2~4개 겹쳐 <strong>내 AI에게 물어볼 질문 문장</strong>을 만듭니다.</li>
+      <li>그 조건 그대로 GenRank.com이 6곳 AI에게 물었을 때 <strong>누가 꼽혔는지</strong>(언급한 AI 수·1위로 꼽은 AI 수·평균 순위)와 AI가 실제로 한 말·인용한 출처를 봅니다.</li>
+      <li>맨 아래 <strong>‘종합 1위는?’</strong>에서 조건 없이 물으면 1위인 브랜드가 이 조건에서 어디로 갔는지 확인합니다.</li>
+      <li>같은 문장을 내 ChatGPT·Claude·Gemini에 물어, <strong>내 AI가 꼽은 곳이 6곳 후보와 겹치는지 자동 대조</strong>해 노트로 남기고, 조건 카드를 PNG로 저장합니다.</li>
+    </ol>
   </section>
 
   <section class="section">
@@ -86,15 +98,6 @@
     </ol>
   </section>
 
-  <section class="howto" aria-label="읽는 방법">
-    <h2>조건문 읽는 법</h2>
-    <ol>
-      <li>주제를 고르고, 지금 내 상황과 맞는 <strong>조건</strong>을 고릅니다.</li>
-      <li>그 조건 그대로 GenRank.com이 6곳 AI에게 물었을 때 <strong>누가 꼽혔는지</strong> 봅니다. AI가 실제로 한 말과 인용한 출처도 함께 나옵니다.</li>
-      <li>맨 아래에서 <strong>‘조건 없이 물으면 1위’</strong>가 이 조건에서 어디로 갔는지 확인하고, 같은 문장을 내 AI에게 복사해 물어봅니다.</li>
-    </ol>
-  </section>
-
   <p class="fine home-fine">출처: GenRank.com · 측정 주 2026-12-20 · 방법론 v7.2 · 이 화면의 숫자는 모두 GenRank.com API v2 응답에서 계산했습니다.</p>
 </div>
 </main>
@@ -108,7 +111,7 @@
   </div>
 </footer>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="./assets/conditions.js?v=7" defer></script>
-<script src="./assets/app.js?v=7" defer></script>
+<script src="./assets/conditions.js?v=8" defer></script>
+<script src="./assets/app.js?v=8" defer></script>
 </body>
 </html>

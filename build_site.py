@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent
 DATA = json.loads((ROOT / "data" / "data.json").read_text(encoding="utf-8"))
 CONFIG = json.loads((ROOT / "scripts" / "config.json").read_text(encoding="utf-8"))
 SITE = "https://pinuna.github.io/conditionmun/"
-V = "7"  # 자산 버전 쿼리 (CSS/JS 바뀌면 올린다)
+V = "8"  # 자산 버전 쿼리 (CSS/JS 바뀌면 올린다)
 
 META = DATA["meta"]
 STATS = META["stats"]
@@ -46,9 +46,14 @@ def og_image_url() -> str:
     return SITE + "assets/og.png"
 
 
-def layout(*, title: str, desc: str, canonical: str, base: str, content: str, nav: str = "") -> str:
+INLINE_MOBILE_CSS = "@media (min-width:640px){.wrap{max-width:720px}.hero{padding-top:46px}}@media (max-width:480px){.wrap{padding:0 16px}.hero{padding-top:24px}.hero .lead{font-size:15px}.ledger-row{grid-template-columns:4.6em 1fr;gap:10px}.lnum{font-size:30px}.ltext{font-size:13.2px}.topic-row{grid-template-columns:1.8em 1fr}.q-text{font-size:22px}.cand-stats,.cand-models,.quote,.sources,.cand-linkrow{padding-left:0;margin-left:0}.btn{min-height:46px}.q-actions .btn{flex:1 1 auto}}"
+
+
+def layout(*, title: str, desc: str, canonical: str, base: str, content: str, nav: str = "", og: str | None = None, jsonld: str | None = None) -> str:
     cur_home = ' aria-current="page"' if nav == "home" else ""
     cur_notes = ' aria-current="page"' if nav == "notes" else ""
+    og_url = og or og_image_url()
+    jsonld_html = f'\n<script type="application/ld+json">{jsonld}</script>' if jsonld else ""
     return f"""<!doctype html>
 <html lang="ko">
 <head>
@@ -63,13 +68,14 @@ def layout(*, title: str, desc: str, canonical: str, base: str, content: str, na
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:url" content="{e(canonical)}">
-<meta property="og:image" content="{e(og_image_url())}">
+<meta property="og:image" content="{e(og_url)}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f6f1e8">
 <link rel="icon" href="{base}assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{base}assets/style.css?v={V}">
+<style>{INLINE_MOBILE_CSS}</style>{jsonld_html}
 </head>
 <body data-base="{base}">
 <a class="skip" href="#main">본문으로</a>
@@ -125,6 +131,16 @@ def build_home(topics):
     <p class="ledger-row"><span class="lnum">{won(STATS['distinct_top'])}</span><span class="ltext">조건마다 6곳 AI가 1위로 꼽은 서로 다른 후보</span></p>
   </section>
 
+  <section class="howto" aria-label="조건 실험">
+    <h2>조건문은 ‘조건 실험’ 도구입니다</h2>
+    <ol>
+      <li>주제 페이지에서 내 상황에 맞는 <strong>조건</strong>을 고르고, 조건을 2~4개 겹쳐 <strong>내 AI에게 물어볼 질문 문장</strong>을 만듭니다.</li>
+      <li>그 조건 그대로 GenRank.com이 6곳 AI에게 물었을 때 <strong>누가 꼽혔는지</strong>(언급한 AI 수·1위로 꼽은 AI 수·평균 순위)와 AI가 실제로 한 말·인용한 출처를 봅니다.</li>
+      <li>맨 아래 <strong>‘종합 1위는?’</strong>에서 조건 없이 물으면 1위인 브랜드가 이 조건에서 어디로 갔는지 확인합니다.</li>
+      <li>같은 문장을 내 ChatGPT·Claude·Gemini에 물어, <strong>내 AI가 꼽은 곳이 6곳 후보와 겹치는지 자동 대조</strong>해 노트로 남기고, 조건 카드를 PNG로 저장합니다.</li>
+    </ol>
+  </section>
+
   <section class="section">
     <h2 class="sec-title">어떤 조건을 말할까요?</h2>
     <ol class="topic-list">
@@ -132,18 +148,11 @@ def build_home(topics):
     </ol>
   </section>
 
-  <section class="howto" aria-label="읽는 방법">
-    <h2>조건문 읽는 법</h2>
-    <ol>
-      <li>주제를 고르고, 지금 내 상황과 맞는 <strong>조건</strong>을 고릅니다.</li>
-      <li>그 조건 그대로 GenRank.com이 6곳 AI에게 물었을 때 <strong>누가 꼽혔는지</strong> 봅니다. AI가 실제로 한 말과 인용한 출처도 함께 나옵니다.</li>
-      <li>맨 아래에서 <strong>‘조건 없이 물으면 1위’</strong>가 이 조건에서 어디로 갔는지 확인하고, 같은 문장을 내 AI에게 복사해 물어봅니다.</li>
-    </ol>
-  </section>
-
   <p class="fine home-fine">출처: GenRank.com · 측정 주 {e(WEEK)} · 방법론 v{e(METHOD)} · 이 화면의 숫자는 모두 GenRank.com API v2 응답에서 계산했습니다.</p>
 </div>"""
+    jsonld = json.dumps({"@context": "https://schema.org", "@type": "WebSite", "name": "조건문", "url": SITE, "description": "GenRank.com이 6곳 AI에게 실제로 던진 조건 질문 53개로, 조건을 말했을 때만 보이는 후보를 보여 주는 앱", "inLanguage": "ko"}, ensure_ascii=False)
     return layout(
+        jsonld=jsonld,
         title="조건문 — AI에게는 조건을 말해야 합니다",
         desc="GenRank.com이 6곳 AI에게 실제로 던진 조건 질문 53개로, 조건을 말했을 때만 보이는 후보와 ‘종합 1위는 어디 갔나’를 보여 주는 앱. 출처: GenRank.com",
         canonical=SITE, base="./", content=content, nav="home")
@@ -189,10 +198,24 @@ def build_topic(t):
 
   <p class="fine">출처: GenRank.com · 측정 주 {e(WEEK)} · 각 조건의 ‘AI가 1위로 꼽은 곳’은 그 조건 질문에 6곳 AI가 답한 내용에서 가장 많이 1위로 불린 후보입니다.</p>
 </div>"""
+    bchips = "".join(
+        f'<button type="button" class="bchip" data-label="{e(c["label"])}" data-slug="{e(c["slug"])}" aria-pressed="false">{e(c["label"])}</button>'
+        for c in t["conditions"])
+    builder = f"""
+  <section class="builder" data-topic="{e(t['name'])}" aria-label="조건 조합기">
+    <h2 class="sec-title">조건 여러 개를 겹쳐 물어보기
+      <span class="sel">내 상황에 맞는 조건을 2~4개 고르면, 내 AI에게 물어볼 질문 문장과 GenRank.com이 실제로 물은 가까운 질문을 만들어 줍니다</span>
+    </h2>
+    <div class="bchips" role="group" aria-label="조건 고르기">{bchips}</div>
+    <div class="bout" id="builderOut" aria-live="polite"></div>
+  </section>"""
+    content = content.replace('  <p class="fine">출처: GenRank.com · 측정 주', builder + '\n\n  <p class="fine">출처: GenRank.com · 측정 주', 1)
+    jsonld = json.dumps({"@context": "https://schema.org", "@type": "CollectionPage", "name": f"{t['name']} 조건 질문", "url": f"{SITE}t/{t['key']}/", "isPartOf": {"@type": "WebSite", "name": "조건문", "url": SITE}}, ensure_ascii=False)
     return layout(
         title=f"{t['name']} — 조건문 | GenRank.com 조건 질문",
         desc=f"{t['name']}에 대해 GenRank.com이 6곳 AI에게 실제로 물은 조건 질문 {len(t['conditions'])}개. 조건 없이 물었을 때의 종합 1위는 {t['overall'][0]['name']}. 조건을 말하면 답이 달라집니다. 출처: GenRank.com",
-        canonical=f"{SITE}t/{t['key']}/", base="../../", content=content)
+        canonical=f"{SITE}t/{t['key']}/", base="../../", content=content,
+        og=f"{SITE}assets/og-{t['key']}.png", jsonld=jsonld)
 
 
 # ── 조건 ──────────────────────────────────────────────────────────────
@@ -213,7 +236,7 @@ def build_condition(t, c):
         if cd.get("sources"):
             links = "".join(f'<a href="{e(s["url"])}" target="_blank" rel="noopener nofollow" title="{e(s.get("title") or s["domain"])}">{e(s["domain"])} ↗</a>' for s in cd["sources"])
             srcs = f'<p class="sources"><span>AI가 인용한 출처</span>{links}</p>'
-        brand_link = f'<a class="cand-link" href="https://www.genrank.com/ko-kr/e/{e(cd.get("slug") or "")}">GenRank.com에서 보기 ↗</a>'
+        brand_link = f'<a class="cand-link" href="https://www.genrank.com/ko-kr/e/{e(cd.get("slug") or "")}">GenRank.com의 {e(cd["name"])} 페이지 ↗</a>'
         stats = (f'6곳 중 <b>{cd["mentions"]}</b>곳 언급 · '
                  + (f'<span class="hl"><b>{cd["firsts"]}</b>곳이 1위로</span>' if cd["firsts"] else '1위로 꼽힌 AI 없음')
                  + f' · 평균 <b>{cd["avg_rank"]}</b>위{extra}')
@@ -253,7 +276,7 @@ def build_condition(t, c):
     <p class="q-label">이렇게 물었습니다</p>
     <h1 class="q-text">“{e(c['text'])}”</h1>
     <p class="q-meta">GenRank.com · 6곳 AI에 같은 질문 · {e(c.get('week_start') or WEEK)} 주 측정 · <a href="https://www.genrank.com/ko-kr/q/{e(c['slug'])}">GenRank.com의 이 질문 페이지 ↗</a></p>
-    <p class="q-actions"><button type="button" class="btn btn-primary" data-copy-q="{e(c['text'])}">질문 문장 복사</button> <button type="button" class="btn" data-copy-summary="{e(summary)}">결과 요약 복사</button></p>
+    <p class="q-actions"><button type="button" class="btn btn-primary" data-copy-q="{e(c['text'])}">질문 문장 복사</button> <button type="button" class="btn" data-copy-summary="{e(summary)}">결과 요약 복사</button> <button type="button" class="btn" data-card="{e(c['slug'])}">조건 카드 PNG 저장</button></p>
   </article>
 
   <section class="block" aria-label="6곳 AI가 꼽은 후보">
@@ -276,8 +299,8 @@ def build_condition(t, c):
   </section>
 
   <section class="mynote" aria-label="내 AI에게 물어보기">
-    <h2>같은 문장을 내 AI에게 물어보세요</h2>
-    <p>‘질문 문장 복사’로 이 조건을 그대로 복사해 ChatGPT·Claude·Gemini에 붙여넣고, 내 AI가 꼽은 곳을 아래에 적어 두면 이 페이지에 남습니다.</p>
+    <h2>같은 문장을 내 AI에게 물어, 6곳과 대조해 보세요</h2>
+    <p>‘질문 문장 복사’로 이 조건을 그대로 복사해 ChatGPT·Claude·Gemini에 붙여넣고, 내 AI가 꼽은 곳을 아래에 적어 두면 이 페이지에 남습니다. 내 AI가 GenRank의 6곳 후보를 꼽았는지 <strong>자동으로 맞춰 표시</strong>합니다.</p>
     <div class="mynote-form">
       <label class="sr-only" for="noteInput">내 AI가 꼽은 곳</label>
       <textarea id="noteInput" placeholder="예) 내 ChatGPT는 ○○을 추천했어요. 근거는 …"></textarea>
@@ -290,18 +313,24 @@ def build_condition(t, c):
   </section>
 </div>"""
     top_names = " / ".join(f"{x['name']}" for x in c["candidates"][:2]) or "조건별 추천"
+    jsonld = json.dumps({
+        "@context": "https://schema.org", "@type": "ItemList", "name": f"“{c['text']}” — 6곳 AI가 이 조건에서 꼽은 후보",
+        "url": f"{SITE}c/{c['slug']}/",
+        "itemListElement": [{"@type": "ListItem", "position": i, "name": cd["name"]} for i, cd in enumerate(c["candidates"], 1)],
+    }, ensure_ascii=False)
     return layout(
         title=f"“{c['text']}” — {t['name']} 조건 | 조건문",
         desc=f"{c['text']} — GenRank.com이 6곳 AI에게 물은 조건 질문. 이 조건에서 꼽힌 후보: {top_names}. 6곳 AI가 실제로 쓴 문장과 인용 출처, 그리고 조건 없이 물었을 때의 종합 1위가 어디로 갔는지. 출처: GenRank.com",
-        canonical=f"{SITE}c/{c['slug']}/", base="../../", content=content)
+        canonical=f"{SITE}c/{c['slug']}/", base="../../", content=content,
+        og=f"{SITE}assets/og-{t['key']}.png", jsonld=jsonld)
 
 
 # ── 노트 ──────────────────────────────────────────────────────────────
 def build_notes():
     content = """<div class="wrap page">
   <a class="back" href="../">← 주제 전체</a>
-  <h1 class="sec-title" style="font-size:26px">내 조건 노트</h1>
-  <p class="sec-sub">내 AI에게 같은 조건 질문을 물어보고 적어 둔 답입니다. 이 기기의 브라우저(localStorage)에만 저장됩니다.</p>
+  <h1 class="sec-title" style="font-size:26px">내 조건 실험 노트</h1>
+  <p class="sec-sub">GenRank가 6곳 AI에게 물은 질문을 내 AI에게도 물어 보고 적어 둔 답입니다. 내 AI가 꼽은 곳이 GenRank의 6곳 후보와 겹치는지 자동으로 표시합니다. 이 기기의 브라우저(localStorage)에만 저장됩니다.</p>
   <div class="note-page-list" id="notesRoot"></div>
 </div>"""
     return layout(
@@ -397,7 +426,10 @@ def build_conditions_js():
     for t in DATA["topics"]:
         for c in t["conditions"]:
             idx[c["slug"]] = {"text": c["text"], "label": c["label"], "topic": t["name"], "topicKey": t["key"],
-                              "cands": [x["name"] for x in c["candidates"][:3]]}
+                              "cands": [x["name"] for x in c["candidates"][:3]],
+                              "all": [x["name"] for x in c["candidates"]],
+                              "firsts": [x["firsts"] for x in c["candidates"][:3]],
+                              "mentions": [x["mentions"] for x in c["candidates"][:3]]}
     out = ROOT / "assets" / "conditions.js"
     out.write_text("window.CM_CONDITIONS = " + json.dumps(idx, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
 
@@ -446,6 +478,30 @@ def build_og_and_icon():
     d.text((70, 490), "조건마다 달라지는 AI 추천 후보 · 종합 1위는 어디 갔나", font=f(28), fill=(59, 52, 44))
     d.text((70, 566), "pinuna.github.io/conditionmun · 출처: GenRank.com · 측정 주 " + WEEK, font=f(24), fill=(111, 102, 91))
     img.save(ROOT / "assets" / "og.png", optimize=True)
+    # 주제별 공유 그림 (홈과 다른 그림)
+    for t in DATA["topics"]:
+        ti = Image.new("RGB", (W, H), (246, 241, 232))
+        dd2 = ImageDraw.Draw(ti)
+        dd2.ellipse((820, -200, 1420, 400), fill=(239, 231, 216))
+        dd2.rounded_rectangle((70, 86, 82, 122), radius=6, fill=(217, 72, 43))
+        dd2.text((100, 82), "조건문 · GenRank.com 조건 질문", font=f(26), fill=(217, 72, 43), stroke_width=1, stroke_fill=(217, 72, 43))
+        dd2.text((62, 140), t["name"], font=f(120), fill=(31, 27, 22), stroke_width=4, stroke_fill=(31, 27, 22))
+        dd2.text((70, 300), t.get("hook", ""), font=f(34), fill=(59, 52, 44))
+        top = t["overall"][0]
+        dd2.text((70, 372), "조건 없이 물으면 종합 1위  " + top["name"], font=f(34), fill=(31, 27, 22), stroke_width=1, stroke_fill=(31, 27, 22))
+        labels = " · ".join(c["label"] for c in t["conditions"])
+        # 두 줄로 접기
+        cur, ly = "", 440
+        for lab in labels.split(" · "):
+            part = (" · " if cur else "") + lab
+            if dd2.textlength(cur + part, font=f(28)) > 1050:
+                dd2.text((70, ly), cur, font=f(28), fill=(59, 52, 44)); ly += 40; cur = lab
+            else:
+                cur += part
+        if cur:
+            dd2.text((70, ly), cur, font=f(28), fill=(59, 52, 44))
+        dd2.text((70, 566), "pinuna.github.io/conditionmun/t/" + t["key"] + "/ · 출처: GenRank.com · 측정 주 " + WEEK, font=f(22), fill=(111, 102, 91))
+        ti.save(ROOT / "assets" / f"og-{t['key']}.png", optimize=True)
 
 
 def main():
