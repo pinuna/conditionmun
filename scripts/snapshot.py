@@ -72,6 +72,7 @@ def clean_text(s: str) -> str:
     s = s.replace("[강조 표시 시작]", "").replace("[강조 표시 끝]", "")
     s = re.sub(r"\[\s*citation[:\s]*\d+\s*\]", "", s, flags=re.I)
     s = s.replace("**", "").replace("__", "").replace("`", "")
+    s = re.sub(r"\[\d+\]", "", s)
     s = re.sub(r"^\s{0,3}#{1,6}\s*", "", s, flags=re.M)
     s = re.sub(r"^\s{0,3}[-*•]\s*", "", s, flags=re.M)
     s = re.sub(r"[ \t]+", " ", s)
