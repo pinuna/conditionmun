@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f6f1e8">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/style.css?v=9">
+<link rel="stylesheet" href="../assets/style.css?v=10">
 <style>@media (min-width:640px){.wrap{max-width:720px}.hero{padding-top:46px}}@media (max-width:480px){.wrap{padding:0 16px}.hero{padding-top:24px}.hero .lead{font-size:15px}.ledger-row{grid-template-columns:4.6em 1fr;gap:10px}.lnum{font-size:30px}.ltext{font-size:13.2px}.topic-row{grid-template-columns:1.8em 1fr}.q-text{font-size:22px}.cand-stats,.cand-models,.quote,.sources,.cand-linkrow{padding-left:0;margin-left:0}.btn{min-height:46px}.q-actions .btn{flex:1 1 auto}}</style>
 </head>
 <body data-base="../">
@@ -40,37 +40,37 @@
 
   <section class="how-block">
     <h2>1. <code>snapshot.py</code> — GenRank.com API를 부릅니다</h2>
-    <p>매주 새 측정 주가 나오면 <code>snapshot.py</code>가 아래처럼 API를 호출해 <code>data/data.json</code> 스냅샷을 만듭니다. API 키는 환경 변수 <code>GENRANK_API_KEY</code>로만 읽고 저장소·화면·출력 파일에 남기지 않습니다.</p>
-    <pre class="code"><code>API = &quot;https://www.genrank.com/api/v2&quot;
-
+    <p>매주 새 측정 주가 나오면 <code>snapshot.py</code>가 아래처럼 API를 호출해 <code>data/data.json</code> 스냅샷을 만듭니다. 아래는 <code>snapshot.py</code>의 실제 코드를 그대로 옮긴 것입니다(34–54행, 160·172·177·180·243·338행). API 키는 환경 변수 <code>GENRANK_API_KEY</code>로만 읽고 저장소·화면·출력 파일에 남기지 않습니다.</p>
+    <pre class="code"><code># snapshot.py 34–54행 — 실제 코드를 그대로 옮긴 것
 def api_get(path: str, retries: int = 4):
-    key = os.environ.get(&quot;GENRANK_API_KEY&quot;, &quot;&quot;)      # 키는 환경 변수로만 읽는다 (저장소·화면에 없음)
+    key = os.environ.get(&quot;GENRANK_API_KEY&quot;, &quot;&quot;)
     if not key:
         raise SystemExit(&quot;GENRANK_API_KEY 환경 변수가 없습니다.&quot;)
-    url = API + path
+    url = API + path                                  # API = &quot;https://www.genrank.com/api/v2&quot;
     for attempt in range(retries):
         req = urllib.request.Request(url, headers={&quot;Authorization&quot;: &quot;Bearer &quot; + key})
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
-            if e.code == 429:                        # 한도 초과 → Retry-After 만큼 기다렸다 다시
-                time.sleep(int(e.headers.get(&quot;Retry-After&quot;, &quot;20&quot;)) + 2)
+            if e.code == 429:
+                wait = int(e.headers.get(&quot;Retry-After&quot;, &quot;20&quot;)) + 2
+                time.sleep(wait)
                 continue
-            raise                                    # 4xx·5xx → 원인을 그대로 보여 주고 멈춤
-        except Exception:                            # 시간 초과·네트워크 오류 → 3초 뒤 다시 (최대 4번)
+            raise
+        except Exception:
             if attempt == retries - 1:
                 raise
             time.sleep(3)
     raise RuntimeError(&quot;API 요청 실패: &quot; + path)
 
-# 실제 호출 (snapshot.py 안)
-models   = api_get(&quot;/models?language=ko&quot;)
-cards    = api_get(f&quot;/categories/{key}/questions?language=ko&quot;)
-results  = api_get(f&quot;/questions/results?language=ko&amp;slugs={&#x27;,&#x27;.join(slugs)}&quot;)   # 응답 원문·엔티티·인용 출처
-rankings = api_get(f&quot;/categories/{key}/rankings?language=ko&amp;limit=10&quot;)          # 조건 없이 물었을 때의 종합 순위
-entity   = api_get(f&quot;/entities/{eid}?language=ko&quot;)
-meth     = api_get(&quot;/methodology?language=ko&quot;)</code></pre>
+# snapshot.py 160·172·177·180·243·338행 — 실제 호출문 그대로
+models_resp = api_get(&quot;/models?language=ko&quot;)
+qresp = api_get(f&quot;/categories/{urllib.parse.quote(tkey)}/questions?language=ko&quot;)
+res = api_get(&quot;/questions/results?language=ko&amp;slugs=&quot; + &quot;,&quot;.join(order))
+rk = api_get(f&quot;/categories/{urllib.parse.quote(tkey)}/rankings?language=ko&amp;limit=10&quot;)
+d = api_get(f&quot;/entities/{eid}?language=ko&quot;)
+meth = api_get(&quot;/methodology?language=ko&quot;)</code></pre>
     <p class="fine">파일: <a href="https://github.com/pinuna/conditionmun/blob/main/snapshot.py">snapshot.py</a> · 응답을 변형하거나 순위를 다시 매기지 않고, 집계(몇 곳이 1위로 꼽았나·몇 곳이 언급했나·평균 순위)와 후보 이름이 나온 문장 인용만 합니다. 비브랜드(플랫폼·국가·지역) 엔티티는 <code>/entities/{id}</code>로 유형을 확인해 뺍니다(<code>scripts/entity_types.json</code> 캐시).</p>
   </section>
 
@@ -109,7 +109,7 @@ meth     = api_get(&quot;/methodology?language=ko&quot;)</code></pre>
   </div>
 </footer>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="../assets/conditions.js?v=9" defer></script>
-<script src="../assets/app.js?v=9" defer></script>
+<script src="../assets/conditions.js?v=10" defer></script>
+<script src="../assets/app.js?v=10" defer></script>
 </body>
 </html>

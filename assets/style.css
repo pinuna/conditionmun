@@ -238,6 +238,18 @@ pre.code code { background: transparent; color: inherit; padding: 0; font-size: 
 .blink { color: var(--accent-ink); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
 .week-banner { margin: 0 0 14px; padding: 11px 14px; border-radius: 12px; background: var(--gold-soft); color: #6a4e0d; font-size: 13.5px; font-weight: 700; }
 
+
+/* 홈 미리 보기 (첫 화면에서 실제 결과 + GenRank.com 상세 링크) */
+.preview { margin-top: 34px; }
+.pv-list { margin-top: 10px; border-top: 1px solid var(--line-2); }
+.pv-list li { display: grid; gap: 3px; padding: 12px 0 11px; border-bottom: 1px solid var(--line-2); }
+.pv-q { font-size: 16.5px; font-weight: 800; letter-spacing: -0.03em; }
+.pv-cands { font-size: 13px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.pv-cands a { text-decoration: underline; text-underline-offset: 2px; font-weight: 700; }
+.pv-n { color: var(--green); font-weight: 700; font-size: 12px; }
+.pv-links { font-size: 12px; color: var(--muted); }
+.pv-links a { color: var(--accent-ink); font-weight: 700; }
+
 /* 넓은 화면 · 좁은 화면 */
 @media (min-width: 640px) {
   .hero { padding-top: 46px; }

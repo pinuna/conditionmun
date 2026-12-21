@@ -10,6 +10,8 @@
 > **빠른 안내** — 무엇: GenRank.com이 6곳 AI에게 실제로 물은 **조건 질문 53개**로, 조건을 말했을 때만 보이는 후보·실제 답변 문장·인용 출처를 보고, 내 AI 답변과 대조해 노트·카드로 남기는 정적 웹사이트.
 > 실행: `python3 -m http.server 8000` → http://localhost:8000/ (정적 HTML, 설치 없음). 새 스냅샷: `GENRANK_API_KEY=… python3 snapshot.py && python3 build_site.py`.
 > API: `https://www.genrank.com/api/v2` (Authorization: Bearer $GENRANK_API_KEY) — `/questions/results`, `/categories/{key}/questions`, `/categories/{key}/rankings`, `/models`, `/methodology`, `/entities/{id}`. 호출 코드는 아래 ‘API를 부르는 코드’와 사이트 `/how/`에 그대로 있습니다.
+> GenRank.com 상세 페이지 링크 예: 질문 `https://www.genrank.com/ko-kr/q/food-wine-best-wine-gift` · 브랜드 `https://www.genrank.com/ko-kr/e/몬테스-알파-카베르네-소비뇽` · 주제 `https://www.genrank.com/ko-kr/c/products-food-wine` (조건 화면의 후보·질문마다, 주제 화면·홈 미리 보기에도 링크).
+> 주간 자동 갱신: `scripts/weekly-snapshot.workflow.yml`(매주 월요일 10:00 KST에 `snapshot.py` → `build_site.py`) — GitHub Actions에 올리면 동작.
 
 ---
 

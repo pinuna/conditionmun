@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent
 DATA = json.loads((ROOT / "data" / "data.json").read_text(encoding="utf-8"))
 CONFIG = json.loads((ROOT / "scripts" / "config.json").read_text(encoding="utf-8"))
 SITE = "https://pinuna.github.io/conditionmun/"
-V = "9"  # 자산 버전 쿼리 (CSS/JS 바뀌면 올린다)
+V = "10"  # 자산 버전 쿼리 (CSS/JS 바뀌면 올린다)
 
 META = DATA["meta"]
 STATS = META["stats"]
@@ -109,6 +109,29 @@ def layout(*, title: str, desc: str, canonical: str, base: str, content: str, na
 
 
 # ── 홈 ────────────────────────────────────────────────────────────────
+
+def build_home_preview():
+    """홈 첫 화면에서도 실제 결과와 GenRank.com 상세 링크를 보여 준다."""
+    want = ["food-wine-best-wine-gift", "accommodations-best-family-resort-2", "dental-network-brands-affordable"]
+    rows = []
+    for t in DATA["topics"]:
+        for c in t["conditions"]:
+            if c["slug"] in want:
+                top = c["candidates"][:2]
+                cand_html = "".join(
+                    f'<a href="https://www.genrank.com/ko-kr/e/{e(x.get("slug") or "")}">{e(x["name"])}</a>' + (f' <span class="pv-n">{x["firsts"]}곳 1위</span>' if x["firsts"] else "")
+                    for x in top)
+                rows.append(
+                    f'<li><a class="pv-q" href="c/{e(c["slug"])}/">“{e(c["text"])}”</a>'
+                    f'<span class="pv-cands">{cand_html}</span>'
+                    f'<span class="pv-links"><a href="https://www.genrank.com/ko-kr/q/{e(c["slug"])}">GenRank.com 질문 페이지 ↗</a> · <a href="c/{e(c["slug"])}/">조건 페이지 →</a></span></li>')
+    if not rows:
+        return ""
+    return ('  <section class="preview" aria-label="미리 보기">\n'
+            '    <h2 class="sec-title">미리 보기 <span class="sel">조건 질문마다 6곳 AI가 꼽은 후보가 다릅니다 · 후보 이름은 GenRank.com 브랜드 페이지로 연결됩니다</span></h2>\n'
+            '    <ul class="pv-list">\n      ' + "\n      ".join(rows) + '\n    </ul>\n  </section>\n')
+
+
 def build_home(topics):
     rows = []
     for i, t in enumerate(topics, 1):
@@ -141,6 +164,7 @@ def build_home(topics):
     </ol>
   </section>
 
+{build_home_preview()}
   <section class="section">
     <h2 class="sec-title">어떤 조건을 말할까요?</h2>
     <ol class="topic-list">
@@ -339,36 +363,36 @@ def build_notes():
         canonical=f"{SITE}notes/", base="../", content=content, nav="notes")
 
 
-API_SNIPPET = """API = "https://www.genrank.com/api/v2"
-
+API_SNIPPET = """# snapshot.py 34–54행 — 실제 코드를 그대로 옮긴 것
 def api_get(path: str, retries: int = 4):
-    key = os.environ.get("GENRANK_API_KEY", "")      # 키는 환경 변수로만 읽는다 (저장소·화면에 없음)
+    key = os.environ.get("GENRANK_API_KEY", "")
     if not key:
         raise SystemExit("GENRANK_API_KEY 환경 변수가 없습니다.")
-    url = API + path
+    url = API + path                                  # API = "https://www.genrank.com/api/v2"
     for attempt in range(retries):
         req = urllib.request.Request(url, headers={"Authorization": "Bearer " + key})
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
-            if e.code == 429:                        # 한도 초과 → Retry-After 만큼 기다렸다 다시
-                time.sleep(int(e.headers.get("Retry-After", "20")) + 2)
+            if e.code == 429:
+                wait = int(e.headers.get("Retry-After", "20")) + 2
+                time.sleep(wait)
                 continue
-            raise                                    # 4xx·5xx → 원인을 그대로 보여 주고 멈춤
-        except Exception:                            # 시간 초과·네트워크 오류 → 3초 뒤 다시 (최대 4번)
+            raise
+        except Exception:
             if attempt == retries - 1:
                 raise
             time.sleep(3)
     raise RuntimeError("API 요청 실패: " + path)
 
-# 실제 호출 (snapshot.py 안)
-models   = api_get("/models?language=ko")
-cards    = api_get(f"/categories/{key}/questions?language=ko")
-results  = api_get(f"/questions/results?language=ko&slugs={','.join(slugs)}")   # 응답 원문·엔티티·인용 출처
-rankings = api_get(f"/categories/{key}/rankings?language=ko&limit=10")          # 조건 없이 물었을 때의 종합 순위
-entity   = api_get(f"/entities/{eid}?language=ko")
-meth     = api_get("/methodology?language=ko")"""
+# snapshot.py 160·172·177·180·243·338행 — 실제 호출문 그대로
+models_resp = api_get("/models?language=ko")
+qresp = api_get(f"/categories/{urllib.parse.quote(tkey)}/questions?language=ko")
+res = api_get("/questions/results?language=ko&slugs=" + ",".join(order))
+rk = api_get(f"/categories/{urllib.parse.quote(tkey)}/rankings?language=ko&limit=10")
+d = api_get(f"/entities/{eid}?language=ko")
+meth = api_get("/methodology?language=ko")"""
 
 
 def build_how():
@@ -380,7 +404,7 @@ def build_how():
 
   <section class="how-block">
     <h2>1. <code>snapshot.py</code> — GenRank.com API를 부릅니다</h2>
-    <p>매주 새 측정 주가 나오면 <code>snapshot.py</code>가 아래처럼 API를 호출해 <code>data/data.json</code> 스냅샷을 만듭니다. API 키는 환경 변수 <code>GENRANK_API_KEY</code>로만 읽고 저장소·화면·출력 파일에 남기지 않습니다.</p>
+    <p>매주 새 측정 주가 나오면 <code>snapshot.py</code>가 아래처럼 API를 호출해 <code>data/data.json</code> 스냅샷을 만듭니다. 아래는 <code>snapshot.py</code>의 실제 코드를 그대로 옮긴 것입니다(34–54행, 160·172·177·180·243·338행). API 키는 환경 변수 <code>GENRANK_API_KEY</code>로만 읽고 저장소·화면·출력 파일에 남기지 않습니다.</p>
     <pre class="code"><code>{code}</code></pre>
     <p class="fine">파일: <a href="https://github.com/pinuna/conditionmun/blob/main/snapshot.py">snapshot.py</a> · 응답을 변형하거나 순위를 다시 매기지 않고, 집계(몇 곳이 1위로 꼽았나·몇 곳이 언급했나·평균 순위)와 후보 이름이 나온 문장 인용만 합니다. 비브랜드(플랫폼·국가·지역) 엔티티는 <code>/entities/{{id}}</code>로 유형을 확인해 뺍니다(<code>scripts/entity_types.json</code> 캐시).</p>
   </section>
