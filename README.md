@@ -4,7 +4,7 @@
 > 배포: https://pinuna.github.io/conditionmun/
 > 실험실: https://pinuna.github.io/conditionmun/lab/
 > 저장소: https://github.com/pinuna/conditionmun
-> 시연 영상: https://youtu.be/lRD4LOzo1vg (YouTube, 1분 41초, 공개)
+> 시연 영상: https://youtu.be/FbBkQvKUGDU (YouTube, 1분 58초, 공개 — 조건 민감도 처방전·A/B 맞대결·관찰 시트·빈 결과 안내)
 
 ---
 
