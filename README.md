@@ -5,7 +5,7 @@
 > 3일 키트: https://pinuna.github.io/conditionmun/kit/
 > 증거 자료: https://pinuna.github.io/conditionmun/lab/
 > 저장소: https://github.com/pinuna/conditionmun
-> 시연 영상: (v7 제출 시 갱신 — 아래 ‘시연 영상’ 참고)
+> 시연 영상: https://youtu.be/8KP2sbwXlKU (YouTube @파이누나, 2분 26초, 공개 — 결정 전 3일 실험 키트 시연)
 
 **한 줄 소개 — 결정 전 3일, AI에게 이렇게 물어보세요.**
 결정을 앞두고 AI에게 뭐라고 물어야 할지 막막할 때, 내 상황을 **조건**으로 적으면 **3일 동안 AI에게 차례로 물어볼 질문 카드 3장**(Day 1 그냥 물어보기 → Day 2 조건 붙여 묻기 → Day 3 조건 하나 바꿔 묻기)과 **내 AI 답 기록**, **3일 일정(.ics)**, 마지막 날 뽑는 **‘내 조건 결정 카드’(PNG)** 를 만들어 주는 정적 웹앱입니다. 같은 질문에 **GenRank.com이 6곳 AI에게 실제로 물어 받은 답**(후보·인용문·인용 출처·측정 주)을 카드마다 **참고 증거**로 붙였습니다.
@@ -258,7 +258,7 @@ assets/style.css · og*.png · favicon.svg · example-kit.ics · example-experim
 - **기록** — localStorage에만 저장(서버 없음), `/notes/`에서 키트 기록·조건 질문 노트 모아 보기, 삭제 가능.
 - **조건 질문 노트** — 조건 관찰 시트에서 내 AI가 꼽은 곳을 적으면 GenRank 후보와 자동 대조 배지(대소문자·띄어쓰기 무시, 앞 두 낱말까지).
 - **공유·검색** — 페이지마다 `title`·`description`·`canonical`·`og:image`(홈 `og.png`, 주제·키트 예시는 주제별 `og-{key}.png`), JSON-LD(WebSite·CollectionPage·ItemList), `sitemap.xml`, `robots.txt`, `404.html`.
-- **시연 영상** — `work/genrank/video/v4` 파이프라인으로 제작해 YouTube `@파이누나`에 공개 업로드(제출 설명의 링크 참고). 이 저장소에는 영상 파일 대신 장면 스크립트·나레이션 (`assets/` 밖의 제작물).
+- **시연 영상** — https://youtu.be/8KP2sbwXlKU (YouTube `@파이누나` 공개, 2분 26초). 홈→3일 키트 Day 1·2·3→이번 주 발견→결정 카드 순서로 실제 화면을 보여 줍니다(제작: `work/genrank/video/v4` 파이프라인, 내레이션 TTS, 영상 속 화면은 모두 위 실캡처와 같은 배포 페이지).
 - **AI 도구 사용 내역 (규칙에 따른 공개)** — AI 코딩 도우미(Claude 기반 비서, Pickle): 기획 정리, `snapshot.py`·`lab_metrics.py`·프론트엔드 코드·문구 초안, 테스트, 영상 나레이션 보조. 사람(참가자): 공모전 확인·참가 등록, 방향 선택, 검토·수정 요청, 제출 결정. 외부 이미지·음악·폰트 등 남의 창작물 없음(파비콘·공유 그림·화면 캡처는 직접 제작). 화면의 브랜드명·순위·인용문은 모두 GenRank.com API가 기록한 실제 AI 답변입니다.
 
 ### 심사 증거 — 1초 확인 (파일:행)
