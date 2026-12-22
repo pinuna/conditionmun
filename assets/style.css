@@ -596,5 +596,3 @@ a.ev-inline, .ev-inline a { text-decoration: underline; text-underline-offset: 2
   .day-strip .ds-name { font-size: 12px; }
 }
 @media print { .day-strip { display: none !important; } }
-.hero-who { margin-top: 12px; font-size: 13.5px; line-height: 1.55; color: var(--ink-2); word-break: keep-all; }
-.hero-who strong { color: var(--ink); }

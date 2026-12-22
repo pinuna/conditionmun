@@ -668,8 +668,7 @@ def build_home(topics) -> str:
       <li><span class="ds-no">Day 3</span><span class="ds-name">조건 하나 바꿔 묻기</span><span class="ds-when">D-1</span></li>
       <li class="ds-final"><span class="ds-no">결정일</span><span class="ds-name">내 조건 결정 카드</span><span class="ds-when">D</span></li>
     </ol>
-    <p class="hero-who"><strong>이럴 때 여세요</strong> — 부모님 선물 와인 한 병을 고르는 밤 · 겨울방학 아이와 갈 숙소를 정하는 부모 · 연말정산 전 카드를 정리하는 사회초년생 · 사랑니가 아프기 전에 치과를 알아보는 사람</p>
-    <p class="hero-note2 fine">매일 저녁 8시 <strong>.ics 일정</strong>으로 다시 열게 됩니다 — 3일에 걸쳐 내 AI 답을 기록하면 마지막 날 결정 카드로 정리되고, 그 기록은 <a href="notes/">내 실험 일지</a>에 남아 다음 결정 때 다시 열어 봅니다. <strong>매주 월요일</strong> 새 측정 주가 나오면 조건 질문과 참고 증거도 새로워집니다.</p>
+    <p class="hero-note2 fine">매일 저녁 8시 <strong>.ics 일정</strong>으로 다시 열게 됩니다 — 3일에 걸쳐 내 AI 답을 기록하면 마지막 날 결정 카드로 정리됩니다.</p>
     <p class="hero-note fine">GenRank.com이 6곳 AI에게 실제로 물은 조건 질문 {won(STATS['conditions'])}개 · 주제 {won(STATS['topics'])}개 · 측정 주 <b>{e(WEEK)}</b> · 방법론 v{e(METHOD)} · 이번 주 {STATS['overall_absent']}개 조건에서 종합 1위가 사라졌고 {STATS['overall_first']}개에서만 1위를 지켰습니다{(' · 다음 새 측정 주 ' + e(NEXT_WEEK) + '까지 D-' + str(NEXT_WEEK_D)) if NEXT_WEEK else ''} · 모든 숫자는 GenRank.com API v2 응답(<code>/questions/results</code>·<code>/categories/{{key}}/questions</code>·<code>/rankings</code>)에서 계산</p>
   </section>
 
