@@ -195,8 +195,9 @@
           '<label class="kday-check"><input type="checkbox" data-kit-check="' + no + '"> 물어봤어요</label>' +
         '</p>' +
         ev +
-        '<label class="kday-ans-k">내 AI가 한 답 — 추천받은 곳 이름과 이유 한 줄</label>' +
+        '<label class="kday-ans-k">내 AI가 한 답 — 추천받은 곳 이름과 이유 한 줄 <span class="fine">기록하면 GenRank 6곳 후보와 자동 대조</span></label>' +
         '<textarea class="kday-ans" data-kit-answer="' + no + '" rows="2" placeholder="예) ChatGPT: ○○ 추천. △△ 이유. / Claude: …"></textarea>' +
+        '<p class="kday-match" data-kit-match="' + no + '"></p>' +
         '<p class="kday-ans-row"><button type="button" class="btn small" data-kit-save="' + no + '">답 기록</button> <span class="kday-saved" data-kit-saved="' + no + '"></span></p>' +
       '</li>'
     ).join('');
@@ -248,6 +249,41 @@
     const decide = kitEl.getAttribute('data-date') || defaultDecideIso();
     return { t, sel, decide, kid: kitEl.getAttribute('data-kit-id') || kitIdOf(t, sel, decide) };
   }
+  /* 내 AI 답 ↔ GenRank 6곳 후보 자동 대조 (app.js의 조건 노트 대조와 같은 규칙) */
+  function normTxt(s) { return String(s || '').toLowerCase().replace(/\s+/g, ''); }
+  function nameKeys(name) {
+    const base = String(name || '').split('(')[0].trim();
+    const toks = base.split(/\s+/).filter(Boolean);
+    const keys = [normTxt(base)];
+    if (toks.length >= 2) keys.push(normTxt(toks.slice(0, 2).join('')));
+    return keys.filter((k, i) => k.length >= 2 && keys.indexOf(k) === i);
+  }
+  function dayCandidateNames(t, sel, alt, no) {
+    no = Number(no);
+    if (no === 1) return (t.overall || []).map((o) => o.name);
+    if (no === 2) return ((sel[0] && sel[0].cands) || []).map((c) => c.name);
+    return ((alt && alt.cands) || []).map((c) => c.name);
+  }
+  function updateMatch(kitEl, no) {
+    if (!kitEl) return;
+    const { t, sel } = kitMeta(kitEl);
+    if (!sel.length) return;
+    const alt = kitQuestions(t, sel).alt;
+    const el = kitEl.querySelector('[data-kit-match="' + no + '"]');
+    if (!el) return;
+    const ta = kitEl.querySelector('[data-kit-answer="' + no + '"]');
+    const ans = ta ? ta.value : '';
+    if (!String(ans).trim()) { el.textContent = ''; el.className = 'kday-match'; return; }
+    const nt = normTxt(ans);
+    const hit = dayCandidateNames(t, sel, alt, no).filter((n) => nameKeys(n).some((k) => nt.includes(k)));
+    if (hit.length) {
+      el.innerHTML = 'GenRank 6곳 후보와 겹침: <b>' + esc(hit.join(', ')) + '</b>';
+      el.className = 'kday-match hit';
+    } else {
+      el.textContent = 'GenRank 6곳 후보 밖의 답 — 내 AI만의 추천';
+      el.className = 'kday-match miss';
+    }
+  }
   function updatePill() {
     const el = document.getElementById('notesCount');
     if (!el) return;
@@ -263,6 +299,7 @@
     const st = getKitState(kid);
     kitEl.querySelectorAll('[data-kit-check]').forEach((cb) => { cb.checked = !!(st.checks && st.checks[cb.getAttribute('data-kit-check')]); });
     kitEl.querySelectorAll('[data-kit-answer]').forEach((ta) => { ta.value = (st.answers && st.answers[ta.getAttribute('data-kit-answer')]) || ''; });
+    [1, 2, 3].forEach((n) => updateMatch(kitEl, n));
     kitEl.querySelectorAll('[data-kit-saved]').forEach((sp) => {
       const no = sp.getAttribute('data-kit-saved');
       sp.textContent = (st.answers && st.answers[no]) ? '저장됨' + (st.updatedAt ? ' · ' + fmtWhen(st.updatedAt) : '') : '';
@@ -552,6 +589,7 @@
         return cur;
       });
       const cb = kitEl.querySelector('[data-kit-check="' + no + '"]'); if (cb) cb.checked = true;
+      updateMatch(kitEl, no);
       const sp = kitEl.querySelector('[data-kit-saved="' + no + '"]'); if (sp) sp.textContent = '저장됨';
       const pr = kitEl.querySelector('[data-kit-progress]'); if (pr) pr.textContent = String(kitEl.querySelectorAll('[data-kit-check]:checked').length);
       toast(val ? 'Day ' + no + ' 답을 기록했어요.' : 'Day ' + no + '을(를) 했어요로 표시했어요.');
@@ -620,7 +658,7 @@
       const { kid } = kitMeta(kitEl);
       const no = ta.getAttribute('data-kit-answer');
       clearTimeout(ta._t);
-      ta._t = setTimeout(() => patchKit(kid, (cur) => { cur.answers = cur.answers || {}; cur.answers[no] = ta.value.trim(); return cur; }), 500);
+      ta._t = setTimeout(() => { patchKit(kid, (cur) => { cur.answers = cur.answers || {}; cur.answers[no] = ta.value.trim(); return cur; }); updateMatch(kitEl, no); }, 500);
     }
   });
 

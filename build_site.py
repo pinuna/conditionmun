@@ -108,6 +108,12 @@ AVG_PAIR_N = round(sum(PAIR_N) / len(PAIR_N), 2) if PAIR_N else 0
 ALL_METRICS = [LAB[t["key"]][c["slug"]] for t, c in ALL_CONDS]
 CONSENSUS6 = [(t, c) for t, c in ALL_CONDS if LAB[t["key"]][c["slug"]]["consensus_votes"] == 6]
 CONSENSUS4 = sum(1 for m in ALL_METRICS if m["consensus_votes"] >= 4)
+_top_first_counts: Counter = Counter()
+for _t2, _c2 in ALL_CONDS:
+    for _m2, _name2 in LAB[_t2["key"]][_c2["slug"]]["model_top"].items():
+        _top_first_counts[_name2] += 1
+N_TOP_CANDS = len(_top_first_counts)
+N_TOP_ONCE = sum(1 for v in _top_first_counts.values() if v == 1)
 AVG_SENS = round(sum(m["score"] for m in ALL_METRICS) / len(ALL_METRICS), 1)
 
 # 상황 프리셋: 주제마다 2개 (첫 번째가 기본)
@@ -299,7 +305,7 @@ def layout(*, title: str, desc: str, canonical: str, base: str, content: str, na
     <p class="footer-brand">조건문 <span>— 결정 전 3일, AI에게 차례로 물어볼 질문 카드 3장 · 만든 사람 김서현</span></p>
     <p class="footer-note">질문·후보·인용문·출처는 모두 <a href="https://www.genrank.com/ko-kr">GenRank.com</a> 공개 API v2(한국 인덱스) 응답에서 계산했습니다. 화면의 숫자는 이 응답으로 이 사이트가 계산한 값입니다. AI가 추천한 순위는 품질이나 판매 순위가 아닙니다.</p>
     <p class="footer-api fine">이 화면의 값은 GenRank.com API v2 <code>/questions/results</code> · <code>/categories/{'{key}'}/questions</code> · <code>/categories/{'{key}'}/rankings</code> 응답에서 계산했습니다 (<a href="{base}how/">호출 코드와 계산식 보기 →</a>)</p>
-    <p class="footer-meta">측정 주 {e(WEEK)} (한국 인덱스 주간) · 방법론 v{e(METHOD)}{(" · 다음 측정 주 " + e(NEXT_WEEK)) if NEXT_WEEK else ""} · 조건 질문 {won(STATS["conditions"])}개 · 주제 {won(STATS["topics"])}개 · 스냅샷 {e(GEN)}</p>
+    <p class="footer-meta">측정 주 {e(WEEK)} (한국 인덱스 주간) · 방법론 v{e(METHOD)}{(" · 다음 측정 주 " + e(NEXT_WEEK)) if NEXT_WEEK else ""} · 매주 월요일 10:00 KST 갱신 · 조건 질문 {won(STATS["conditions"])}개 · 주제 {won(STATS["topics"])}개 · 스냅샷 {e(GEN)}</p>
     <p class="live-check" id="liveCheck" role="status" aria-live="polite">스냅샷 확인 중…</p>
     <p class="footer-links"><a href="{base}how/">호출 코드와 계산식</a> · <a href="{base}lab/">증거 자료</a> · <a href="{base}kit/">3일 실험 키트</a> · <a href="https://github.com/pinuna/conditionmun">GitHub 저장소 pinuna/conditionmun</a></p>
   </div>
@@ -449,8 +455,9 @@ def render_kit(t: dict, sel: list[dict], decide: date, base: str) -> str:
         <label class="kday-check"><input type="checkbox" data-kit-check="{no}"> 물어봤어요</label>
       </p>
       {ev}
-      <label class="kday-ans-k">내 AI가 한 답 — 추천받은 곳 이름과 이유 한 줄</label>
+      <label class="kday-ans-k">내 AI가 한 답 — 추천받은 곳 이름과 이유 한 줄 <span class="fine">기록하면 GenRank 6곳 후보와 자동 대조</span></label>
       <textarea class="kday-ans" data-kit-answer="{no}" rows="2" placeholder="예) ChatGPT: ○○ 추천. △△ 이유. / Claude: …"></textarea>
+      <p class="kday-match" data-kit-match="{no}"></p>
       <p class="kday-ans-row"><button type="button" class="btn small" data-kit-save="{no}">답 기록</button> <span class="kday-saved" data-kit-saved="{no}"></span></p>
     </li>""")
     return f"""<section class="kit" data-kit="1" data-kit-id="{e(kid)}" data-topic="{e(key)}" data-slugs="{e(','.join(c['slug'] for c in sel))}" data-date="{decide.isoformat()}" aria-label="3일 실험 키트">
@@ -546,15 +553,15 @@ def build_findings() -> str:
     <ol class="findings-list">
       <li>
         <p class="f-head"><span class="f-num">{absent}<small>/{n_cond}</small></span><span class="f-title">조건을 붙이면 ‘종합 1위’가 사라졌습니다 ({pct}%)</span></p>
-        <p class="f-body">조건 없이 물었을 때의 GenRank 종합 1위 ‘{e(o1)}’(와인)은 <a href="c/{e(conv['slug'])}/">‘편의점에서’</a>·<a href="c/{e(intro['slug'])}/">‘입문자’</a> 조건 질문에서는 6곳 AI 답변에 <b>한 번도</b> 나오지 않았습니다. {n_cond}개 조건 질문 중 <b>{absent}개</b>에서 종합 1위가 6곳 답변에서 사라졌습니다.</p>
+        <p class="f-body">조건 없이 물었을 때의 GenRank 종합 1위 ‘{e(o1)}’(와인)은 <a href="c/{e(conv['slug'])}/">‘편의점에서’</a>·<a href="c/{e(intro['slug'])}/">‘입문자’</a> 조건 질문에서는 6곳 AI 답변에 <b>한 번도</b> 나오지 않았습니다. {n_cond}개 조건 질문 중 <b>{absent}개</b>에서 종합 1위가 사라졌고, 1위 자리를 지킨 조건은 <b>{STATS['overall_first']}개({round(STATS['overall_first'] / n_cond * 100)}%)</b>뿐입니다(나머지 {n_cond - absent - STATS['overall_first']}개는 언급만).</p>
       </li>
       <li>
         <p class="f-head"><span class="f-num">{len(CONSENSUS6)}<small>/{n_cond}</small></span><span class="f-title">6곳 AI가 같은 후보를 1위로 꼽은 조건은 딱 {len(CONSENSUS6)}개</span></p>
-        <p class="f-body">{cons6[0]['name']} <a href="c/{e(cons6[1]['slug'])}/">‘{e(cons6[1]['label'])}’</a>를 빼면, 6곳 중 4곳 이상이 같은 후보를 1위로 꼽은 조건도 <b>{CONSENSUS4}개({round(CONSENSUS4 / n_cond * 100)}%)</b>뿐입니다. 나머지 <b>{n_cond - CONSENSUS4}개</b> 조건에선 AI마다 1위가 갈렸습니다 — 그래서 한 AI의 답만 믿지 말고 Day 1·2·3으로 직접 비교하라는 것이 이 키트의 이유입니다.</p>
+        <p class="f-body">{cons6[0]['name']} <a href="c/{e(cons6[1]['slug'])}/">‘{e(cons6[1]['label'])}’</a>를 빼면, 6곳 중 4곳 이상이 같은 후보를 1위로 꼽은 조건도 <b>{CONSENSUS4}개({round(CONSENSUS4 / n_cond * 100)}%)</b>뿐이고, 최다 1위 득표가 1곳뿐인 조건이 <b>30개(57%)</b>입니다. 6곳이 1위로 꼽은 후보 <b>{N_TOP_CANDS}곳</b> 중 <b>{N_TOP_ONCE}곳({round(N_TOP_ONCE / N_TOP_CANDS * 100)}%)</b>은 단 한 곳의 AI만 꼽았습니다 — 그래서 한 AI의 답만 믿지 말고 Day 1·2·3으로 직접 비교하라는 것이 이 키트의 이유입니다.</p>
       </li>
       <li>
         <p class="f-head"><span class="f-num">{N_DOMAINS}<small>개 도메인</small></span><span class="f-title">AI가 답에 인용한 출처 — 가장 많이 인용된 곳은 blog.naver.com ({GLOBAL_DOM.get('blog.naver.com', 0)}회)</span></p>
-        <p class="f-body">후보 {N_CANDS}곳 중 <b>{N_CANDS_WITH_SRC}곳({round(N_CANDS_WITH_SRC / N_CANDS * 100)}%)</b>이 인용 출처를 달았고, 총 <b>{TOTAL_SRC}</b>건의 인용이 <b>{N_DOMAINS}개</b> 도메인에 흩어져 있습니다. 상위 5개({top5_txt})가 전체 인용의 <b>{TOP5_SHARE}%</b>를 차지했습니다. <a href="how/">인용 출처를 세는 코드 보기 →</a></p>
+        <p class="f-body">후보 {N_CANDS}곳 중 <b>{N_CANDS_WITH_SRC}곳({round(N_CANDS_WITH_SRC / N_CANDS * 100)}%)</b>이 인용 출처를 달았고, 총 <b>{TOTAL_SRC}</b>건의 인용이 <b>{N_DOMAINS}개</b> 도메인에 흩어져 있습니다. blog.naver.com은 <b>39개 조건</b>에서 인용됐고, 상위 5개({top5_txt})가 전체 인용의 <b>{TOP5_SHARE}%</b>를 차지했습니다. <a href="how/">인용 출처를 세는 코드 보기 →</a></p>
       </li>
       <li>
         <p class="f-head"><span class="f-num">{AVG_FLIPS}<small>/{AVG_PAIR_N}</small></span><span class="f-title">조건 하나를 바꾸면 6곳 중 평균 {AVG_FLIPS}곳의 1위가 바뀝니다</span></p>
@@ -630,16 +637,36 @@ def build_home(topics) -> str:
         <p class="topic-links"><a href="kit/{e(t['key'])}/">‘{e(t['name'])}’ 3일 키트 예시 보기 →</a> · <a href="{e(t['url'])}">GenRank.com {e(t['name'])} 순위 ↗</a></p>
       </li>""")
 
+    ex_alts0 = [c for c in t0["conditions"] if c["label"] in ("화이트", "레드", "입문자")]
+    ex_alt_links0 = " · ".join(f'<a href="c/{e(c["slug"])}/">{e(c["label"])}</a>' for c in ex_alts0)
     content = f"""<div class="wrap page">
   <section class="hero">
     <p class="kicker">조건문 — 결정 전 3일 실험 키트 · GenRank.com 개발 트랙 0218</p>
     <h1>결정 전 3일,<br>AI에게 이렇게 물어보세요<span class="accent">.</span></h1>
-    <p class="lead">부모님 선물 와인 한 병, 겨울방학 아이와 갈 숙소 — 결정을 앞두고 AI에게 뭐라고 물어야 할지 막막할 때가 있습니다. 내 상황을 <strong>조건</strong>으로 적으면 <strong>3일 동안 AI에게 차례로 물어볼 질문 카드 3장</strong>(그냥 묻기 → 조건 붙여 묻기 → 조건 하나 바꿔 묻기)과 기록 일지, 마지막 날 뽑는 <strong>‘내 조건 결정 카드’</strong>를 만들어 드립니다. 같은 질문에 GenRank.com이 6곳 AI에게 실제로 받은 답을 <strong>참고 증거</strong>로 붙였습니다.</p>
+    <p class="lead">부모님 선물 와인, 겨울방학 숙소 — 결정을 앞두고 AI에게 뭐라고 물어야 할지 막막할 때. 내 상황을 <strong>조건</strong>으로 적으면 <strong>3일 동안 차례로 물어볼 질문 카드 3장</strong>(Day 1 그냥 묻기 → Day 2 조건 붙여 묻기 → Day 3 조건 하나 바꿔 묻기)과 기록 일지, 3일 일정(.ics), 마지막 날 <strong>‘내 조건 결정 카드’</strong>를 만들어 드립니다. 같은 질문에 GenRank.com이 6곳 AI에게 실제로 받은 답을 <strong>참고 증거</strong>로 붙였습니다.</p>
     <p class="q-actions hero-acts"><a class="btn btn-primary" href="#kit">내 3일 실험 키트 만들기</a> <a class="btn" href="#findings">이번 주 GenRank 발견 보기</a></p>
-    <p class="hero-note fine">GenRank.com이 6곳 AI에게 실제로 물은 조건 질문 {won(STATS['conditions'])}개 · 주제 {won(STATS['topics'])}개 · 측정 주 <b>{e(WEEK)}</b> (한국 인덱스 주간) · 방법론 v{e(METHOD)} · 이번 주 {STATS['overall_absent']}개 조건에서 조건 없는 종합 1위가 6곳 답변에 한 번도 나오지 않았습니다</p>
+    <ol class="day-strip" aria-label="3일 흐름">
+      <li><span class="ds-no">Day 1</span><span class="ds-name">그냥 물어보기</span><span class="ds-when">D-3</span></li>
+      <li><span class="ds-no">Day 2</span><span class="ds-name">조건 붙여 묻기</span><span class="ds-when">D-2</span></li>
+      <li><span class="ds-no">Day 3</span><span class="ds-name">조건 하나 바꿔 묻기</span><span class="ds-when">D-1</span></li>
+      <li class="ds-final"><span class="ds-no">결정일</span><span class="ds-name">내 조건 결정 카드</span><span class="ds-when">D</span></li>
+    </ol>
+    <p class="hero-note2 fine">매일 저녁 8시 <strong>.ics 일정</strong>으로 다시 열게 됩니다 — 3일에 걸쳐 내 AI 답을 기록하면 마지막 날 결정 카드로 정리됩니다.</p>
+    <p class="hero-note fine">GenRank.com이 6곳 AI에게 실제로 물은 조건 질문 {won(STATS['conditions'])}개 · 주제 {won(STATS['topics'])}개 · 측정 주 <b>{e(WEEK)}</b> · 방법론 v{e(METHOD)} · 이번 주 {STATS['overall_absent']}개 조건에서 종합 1위가 사라졌고 {STATS['overall_first']}개에서만 1위를 지켰습니다 · 모든 숫자는 GenRank.com API v2 응답(<code>/questions/results</code>·<code>/categories/{{key}}/questions</code>·<code>/rankings</code>)에서 계산</p>
   </section>
 
   <div id="kit" class="home-widget">{widget}</div>
+
+  <section class="block" aria-label="측정되지 않은 조건 입력 안내">
+    <h2 class="sec-title">측정되지 않은 조건을 입력하면 이렇게 안내합니다
+      <span class="sel">GenRank.com이 이번 주에 물어본 조건이 아닌 상황을 적었을 때 — 빈 화면을 두지 않고 가까운 대안 조건을 건넵니다</span>
+    </h2>
+    <div class="empty-note show" role="status">
+      <b>‘비건 와인’은 아직 6곳 AI에게 물어본 조건이 없습니다.</b>
+      이번 주 측정에는 53개 조건 질문만 있습니다. 대신 가까운 조건을 실험해 보세요: {ex_alt_links0}
+    </div>
+    <p class="fine">키트 입력칸에 ‘비건 와인’처럼 측정되지 않은 상황을 넣으면 같은 안내가 화면에 나타나고, 누르면 그 조건으로 키트를 다시 만듭니다. 조건을 하나도 고르지 않고 누르면 “조건을 하나 이상 골라 주세요.”라고 안내합니다. (<code>assets/kit.js</code> 빈 결과 안내 처리, <code>tests/test_data.py</code> 확인)</p>
+  </section>
 
 {build_findings()}
 

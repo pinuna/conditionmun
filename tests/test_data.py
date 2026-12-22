@@ -204,6 +204,8 @@ class SnapshotTest(unittest.TestCase):
                        "참고 증거", "GenRank.com 질문 페이지 ↗", "내 조건 결정 카드",
                        "이번 주 GenRank.com 데이터에서 찾은 사실", "출처: GenRank.com",
                        "data-kit-widget", "data-kit-ics", "data-kit-card", "data-kit-share",
+                       "data-kit-match", "자동 대조", "day-strip", "매일 저녁 8시",
+                       "측정되지 않은 조건을 입력하면 이렇게 안내합니다", "비건 와인",
                        "이 화면의 값은 GenRank.com API v2"):
             self.assertIn(needle, home, needle)
         self.assertIn('property="og:image"', home)
@@ -345,6 +347,10 @@ class SnapshotTest(unittest.TestCase):
         self.assertIn("renderKit", kit)
         self.assertIn("kitQuestions", kit)
         self.assertIn("drawKitCard", kit)
+        self.assertIn("updateMatch", kit)
+        self.assertIn("GenRank 6곳 후보와 겹침", kit)
+        self.assertIn("GenRank 6곳 후보 밖의 답", kit)
+        self.assertIn("data-kit-match", kit)
         self.assertIn("buildKitICS", kit)
         self.assertIn("renderJournal", kit)
         self.assertIn("data-kit-check", kit)
