@@ -11,8 +11,11 @@
 - **쓴 GenRank.com API v2 경로 — 실제 호출(`snapshot.py`)**: `GET /models?language=ko` → `GET /categories/{key}/questions?language=ko` → `GET /questions/results?language=ko&slugs=…` (응답 원문 response_text·entities·**citations**) → `GET /categories/{key}/rankings?language=ko&limit=10` (조건 없는 종합 1위) → `GET /entities/{id}?language=ko` → `GET /methodology?language=ko`. 호출 함수 `api_get`(`snapshot.py` L34)가 `Authorization: Bearer $GENRANK_API_KEY`로 부르고 결과를 `data/data.json`(+주별 `data/weeks/2026-12-20.json`)에 저장 → `build_site.py`가 정적 HTML 250쪽을 만듭니다. **브라우저는 API를 직접 부르지 않습니다**(키를 화면에 둘 수 없어서).
 - **화면의 값은 실제 API 응답에서 계산**: 조건 질문 53개 · 주제 7개 · 후보 313곳 · 인용 756건 · 측정 주 2026-12-20 · 방법론 v7.2. 후보를 가장 높게 꼽은 AI 응답의 `citations`에서 도메인을 꺼내 조건별 ‘인용 출처 N개 도메인·최다 도메인’ 파생(`snapshot.py` L139 `pick_sources`, L278).
 - **빈 결과·느림·오류 안내(화면에서 보임)**: 홈과 `/kit/`의 **첫 HTML에 ‘비건 와인’ 빈 결과 예시가 정적으로** 들어 있습니다 — “‘비건 와인’은 아직 6곳 AI에게 물어본 조건이 없습니다.” + 대안 조건 3개 링크. 입력칸에 측정되지 않은 상황을 넣으면 같은 안내가 화면에 나타나고(`assets/kit.js` `updateMatch` 옆 빈 결과 처리), 조건 미선택 “조건을 하나 이상 골라 주세요.”, 느린 응답 1.5초·실패 8초(`AbortController`)·오류·404 안내.
-- **저장·주간 갱신 절차**: `data/data.json` + `data/weeks/{측정 주}.json` 보관, **매주 월요일 10:00 KST**에 `weekly-refresh.sh`(`crontab.example`: `0 10 * * 1 … weekly-refresh.sh`)가 `snapshot.py`(새 측정 주 재조회) → `build_site.py` → `tests/test_data.py` → 커밋·푸시. 같은 절차의 GitHub Actions 정의는 `docs/ci/weekly-snapshot.yml`(저장소에 `.github/workflows`로 넣으려면 workflows 권한이 필요해 문서로 두고, cron을 기본으로 안내). 사이트 푸터에도 “측정 주 2026-12-20 · 다음 측정 주 2026-12-27 · 매주 월요일 10:00 KST 갱신”을 적습니다.
-- **화면(실캡처 5장, `docs/`)**: 390×844 휴대폰 3장(`screen-mobile-home.png`·`screen-mobile-kit.png`·`screen-mobile-day2.png`), 1280×900 데스크톱 2장(`screen-desktop-home.png`·`screen-desktop-kit.png`). 종이색 바탕 `#f6f1e8` 위에 잉크 검정 `#1f1b16` 활자, 주홍 `#d9482b`는 강조 단어·강조 칩·Day 배지에만, 1px 괘선 `#e2d7c5`. 홈은 한 단 720px로 큰 제목(44px) → 3일 흐름 띠(Day 1→2→3→결정일) → 키트 위젯(주제 칩 7개·조건 칩·날짜) → Day 카드 3장(검정 알약 번호 배지·질문 원문·참고 증거 상자) 순서이고, 휴대폰에서는 칩이 가로로 흐르고 버튼이 46px로 커지며 Day 카드가 세로로 쌓입니다. 이모지·그라데이션·유리 상자·색 띠 카드 없음.
+- **저장·주간 갱신 절차**: `data/data.json` + `data/weeks/{측정 주}.json` 보관, **매주 월요일 10:00 KST**에 `weekly-refresh.sh`(`crontab.example`: `0 10 * * 1 … weekly-refresh.sh`)가 `snapshot.py`(새 측정 주 재조회) → `build_site.py` → `tests/test_data.py` → 커밋·푸시. 같은 절차의 GitHub Actions 정의는 `docs/ci/weekly-snapshot.yml`(저장소에 `.github/workflows`로 넣으려면 workflows 권한이 필요해 문서로 두고, cron을 기본으로 안내). 사이트 푸터에도 “측정 주 2026-12-20 · 다음 측정 주 2026-12-27 · 매주 월요일 10:00 KST 갱신”을 적고, 홈 첫 화면에는 “다음 새 측정 주 2026-12-27까지 D-5”를 표시합니다.
+- **실행 방법 (4줄)**: ① `git clone https://github.com/pinuna/conditionmun.git && cd conditionmun` ② `python3 -m http.server 8000` → http://localhost:8000/ (정적 HTML, 설치 없음) ③ `GENRANK_API_KEY=… python3 snapshot.py && python3 build_site.py` (또는 `./weekly-refresh.sh`, 
+  API v2 → data.json → 정적 250쪽) ④ `python3 -m unittest tests/test_data.py -v` (21개 통과).
+- **화면 근거(README 최상단)**: 390×844·1280×900 실캡처 5장(`docs/screen-mobile-home.png`·`screen-mobile-kit.png`·`screen-mobile-day2.png`·`screen-desktop-home.png`·`screen-desktop-kit.png`) + CSS 토큰 — 바탕 `#f6f1e8`·카드 `#fffdf8`·잉크 `#1f1b16`·주홍 `#d9482b`·한선 `#e2d7c5`·최대 폭 720px(좌우 18px)·본문 16px/1.62·`word-break: keep-all`·히어로 h1 `clamp(30px, 8.4vw, 44px)`/1.14/자간 -0.045em·리드 15.5px/1.62·조건 질문 `clamp(23px, 6.4vw, 30px)`·Day 질문 `clamp(19px, 5.2vw, 23px)`·발견 숫자 `clamp(34px, 9vw, 44px)`·버튼 min-height 44px(480px 이하 46px)·radius 999px·카드 radius 14px·패딩 17px·1px 한선·간격 8px 배수·480px 이하 2열 3일 띠·칩 가로 스크롤·640px 이상 규칙 인라인 `<style>` 포함·`prefers-reduced-motion`·인쇄 규칙 (`assets/style.css` v7 블록 447행~).
+- **화면(실캡처 5장, `docs/`)**: 390×844 휴대폰 3장(`screen-mobile-home.png`·`screen-mobile-kit.png`·`screen-mobile-day2.png`), 1280×900 데스크톱 2장(`screen-desktop-home.png`·`screen-desktop-kit.png`). 종이색 바탕`#f6f1e8` 위에 잉크 검정 `#1f1b16` 활자, 주홍 `#d9482b`는 강조 단어·강조 칩·Day 배지에만, 1px 한선 `#e2d7c5`. 홈은 한 단 720px로 큰 제목(44px) → 3일 흐름 띠(Day 1→2→3→결정일) → 키트 위젯(주제 칩 7개·조건 칩·날짜) → Day 카드 3장(검정 알약 번호 배지·질문 원문·참고 증거 상자) 순서이고, 휴대폰에서는 칩이 가로로 흐르고 버튼이 46px로 커지며 Day 카드가 세로로 쏰입니다. 이모지·그라데이션·유리 상자·색 띠 카드 없음.
 - **테스트**: `python3 -m unittest tests/test_data.py -v` — 21개 통과(스냅샷·인용 지표·민감도 계산·3일 키트 질문·정적 페이지·빈 결과 안내·키 없음 검사 포함).
 
 ---
@@ -48,6 +51,7 @@
 2. **1 / 53 — 6곳 AI가 같은 후보를 1위로 꼽은 조건은 ‘합리적 네트워크 치과’(치과) 하나뿐.** 4곳 이상이 같은 후보를 1위로 꼽은 조건도 8개(15%)뿐, 최다 1위 득표가 1곳뿐인 조건이 **30개(57%)**입니다. 6곳이 1위로 꼽은 후보 **192곳 중 160곳(83%)은 단 한 곳의 AI만** 꼽았습니다 — 그래서 한 AI의 답만 믿지 말고 Day 1·2·3으로 직접 비교하라는 것이 이 키트의 이유입니다.
 3. **293개 도메인 — AI 답변이 인용한 출처의 최다 도메인은 blog.naver.com(68회).** 후보 313곳 중 304곳(97%)이 인용 출처를 달았고, youtube.com 28회 · m.blog.naver.com 22회 · banksalad.com 15회 · a-ha.io 14회가 뒤를 이었습니다. blog.naver.com은 39개 조건에서 인용됐고, 상위 5개 도메인이 전체 인용의 19%입니다.
 4. **5.65 / 5.71 — 조건 하나를 바꾸면 6곳 중 평균 5.65곳의 1위가 바뀝니다.** 같은 주제의 조건 두 개를 견준 178쌍에서 계산. 와인 ‘부모님 선물’ ↔ ‘편의점에서’는 6곳 모두 1위가 바뀌고 함께 오른 후보가 0곳이었습니다.
+5. **68% — AI가 꼽은 1위 260표 중 177표는 단 한 곳의 AI만 꼽은 후보입니다.** 가장 자주 1위가 겹친 두 AI(Gemini ↔ 구글 AI 개요)도 45개 조건 중 12개(27%)에서만 같은 후보를 1위로 꼽았고, 가장 안 겹친 Claude ↔ GPT는 38개 중 2개(5%)뿐입니다. 같은 질문에도 AI 6곳의 1위는 ‘합의’가 아니라 6개의 의견입니다.
 
 ---
 
@@ -287,7 +291,7 @@ assets/style.css · og*.png · favicon.svg · example-kit.ics · example-experim
 
 ## 화면 구조 (정적 페이지 · 각기 다른 주소)
 
-- `/` **홈** — 히어로, **3일 흐름 띠**, **내 3일 실험 키트 만들기 위젯(예시 키트 포함)**, **빈 결과 안내 예시**, 이번 주 발견 4가지, 3일 쓰는 순서, 같은 커피 주제 세 사람의 3일 키트, 숫자 원장, 참고 증거 미리 보기, 주제 7개, 만든 사람의 관점
+- `/` **홈** — 히어로, **3일 흐름 띠**, **내 3일 실험 키트 만들기 위젯(예시 키트 포함)**, **빈 결과 안내 예시**, 이번 주 발견 5가지, 3일 쓰는 순서, 같은 커피 주제 세 사람의 3일 키트, 숫자 원장, 참고 증거 미리 보기, 주제 7개, 만든 사람의 관점
 - `/kit/` **3일 실험 키트** — 위젯, 빈 결과 안내 예시, .ics 3일 일정 안내, 기록·결정 카드 안내, 증거 자료 링크
 - `/kit/{주제}/` **주제별 3일 키트 예시** 7쪽 — 와인 ‘부모님 선물’ 등 프리셋 키트가 첫 HTML에 정적으로 들어 있음
 - `/t/{주제}/` — 종합 순위 1~3위 + 3일 키트 위젯 + 이 주제의 조건 질문(질문 원문·최다 후보·인용 출처) + 비교 노트 목록

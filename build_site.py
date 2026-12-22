@@ -13,6 +13,7 @@ JavaScript(assets/kit.js)는 3일 키트 계산·기록(localStorage)·.ics 일�
 from __future__ import annotations
 
 import html
+import itertools
 import json
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
@@ -114,6 +115,18 @@ for _t2, _c2 in ALL_CONDS:
         _top_first_counts[_name2] += 1
 N_TOP_CANDS = len(_top_first_counts)
 N_TOP_ONCE = sum(1 for v in _top_first_counts.values() if v == 1)
+# 모델 간 1위 일치 — 같은 질문에도 AI마다 1위가 얼마나 다른가
+_MT_ALL = [LAB[_t3["key"]][_c3["slug"]]["model_top"] for _t3, _c3 in ALL_CONDS]
+N_TOP_VOTES = sum(len(m) for m in _MT_ALL)
+N_TOP_VOTES_UNIQUE = sum(1 for m in _MT_ALL for nm in m.values() if list(m.values()).count(nm) == 1)
+_PAIR_STATS = []
+for _a3, _b3 in itertools.combinations(PANEL_ORDER, 2):
+    _both = [m for m in _MT_ALL if _a3 in m and _b3 in m]
+    _same = sum(1 for m in _both if m[_a3] == m[_b3])
+    _PAIR_STATS.append((_a3, _b3, _same, len(_both)))
+PAIR_BEST = max(_PAIR_STATS, key=lambda x: (x[2] / x[3] if x[3] else 0, x[2]))
+PAIR_WORST = min(_PAIR_STATS, key=lambda x: (x[2] / x[3] if x[3] else 0, x[2]))
+NEXT_WEEK_D = (date.fromisoformat(NEXT_WEEK) - TODAY).days if NEXT_WEEK else None
 AVG_SENS = round(sum(m["score"] for m in ALL_METRICS) / len(ALL_METRICS), 1)
 
 # 상황 프리셋: 주제마다 2개 (첫 번째가 기본)
@@ -567,6 +580,10 @@ def build_findings() -> str:
         <p class="f-head"><span class="f-num">{AVG_FLIPS}<small>/{AVG_PAIR_N}</small></span><span class="f-title">조건 하나를 바꾸면 6곳 중 평균 {AVG_FLIPS}곳의 1위가 바뀝니다</span></p>
         <p class="f-body">같은 주제 안의 조건 두 개를 견준 <b>{N_PAIRS}쌍</b>에서, 1위 후보를 꼽은 AI 6곳 중 평균 <b>{AVG_FLIPS}곳</b>의 1위가 다른 곳으로 바뀌었습니다. 와인 <a href="{e(ab_url(wine, gift, conv))}">‘부모님 선물’ ↔ ‘편의점에서’</a>는 6곳 모두 1위가 바뀌고 함께 오른 후보가 0곳이었습니다.</p>
       </li>
+      <li>
+        <p class="f-head"><span class="f-num">{round(N_TOP_VOTES_UNIQUE / N_TOP_VOTES * 100)}<small>%</small></span><span class="f-title">AI가 꼽은 1위 {N_TOP_VOTES}표 중 {N_TOP_VOTES_UNIQUE}표는 단 한 곳의 AI만 꼽은 후보</span></p>
+        <p class="f-body">가장 자주 1위가 겹친 두 AI({e(PAIR_BEST[0])} ↔ {e(PAIR_BEST[1])})도 {PAIR_BEST[3]}개 조건 중 <b>{PAIR_BEST[2]}개({round(PAIR_BEST[2] / PAIR_BEST[3] * 100)}%)</b>에서만 같은 후보를 1위로 꼽았고, 가장 안 겹친 {e(PAIR_WORST[0])} ↔ {e(PAIR_WORST[1])}는 {PAIR_WORST[3]}개 중 <b>{PAIR_WORST[2]}개({round(PAIR_WORST[2] / PAIR_WORST[3] * 100)}%)</b>뿐입니다. 같은 질문에도 AI 6곳의 1위는 ‘합의’가 아니라 6개의 의견입니다 — 그래서 내가 자주 쓰는 AI 하나의 답만 믿지 말고 Day 1·2·3으로 직접 물어보세요.</p>
+      </li>
     </ol>
   </section>"""
 
@@ -652,7 +669,7 @@ def build_home(topics) -> str:
       <li class="ds-final"><span class="ds-no">결정일</span><span class="ds-name">내 조건 결정 카드</span><span class="ds-when">D</span></li>
     </ol>
     <p class="hero-note2 fine">매일 저녁 8시 <strong>.ics 일정</strong>으로 다시 열게 됩니다 — 3일에 걸쳐 내 AI 답을 기록하면 마지막 날 결정 카드로 정리됩니다.</p>
-    <p class="hero-note fine">GenRank.com이 6곳 AI에게 실제로 물은 조건 질문 {won(STATS['conditions'])}개 · 주제 {won(STATS['topics'])}개 · 측정 주 <b>{e(WEEK)}</b> · 방법론 v{e(METHOD)} · 이번 주 {STATS['overall_absent']}개 조건에서 종합 1위가 사라졌고 {STATS['overall_first']}개에서만 1위를 지켰습니다 · 모든 숫자는 GenRank.com API v2 응답(<code>/questions/results</code>·<code>/categories/{{key}}/questions</code>·<code>/rankings</code>)에서 계산</p>
+    <p class="hero-note fine">GenRank.com이 6곳 AI에게 실제로 물은 조건 질문 {won(STATS['conditions'])}개 · 주제 {won(STATS['topics'])}개 · 측정 주 <b>{e(WEEK)}</b> · 방법론 v{e(METHOD)} · 이번 주 {STATS['overall_absent']}개 조건에서 종합 1위가 사라졌고 {STATS['overall_first']}개에서만 1위를 지켰습니다{(' · 다음 새 측정 주 ' + e(NEXT_WEEK) + '까지 D-' + str(NEXT_WEEK_D)) if NEXT_WEEK else ''} · 모든 숫자는 GenRank.com API v2 응답(<code>/questions/results</code>·<code>/categories/{{key}}/questions</code>·<code>/rankings</code>)에서 계산</p>
   </section>
 
   <div id="kit" class="home-widget">{widget}</div>
