@@ -37,7 +37,10 @@
   }
   function updateBadge() {
     const el = document.getElementById('notesCount');
-    if (el) el.textContent = String(getNotes().length);
+    if (!el) return;
+    let kits = 0;
+    try { kits = Object.keys(JSON.parse(localStorage.getItem('conditionmun.kits.v1') || '{}')).length; } catch (e) { /* */ }
+    el.textContent = String(getNotes().length + (Number.isFinite(kits) ? kits : 0));
   }
   function fmtWhen(iso) {
     try {

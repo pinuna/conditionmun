@@ -443,3 +443,134 @@ pre.code code { background: transparent; color: inherit; padding: 0; font-size: 
   .ab-field { flex: 1 1 40%; }
   .ab-field select { width: 100%; }
 }
+
+/* ── v7: 결정 전 3일 실험 키트 ─────────────────────────────────────── */
+.footer-api { margin-top: 6px; }
+.footer-api code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; background: rgba(31,27,22,.06); padding: 1px 4px; border-radius: 4px; }
+
+/* 키트 위젯 */
+.kit-widget { margin-top: 30px; border-top: 1.5px solid var(--ink); padding-top: 18px; }
+.kit-step { margin-top: 4px; }
+.kit-date-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 8px; }
+.kit-date-label { font-size: 12.5px; font-weight: 800; color: var(--muted); }
+.kit-date-in { min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--card); font: inherit; font-size: 15px; font-weight: 700; color: var(--ink); }
+.kit-out { margin-top: 18px; }
+
+/* 3일 키트 */
+.kit { padding: 16px 0 8px; border-top: 2px solid var(--ink); }
+.kit-kicker { font-size: 12px; font-weight: 800; letter-spacing: .05em; color: var(--accent-ink); }
+.kit-kicker a { font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.kit-h { margin-top: 5px; font-size: clamp(22px, 6vw, 28px); font-weight: 850; letter-spacing: -0.035em; line-height: 1.25; }
+.kit-dates { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; margin-top: 9px; font-size: 12.8px; font-weight: 700; color: var(--ink-2); }
+.kit-dates span[aria-hidden="true"] { color: var(--muted); }
+.kit-dday { color: var(--accent-ink); }
+.kit-lead { margin-top: 8px; font-size: 13.6px; color: var(--ink-2); line-height: 1.58; }
+
+.kit-days { margin-top: 14px; display: grid; gap: 0; }
+.kday { padding: 16px 0 15px; border-top: 1px solid var(--line-2); }
+.kday:first-child { border-top: 1.5px solid var(--line-2); }
+.kday-head { display: flex; align-items: baseline; gap: 8px 10px; }
+.kday-no { font-size: 13px; font-weight: 850; letter-spacing: .02em; color: var(--paper); background: var(--ink); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+.kday-date { font-size: 12.5px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.kday-mode { font-size: 15px; font-weight: 850; letter-spacing: -0.025em; color: var(--accent-ink); }
+.kday-why { margin-top: 6px; font-size: 13.2px; color: var(--ink-2); line-height: 1.55; }
+.kday-q { margin-top: 9px; font-size: clamp(19px, 5.2vw, 23px); font-weight: 850; letter-spacing: -0.03em; line-height: 1.35; }
+.kday-qk { display: block; margin-bottom: 2px; font-size: 11.5px; font-weight: 800; letter-spacing: .05em; color: var(--muted); }
+.kday-acts { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 10px; }
+.kday-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 700; color: var(--ink-2); min-height: 40px; cursor: pointer; }
+.kday-check input { width: 20px; height: 20px; accent-color: var(--accent); }
+.kday-ev { margin-top: 12px; padding: 11px 12px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.kday-ev-k { font-size: 11.5px; font-weight: 800; letter-spacing: .02em; color: var(--green); }
+.kday-ev .fine { margin-top: 6px; }
+.kday-ev .quote { margin: 8px 0 0; }
+.kday-ev .sources { margin: 6px 0 0; }
+.ev-q { margin-top: 5px; font-size: 14.5px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.45; }
+.ev-inline { font-size: 12px; font-weight: 700; color: var(--accent-ink); white-space: nowrap; }
+a.ev-inline, .ev-inline a { text-decoration: underline; text-underline-offset: 2px; }
+.ev-cands { margin-top: 8px; border-top: 1px solid var(--line-2); }
+.ev-cands li { display: grid; grid-template-columns: 1.3em 1fr; gap: 6px; align-items: baseline; padding: 6px 0 5px; border-bottom: 1px solid var(--line); font-size: 13.2px; }
+.ev-rank { font-weight: 850; color: var(--accent-ink); font-variant-numeric: tabular-nums; font-size: 12.5px; }
+.ev-name { font-weight: 700; line-height: 1.45; }
+.ev-name a { text-decoration: underline; text-underline-offset: 2px; }
+.ev-stat { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.ev-stat b { color: var(--ink); font-weight: 800; }
+.ev-cite { margin-top: 7px; font-size: 12.3px; color: var(--ink-2); line-height: 1.55; }
+.ev-cite b { font-weight: 800; }
+.ev-cite a { color: var(--accent-ink); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.ev-overall { margin-top: 6px; font-size: 12.8px; color: var(--ink-2); line-height: 1.55; }
+.ev-overall b { font-weight: 800; }
+.ev-diff { margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--ink-2); line-height: 1.55; }
+.ev-diff b { font-weight: 850; }
+.ev-diff a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; }
+.kday-ans-k { display: block; margin-top: 11px; font-size: 12px; font-weight: 800; color: var(--muted); }
+.kday-ans { width: 100%; margin-top: 5px; min-height: 62px; resize: vertical; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--card); font: inherit; font-size: 15px; line-height: 1.5; color: var(--ink); }
+.kday-ans::placeholder { color: #9a8f80; }
+.kday-ans-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 7px; }
+.kday-saved { font-size: 12px; font-weight: 700; color: var(--green); }
+
+.kit-final { margin-top: 6px; padding-top: 14px; border-top: 1.5px solid var(--line-2); }
+.kit-final-k { display: block; font-size: 12.5px; font-weight: 800; color: var(--accent-ink); }
+.kit-choice { width: 100%; margin-top: 6px; min-height: 46px; padding: 0 13px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--card); font: inherit; font-size: 16px; font-weight: 700; color: var(--ink); }
+.kit-actions { margin-top: 14px; align-items: center; }
+.kit-progress { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.kit-progress b { color: var(--ink); font-size: 15px; }
+.kit-url { word-break: break-all; }
+.kit > .fine { margin-top: 10px; }
+
+/* 홈: 이번 주 발견 */
+.findings-list { margin-top: 12px; border-top: 1.5px solid var(--ink); }
+.findings-list li { padding: 14px 0 13px; border-bottom: 1px solid var(--line-2); }
+.f-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.f-num { font-size: clamp(34px, 9vw, 44px); font-weight: 850; letter-spacing: -0.05em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.f-num small { font-size: .4em; font-weight: 700; color: var(--muted); letter-spacing: -0.02em; }
+.f-title { font-size: 16.5px; font-weight: 850; letter-spacing: -0.025em; line-height: 1.35; }
+.f-body { margin-top: 6px; font-size: 13.8px; color: var(--ink-2); line-height: 1.62; }
+.f-body b { font-weight: 800; box-shadow: inset 0 -0.5em 0 var(--gold-soft); }
+.f-body a { color: var(--accent-ink); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+
+/* 3일 쓰는 순서 */
+.howto-list { margin-top: 12px; border-top: 1.5px solid var(--ink); counter-reset: how; }
+.howto-list li { display: grid; grid-template-columns: 22px 1fr; gap: 4px 10px; padding: 11px 0 10px; border-bottom: 1px solid var(--line-2); font-size: 13.8px; color: var(--ink-2); line-height: 1.58; }
+.howto-list li::before { counter-increment: how; content: counter(how); font-size: 13px; font-weight: 850; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+.howto-list li b { color: var(--ink); font-weight: 800; }
+
+/* 같은 주제 세 사람의 키트 */
+.person-kit { grid-column: 1 / -1; margin-top: 4px; font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+.person-row { grid-template-columns: 1fr; }
+.person-score { grid-row: auto; }
+.person-note b { font-weight: 800; }
+
+/* 주제 목록 */
+.topic-li { border-bottom: 1px solid var(--line-2); }
+.topic-li .topic-row { border-bottom: 0; }
+.topic-links { padding: 0 0 11px 2.2em; font-size: 12.3px; color: var(--muted); }
+.topic-links a { color: var(--accent-ink); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.h-link { font-size: 12.5px; font-weight: 700; color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; vertical-align: middle; margin-left: 6px; letter-spacing: 0; }
+
+/* 내 실험 일지 */
+.kit-journal { margin-top: 14px; display: grid; gap: 12px; }
+.jj-card { border-top: 1.5px solid var(--ink); padding: 13px 0 12px; }
+.jj-card .src { font-size: 12.5px; font-weight: 800; color: var(--accent-ink); }
+.jj-rows { margin-top: 8px; border-top: 1px solid var(--line-2); }
+.jj-rows li { display: grid; grid-template-columns: 4.6em 1fr; gap: 8px; padding: 7px 0 6px; border-bottom: 1px solid var(--line); font-size: 13.5px; line-height: 1.5; }
+.jj-day { font-size: 11.5px; font-weight: 800; color: var(--muted); padding-top: 2px; }
+.jj-ans { white-space: pre-wrap; }
+.jj-ans .muted { color: #9a8f80; }
+.jj-choice { margin-top: 8px; font-size: 14px; }
+.jj-choice b { font-size: 11.5px; color: var(--muted); margin-right: 5px; }
+.jj-card .foot { margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.jj-card .when { font-size: 12px; color: var(--muted); }
+.jj-card .acts { display: flex; gap: 6px; }
+
+@media (max-width: 480px) {
+  .kday-head { gap: 4px 8px; }
+  .kday-mode { font-size: 14px; }
+  .ev-stat { display: block; white-space: normal; }
+  .kit-actions .btn { flex: 1 1 auto; }
+  .topic-links { padding-left: 0; }
+  .f-title { font-size: 15.5px; }
+}
+@media print {
+  .kit-actions, .kday-acts, .kday-ans-row, .kit-widget .kit-step { display: none !important; }
+  .kit, .kday { break-inside: avoid; }
+}

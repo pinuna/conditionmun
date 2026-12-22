@@ -362,6 +362,12 @@ def main() -> int:
     }
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    # 주별 보관: 새 측정 주가 나오면 data/weeks/{측정 주}.json 에도 같은 스냅샷을 남긴다
+    if week_start:
+        wk_dir = ROOT / "data" / "weeks"
+        wk_dir.mkdir(parents=True, exist_ok=True)
+        (wk_dir / f"{week_start}.json").write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        print("보관:", wk_dir / f"{week_start}.json")
     print("저장:", OUT_PATH, f"({OUT_PATH.stat().st_size/1024:.0f} KB)")
     print("stats:", payload["meta"]["stats"], "week:", week_start, "methodology:", methodology)
     return 0

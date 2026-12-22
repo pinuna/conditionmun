@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""스냅샷·정적 페이지·민감도 계산·저장소 정합성 테스트 (표준 unittest만 사용).
+"""스냅샷·정적 페이지·3일 실험 키트·민감도/인용 계산·저장소 정합성 테스트 (표준 unittest만 사용).
 
 실행:  python3 -m unittest tests/test_data.py -v
 """
 import html as htmlmod
 import json
 import re
+import sys
 import unittest
+from collections import Counter
 from itertools import combinations
 from pathlib import Path
 
@@ -15,9 +17,9 @@ DATA = ROOT / "data" / "data.json"
 CONFIG = ROOT / "scripts" / "config.json"
 EXCLUDE_FILE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".ico", ".mp4", ".pdf", ".gz", ".zip"}
 
-import sys
 sys.path.insert(0, str(ROOT))
 import lab_metrics as L  # noqa: E402
+import build_site as B  # noqa: E402
 
 
 class SnapshotTest(unittest.TestCase):
@@ -76,6 +78,7 @@ class SnapshotTest(unittest.TestCase):
                         self.assertNotIn("[강조 표시", cand["quote"])
                     for s in cand.get("sources", []):
                         self.assertTrue(s["url"].startswith("http"))
+                        self.assertTrue(s["domain"])
                 firsts = [cand["firsts"] for cand in c["candidates"]]
                 self.assertEqual(firsts, sorted(firsts, reverse=True))
                 names = [re.sub(r"\s*\([^)]*\)\s*", " ", cand["name"]).strip().lower() for cand in c["candidates"]]
@@ -91,7 +94,33 @@ class SnapshotTest(unittest.TestCase):
                 for o in c["overall_check"]:
                     self.assertLessEqual(o["mentions"], 6)
 
-    # ── 조건 민감도 지수 · 맞대결 (lab_metrics.py) ──
+    # ── 인용 출처(citations) 파생 지표 ──
+    def test_citations(self):
+        dom_all = Counter()
+        n_with = 0
+        n_cands = 0
+        for t in self.data["topics"]:
+            for c in t["conditions"]:
+                for cd in c["candidates"]:
+                    n_cands += 1
+                    if cd.get("sources"):
+                        n_with += 1
+                        for s in cd["sources"]:
+                            dom_all[s["domain"]] += 1
+        self.assertGreater(n_with, n_cands * 0.8)       # 대부분의 후보가 인용 출처를 단다
+        self.assertGreater(len(dom_all), 50)             # 여러 도메인에 흩어져 있다
+        self.assertGreaterEqual(dom_all.most_common(1)[0][1], 10)
+        # 조건 화면·홈에 인용 출처 지표가 계산되어 표시된다
+        home = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertIn("개 도메인", home)
+        self.assertIn("가장 많이 인용된 곳은", home)
+        some = next(t for t in self.data["topics"] if t["key"] == "products-food-wine")["conditions"][0]
+        ch = (ROOT / "c" / some["slug"] / "index.html").read_text(encoding="utf-8")
+        self.assertIn("인용 출처", ch)
+        self.assertIn("개 도메인", ch)
+        self.assertIn("citations", ch)
+
+    # ── 조건 민감도 지수 · 비교 노트 (lab_metrics.py) ──
     def test_sensitivity_metrics(self):
         n_scored = 0
         for t in self.data["topics"]:
@@ -107,7 +136,6 @@ class SnapshotTest(unittest.TestCase):
                 self.assertEqual(len(m["model_top"]), m["n_voters"])
                 n_scored += 1
         self.assertEqual(n_scored, self.data["meta"]["stats"]["conditions"])
-        # 알려진 예: 와인 ‘부모님 선물’ = 67점 (갈림) — lab 페이지의 계산 예와 같은 값
         wine = next(t for t in self.data["topics"] if t["key"] == "products-food-wine")
         gift = next(c for c in wine["conditions"] if c["slug"] == "food-wine-best-wine-gift")
         gm = L.condition_metrics(gift)
@@ -121,11 +149,10 @@ class SnapshotTest(unittest.TestCase):
         b = next(c for c in wine["conditions"] if c["label"] == "편의점에서")
         d = L.ab_diff(a, b, self.panel_order)
         self.assertEqual(d["n_compared"], 6)
-        self.assertEqual(d["flips"], 6)          # 와인 부모님 선물 vs 편의점: 6곳 모두 1위가 바뀜
+        self.assertEqual(d["flips"], 6)
         self.assertEqual(d["same"], 0)
         self.assertEqual(len(d["common"]), 0)
         self.assertEqual(d["flips"] + d["same"], d["n_compared"])
-        # 모든 쌍에서 계산이 성립
         n_pairs = 0
         for t in self.data["topics"]:
             for x, y in combinations(t["conditions"], 2):
@@ -138,6 +165,29 @@ class SnapshotTest(unittest.TestCase):
         expected = sum(len(t["conditions"]) * (len(t["conditions"]) - 1) // 2 for t in self.data["topics"])
         self.assertEqual(n_pairs, expected)
 
+    # ── 3일 실험 키트 계산 (build_site.kit_questions / pick_alt) ──
+    def test_kit_questions(self):
+        wine = B.TOPIC_BY_KEY["products-food-wine"]
+        gift = next(c for c in wine["conditions"] if c["label"] == "부모님 선물")
+        pair = next(c for c in wine["conditions"] if c["label"] == "스테이크 페어링")
+        q1, q2, q3, alt = B.kit_questions(wine, [gift, pair])
+        self.assertEqual(q1, "와인 추천해 줘")                              # Day 1: 그냥 물어보기
+        self.assertIn("조건에 맞는 와인 추천해 줘", q2)                     # Day 2: 조건 붙여 묻기
+        self.assertIn("부모님 선물", q2)
+        self.assertEqual(alt["label"], "편의점에서")                        # Day 3: 1위가 가장 크게 바뀌는 조건
+        self.assertEqual(q3, alt["text"])
+        # 조건 1개만 고르면 Day 2 질문은 GenRank가 실제로 물은 질문 원문 그대로
+        q1, q2, q3, alt = B.kit_questions(wine, [gift])
+        self.assertEqual(q2, gift["text"])
+        d = L.ab_diff(gift, alt, self.panel_order)
+        self.assertEqual(d["flips"], 6)
+        # 모든 주제에서 키트 계산이 성립
+        for t in self.data["topics"]:
+            sel = B.preset_conditions(t, 0)
+            q1, q2, q3, alt = B.kit_questions(t, sel)
+            self.assertTrue(q1 and q2 and q3)
+            self.assertNotEqual(sel[0]["slug"], alt["slug"])
+
     def test_no_api_key_in_repo(self):
         pat = re.compile(r"grk_[A-Za-z0-9]{8,}")
         for p in ROOT.rglob("*"):
@@ -146,20 +196,47 @@ class SnapshotTest(unittest.TestCase):
             text = p.read_text(encoding="utf-8", errors="ignore")
             self.assertIsNone(pat.search(text), f"API 키 형태 문자열이 있습니다: {p}")
 
-    # ── 정적 페이지 ──
-    def test_static_pages_exist_with_content(self):
+    # ── 정적 홈 ──
+    def test_home_v7(self):
         home = (ROOT / "index.html").read_text(encoding="utf-8")
-        self.assertIn("AI에게는 조건을 말해야 합니다", home)          # 첫 HTML에 실제 내용
-        self.assertIn("조건 민감도 지수", home)
-        self.assertIn("내 조건 처방전 만들기", home)
-        self.assertIn("조건 처방전 · 와인", home)
-        self.assertIn("출처: GenRank.com", home)
+        for needle in ("결정 전 3일", "내 3일 실험 키트 만들기", "결정 전 3일 실험 키트",
+                       "Day 1", "Day 2", "Day 3", "그냥 물어보기", "조건 붙여 묻기", "조건 하나 바꿔 묻기",
+                       "참고 증거", "GenRank.com 질문 페이지 ↗", "내 조건 결정 카드",
+                       "이번 주 GenRank.com 데이터에서 찾은 사실", "출처: GenRank.com",
+                       "data-kit-widget", "data-kit-ics", "data-kit-card", "data-kit-share",
+                       "이 화면의 값은 GenRank.com API v2"):
+            self.assertIn(needle, home, needle)
         self.assertIn('property="og:image"', home)
         self.assertIn('rel="canonical"', home)
+        self.assertIn('type="application/ld+json"', home)
         self.assertNotIn("불러오는 중", home)
         self.assertRegex(home, r"https://www\.genrank\.com/ko-kr/e/")
         self.assertIn("https://www.genrank.com/ko-kr/q/", home)
+        self.assertIn("https://www.genrank.com/ko-kr/c/products-food-wine", home)
+        # 첫 화면·히어로·홈에는 비교 중심 어휘(민감도 지수·맞대결·합의·불일치)를 두지 않는다
+        hero_end = home.find("id=\"kit\"")
+        hero = home[:hero_end] if hero_end > 0 else home[:3000]
+        for word in ("민감도", "맞대결", "합의", "불일치"):
+            self.assertNotIn(word, hero, f"히어로에 금지 어휘: {word}")
+        self.assertNotIn("맞대결", home)
+        self.assertNotIn("민감도", home)
 
+    def test_kit_pages(self):
+        kit = (ROOT / "kit" / "index.html").read_text(encoding="utf-8")
+        for needle in ("3일 실험 키트", "비건 와인", "아직 6곳 AI에게 물어본 조건이 없습니다",
+                       "example-kit.ics", "data-kit-widget", "조건을 하나 이상 골라 주세요",
+                       "3일 일정 캘린더에 넣기 (.ics)", "내 조건 결정 카드"):
+            self.assertIn(needle, kit, needle)
+        for t in self.data["topics"]:
+            p = ROOT / "kit" / t["key"] / "index.html"
+            self.assertTrue(p.exists(), p)
+            h = p.read_text(encoding="utf-8")
+            self.assertIn(t["name"], h)
+            for needle in ("Day 1", "Day 2", "Day 3", "그냥 물어보기", "조건 붙여 묻기", "조건 하나 바꿔 묻기",
+                           "참고 증거", "GenRank.com 질문 페이지 ↗", t["url"]):
+                self.assertIn(needle, h, f"{t['key']}: {needle}")
+
+    def test_topic_pages(self):
         for t in self.data["topics"]:
             p = ROOT / "t" / t["key"] / "index.html"
             self.assertTrue(p.exists(), p)
@@ -167,33 +244,38 @@ class SnapshotTest(unittest.TestCase):
             self.assertIn(t["name"], html)
             self.assertIn(t["overall"][0]["name"], html)
             self.assertIn("https://www.genrank.com/ko-kr/c/" + t["key"], html)
-            self.assertIn("조건 민감도 기록", html)
-            self.assertIn("조건 A vs B 맞대결", html)
+            self.assertIn("조건 질문", html)
+            self.assertIn("3일 실험 키트", html)
+            self.assertIn("조건 하나를 바꿔 물은 기록", html)
+            for c in t["conditions"][:3]:
+                self.assertIn(htmlmod.escape(c["text"], quote=True), html)
 
+    def test_condition_pages(self):
+        for t in self.data["topics"]:
             for c in t["conditions"]:
                 cp = ROOT / "c" / c["slug"] / "index.html"
                 self.assertTrue(cp.exists(), cp)
                 ch = cp.read_text(encoding="utf-8")
                 self.assertIn(htmlmod.escape(c["text"], quote=True), ch)
                 self.assertIn(htmlmod.escape(c["candidates"][0]["name"], quote=True), ch)
-                self.assertIn(f"https://www.genrank.com/ko-kr/q/{c['slug']}", ch)   # 질문 페이지 링크
-                self.assertIn("https://www.genrank.com/ko-kr/c/" + t["key"], ch)      # 카테고리 링크
-                self.assertRegex(ch, r"https://www\.genrank\.com/ko-kr/e/")           # 브랜드 링크
+                self.assertIn(f"https://www.genrank.com/ko-kr/q/{c['slug']}", ch)
+                self.assertIn("https://www.genrank.com/ko-kr/c/" + t["key"], ch)
+                self.assertRegex(ch, r"https://www\.genrank\.com/ko-kr/e/")
                 self.assertIn(c["week_start"], ch)
                 self.assertIn("조건 민감도 관찰 시트", ch)
                 self.assertIn("6곳 AI는 각각 무엇을 1위로 꼽았나", ch)
-
-        notes = (ROOT / "notes" / "index.html").read_text(encoding="utf-8")
-        self.assertIn("내 조건 노트", notes)
+                self.assertIn("개 도메인", ch)                               # 인용 출처 파생 지표
+                self.assertIn("citations", ch)
+                self.assertIn("이 질문을 Day 2로 하는", ch)                   # 키트로 이어 가기
 
     def test_lab_and_ab_pages(self):
         lab = (ROOT / "lab" / "index.html").read_text(encoding="utf-8")
-        for needle in ("조건 민감도 실험실", "조건 A vs 조건 B 맞대결", "빈 결과 안내",
-                       "아직 6곳 AI에게 물어본 조건이 없습니다", "0.50 ×", "실험 일정에 넣기", "예시 실험 일정", "출처: GenRank.com"):
-            self.assertIn(needle, lab)
-        self.assertIn('id="abTopic"', lab)
+        for needle in ("증거 자료", "조건 민감도 실험실", "조건 A vs 조건 B 비교 노트", "빈 결과 안내",
+                       "아직 6곳 AI에게 물어본 조건이 없습니다", "0.50 ×", "실험 일정에 넣기",
+                       "예시 실험 일정", "출처: GenRank.com"):
+            self.assertIn(needle, lab, needle)
+        self.assertIn('id="abBox"', lab)
         self.assertIn("data-lab-widget", lab)
-
         n_ab = 0
         for t in self.data["topics"]:
             for a, b in combinations(t["conditions"], 2):
@@ -208,17 +290,29 @@ class SnapshotTest(unittest.TestCase):
                 n_ab += 1
         self.assertEqual(n_ab, sum(len(t["conditions"]) * (len(t["conditions"]) - 1) // 2 for t in self.data["topics"]))
 
+    def test_notes_page(self):
+        notes = (ROOT / "notes" / "index.html").read_text(encoding="utf-8")
+        self.assertIn("내 실험 일지", notes)
+        self.assertIn('id="kitJournal"', notes)
+        self.assertIn('id="notesRoot"', notes)
+
     def test_sitemap_robots(self):
         sm = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
         n = sum(len(t["conditions"]) for t in self.data["topics"])
         n_ab = sum(len(t["conditions"]) * (len(t["conditions"]) - 1) // 2 for t in self.data["topics"])
-        self.assertEqual(sm.count("<loc>"), 1 + 3 + len(self.data["topics"]) + n + n_ab)  # 홈·lab·노트·how + 주제 + 조건 + 맞대결
+        n_topics = len(self.data["topics"])
+        expected = 1 + 1 + n_topics + 3 + n_topics + n + n_ab   # 홈·kit·kit/{주제}·(lab·notes·how)·주제·조건·비교 노트
+        self.assertEqual(sm.count("<loc>"), expected)
+        self.assertIn("/conditionmun/kit/", sm)
+        self.assertIn("/conditionmun/kit/products-food-wine/", sm)
         self.assertIn("/conditionmun/lab/", sm)
         self.assertIn("--vs--", sm)
         robots = (ROOT / "robots.txt").read_text(encoding="utf-8")
         self.assertIn("Allow: /", robots)
         self.assertNotIn("Disallow: /", robots)
         self.assertTrue((ROOT / "assets" / "og.png").exists())
+        for t in self.data["topics"]:
+            self.assertTrue((ROOT / "assets" / f"og-{t['key']}.png").exists())
 
     def test_js_behaviour(self):
         js = (ROOT / "assets" / "app.js").read_text(encoding="utf-8")
@@ -226,49 +320,77 @@ class SnapshotTest(unittest.TestCase):
         self.assertIn("localStorage", js)
         self.assertIn("navigator.clipboard", js)
         self.assertIn("data-copy-q", js)
+        self.assertIn("AbortController", js)
+        self.assertIn("liveCheck", js)
         lab = (ROOT / "assets" / "lab.js").read_text(encoding="utf-8")
         self.assertNotIn("api.genrank.com", lab)
-        self.assertIn("아직 6곳 AI에게 물어본 조건이 없습니다", lab)   # 빈 결과 안내
-        self.assertIn("두 조건이 같습니다", (ROOT / "lab" / "index.html").read_text(encoding="utf-8"))
+        self.assertIn("아직 6곳 AI에게 물어본 조건이 없습니다", lab)
         self.assertIn("data-lab-empty", lab)
-        self.assertIn("BEGIN:VCALENDAR", lab)                         # .ics 일정
+        self.assertIn("BEGIN:VCALENDAR", lab)
         self.assertIn("data-ics", lab)
         self.assertIn("abDiff", lab)
         self.assertIn("renderReport", lab)
+        kit = (ROOT / "assets" / "kit.js").read_text(encoding="utf-8")
+        self.assertNotIn("api.genrank.com", kit)
+        self.assertIn("localStorage", kit)
+        self.assertIn("conditionmun.kits.v1", kit)
+        self.assertIn("BEGIN:VCALENDAR", kit)
+        self.assertIn("VEVENT", kit)
+        self.assertIn("아직 6곳 AI에게 물어본 조건이 없습니다", kit)   # 빈 결과 안내
+        self.assertIn("조건을 하나 이상 골라 주세요", kit)
+        self.assertIn("data-kit-ics", kit)
+        self.assertIn("data-kit-card", kit)
+        self.assertIn("data-kit-share", kit)
+        self.assertIn("내 조건 결정 카드", kit)
+        self.assertIn("renderKit", kit)
+        self.assertIn("kitQuestions", kit)
+        self.assertIn("drawKitCard", kit)
+        self.assertIn("buildKitICS", kit)
+        self.assertIn("renderJournal", kit)
+        self.assertIn("data-kit-check", kit)
+        self.assertIn("data-kit-answer", kit)
+        self.assertIn("data-kit-choice", kit)
         ci = json.loads((ROOT / "scripts" / "config.json").read_text(encoding="utf-8"))
         self.assertTrue((ROOT / "assets" / "conditions.js").exists())
-        cjs = (ROOT / "assets" / "conditions.js").read_text(encoding="utf-8")
-        self.assertIn("CM_CONDITIONS", cjs)
-        ljs = (ROOT / "assets" / "lab_data.js").read_text(encoding="utf-8")
-        self.assertIn("CM_LAB", ljs)
-        self.assertIn("\"tiers\"", ljs)
+        self.assertIn("CM_CONDITIONS", (ROOT / "assets" / "conditions.js").read_text(encoding="utf-8"))
+        self.assertIn("CM_LAB", (ROOT / "assets" / "lab_data.js").read_text(encoding="utf-8"))
+        kd = (ROOT / "assets" / "kit_data.js").read_text(encoding="utf-8")
+        self.assertIn("CM_KIT", kd)
+        self.assertIn("quote", kd)
+        self.assertIn("sources", kd)
+        self.assertIn("overall1_mentions", kd)
         self.assertGreater(len(ci["topics"]), 0)
 
-    def test_ics_example(self):
-        ics = (ROOT / "assets" / "example-experiment.ics").read_text(encoding="utf-8")
+    def test_ics_examples(self):
+        ics = (ROOT / "assets" / "example-kit.ics").read_text(encoding="utf-8")
         self.assertIn("BEGIN:VCALENDAR", ics)
-        self.assertIn("BEGIN:VEVENT", ics)
-        self.assertIn("조건문 실험", ics)
-        self.assertIn("DTSTART:", ics)
+        self.assertEqual(ics.count("BEGIN:VEVENT"), 3)          # Day 1 · Day 2 · Day 3 일정 3개
+        self.assertEqual(ics.count("DTSTART:"), 3)
+        self.assertIn("조건문 Day 1", ics)
+        self.assertIn("조건문 Day 2", ics)
+        self.assertIn("조건문 Day 3", ics)
+        self.assertIn("GENRANK", ics.upper())
+        self.assertIn("https://pinuna.github.io/conditionmun/kit/?topic=products-food-wine", ics)
+        exp = (ROOT / "assets" / "example-experiment.ics").read_text(encoding="utf-8")
+        self.assertIn("BEGIN:VCALENDAR", exp)
+        self.assertIn("BEGIN:VEVENT", exp)
+        self.assertIn("조건문 실험", exp)
+        self.assertIn("DTSTART:", exp)
 
     def test_how_page_and_error_ui(self):
         how = (ROOT / "how" / "index.html").read_text(encoding="utf-8")
-        self.assertIn("https://www.genrank.com/api/v2", how)      # API 호출 코드가 화면에도 그대로
-        self.assertIn("Authorization", how)
-        self.assertIn("snapshot.py", how)
-        self.assertIn("lab_metrics.py", how)
-        self.assertIn("0.50", how)
-        self.assertIn("weekly-refresh.sh", how)
-        self.assertIn("빈 결과", how)
+        for needle in ("https://www.genrank.com/api/v2", "Authorization", "snapshot.py", "lab_metrics.py",
+                       "0.50", "weekly-refresh.sh", "빈 결과", "pick_sources", "citations",
+                       "questions/results", "rankings", "kit_questions", "kit.js", "data/weeks/"):
+            self.assertIn(needle, how, needle)
         self.assertTrue((ROOT / "404.html").exists())
         self.assertIn("없는 주소", (ROOT / "404.html").read_text(encoding="utf-8"))
-        js = (ROOT / "assets" / "app.js").read_text(encoding="utf-8")
-        self.assertIn("AbortController", js)
-        self.assertIn("liveCheck", js)
         snap = (ROOT / "snapshot.py").read_text(encoding="utf-8")
         self.assertIn("https://www.genrank.com/api/v2", snap)
         self.assertIn('"Authorization": "Bearer " + key', snap)
         self.assertIn("GENRANK_API_KEY", snap)
+        self.assertIn("pick_sources", snap)
+        self.assertIn("citations", snap)
         home = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertIn('id="liveCheck"', home)
         self.assertIn("how/", home)
@@ -288,6 +410,18 @@ class SnapshotTest(unittest.TestCase):
         self.assertIn("snapshot.py", text)
         self.assertIn("build_site.py", text)
         self.assertIn("GENRANK_API_KEY", text)
+
+    def test_readme(self):
+        rd = (ROOT / "README.md").read_text(encoding="utf-8")
+        for needle in ("결정 전 3일", "3일 실험 키트", "Day 1", "Day 2", "Day 3", "pick_sources",
+                       "citations", "questions/results", "rankings", "docs/", "snapshot.py",
+                       "python3 -m unittest"):
+            self.assertIn(needle, rd, needle)
+        # README에 실제 화면 PNG가 저장소에 함께 있다
+        shots = re.findall(r"docs/[A-Za-z0-9_.\-]+\.png", rd)
+        self.assertGreaterEqual(len(set(shots)), 2)
+        for s in set(shots):
+            self.assertTrue((ROOT / s).exists(), s)
 
 
 if __name__ == "__main__":
