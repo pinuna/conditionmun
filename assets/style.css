@@ -596,3 +596,8 @@ a.ev-inline, .ev-inline a { text-decoration: underline; text-underline-offset: 2
   .day-strip .ds-name { font-size: 12px; }
 }
 @media print { .day-strip { display: none !important; } }
+@media (max-width: 480px) {
+  .hero-acts { display: grid; grid-template-columns: 1fr 1fr; }
+  .hero-acts .btn { min-height: 42px; padding: 0 8px; font-size: 12.5px; }
+}
+.home-widget-note { margin-top: 10px; }
