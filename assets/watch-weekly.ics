@@ -1,0 +1,20 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//conditionmun//AI 1위 생존 확인//KO
+CALSCALE:GREGORIAN
+BEGIN:VEVENT
+UID:conditionmun-watch-example-2026@pinuna.github.io
+DTSTAMP:20261227T000000Z
+DTSTART:20261227T000000Z
+DTEND:20261227T003000Z
+RRULE:FREQ=WEEKLY;BYDAY=SU;UNTIL=20270110T000000Z
+SUMMARY:조건문 — 찜한 1위가 아직 1위인가 확인
+DESCRIPTION:GenRank.com 새 측정 주가 나왔어요. 같은 질문·같은 AI의 1위는 매주 절반 이상 바뀝니다.\n찜한 1위 확인: https://pinuna.github.io/conditionmun/watch/\n출처: GenRank.com 주간 에디션
+URL:https://pinuna.github.io/conditionmun/watch/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:조건문 — 내 1위 찜 확인
+TRIGGER:-PT15M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

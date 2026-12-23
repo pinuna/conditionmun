@@ -18,7 +18,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
@@ -151,6 +151,81 @@ def pick_sources(response: dict, limit: int = 3):
     return out
 
 
+# 응답 원문에서 세는 '빠진 말' 지표 (정규식)
+TEXT_PATTERNS = {
+    "cancel_refund_answers": r"취소|환불",
+    "hours_answers": r"영업\s*시간|영업시간|휴무|오픈\s*시간",
+    "price_answers": r"\d[\d,]*\s*(?:만\s*원|만원|원)",
+}
+HISTORY_PATH = ROOT / "data" / "history.json"
+
+
+def week_top1(item: dict, panel_id_set: set, short_by_id: dict) -> dict:
+    """한 주의 질문 결과에서 AI별 1위 후보 이름. (응답의 entities rank 1)"""
+    out = {}
+    for r in item.get("responses", []):
+        mid = r.get("model_id")
+        if mid not in panel_id_set:
+            continue
+        ents = [e for e in (r.get("entities") or []) if e.get("rank") == 1] or (r.get("entities") or [])
+        if ents:
+            out[short_by_id[mid]] = ents[0]["name"]
+    return out
+
+
+def weekly_stats_from(hist_top: dict, weeks: list[str], panel_shorts: list[str]) -> dict:
+    """4주 주간 1위 기록에서: 다음 주에도 같은 1위인 비율 · 4주 내내 1위 · AI별 변경률."""
+    slugs = list(hist_top[weeks[-1]].keys()) if weeks else []
+    same = diff = missing = 0
+    for slug in slugs:
+        for m in panel_shorts:
+            for a, b in zip(weeks, weeks[1:]):
+                x, y = hist_top[a][slug].get(m), hist_top[b][slug].get(m)
+                if not x or not y:
+                    missing += 1
+                elif x == y:
+                    same += 1
+                else:
+                    diff += 1
+    complete = stable = 0
+    for slug in slugs:
+        for m in panel_shorts:
+            vals = [hist_top[w][slug].get(m) for w in weeks]
+            if all(vals):
+                complete += 1
+                if len(set(vals)) == 1:
+                    stable += 1
+    by_model = {}
+    for m in panel_shorts:
+        s_ = d_ = 0
+        for slug in slugs:
+            for a, b in zip(weeks, weeks[1:]):
+                x, y = hist_top[a][slug].get(m), hist_top[b][slug].get(m)
+                if x and y:
+                    if x == y:
+                        s_ += 1
+                    else:
+                        d_ += 1
+        by_model[m] = {"same": s_, "diff": d_, "change_pct": round(d_ / max(1, s_ + d_) * 100)}
+    names = set()
+    for w in weeks:
+        for slug in slugs:
+            names.update(hist_top[w][slug].values())
+    last_a, last_b = weeks[-2], weeks[-1] if len(weeks) > 1 else (weeks[-1], weeks[-1])
+    ch_q = sum(1 for s in slugs if any(hist_top[last_a][s].get(m) and hist_top[last_b][s].get(m)
+                                       and hist_top[last_a][s][m] != hist_top[last_b][s][m] for m in panel_shorts))
+    all_ch = sum(1 for s in slugs if all(hist_top[last_a][s].get(m) and hist_top[last_b][s].get(m)
+                                         and hist_top[last_a][s][m] != hist_top[last_b][s][m] for m in panel_shorts))
+    return {
+        "weeks": weeks, "n_questions": len(slugs),
+        "adjacent_same": same, "adjacent_diff": diff, "adjacent_missing": missing,
+        "same_pct": round(same / max(1, same + diff) * 100, 1),
+        "complete4": complete, "stable4": stable, "stable_pct": round(stable / max(1, complete) * 100, 1),
+        "by_model": by_model, "questions_changed_last": ch_q,
+        "questions_all_changed_last": all_ch, "distinct_first_names": len(names),
+    }
+
+
 def main() -> int:
     panel = {m["id"]: m for m in CONFIG["panel"]}
     exclude_types = {t.lower() for t in CONFIG.get("exclude_types", [])}
@@ -166,6 +241,18 @@ def main() -> int:
     out_topics = []
     stats = {"topics": 0, "conditions": 0, "overall_absent": 0, "overall_first": 0, "distinct_top": set()}
     week_counter = defaultdict(int)
+    panel_shorts = [m["short"] for m in CONFIG["panel"]]
+    panel_id_set = set(panel_ids)
+    short_by_id = {m["id"]: m["short"] for m in CONFIG["panel"]}
+    all_slugs: list[str] = []
+    latest_items: dict[str, dict] = {}
+    response_stats = {
+        "n_answers": 0, "n_citations": 0, "no_citation_answers": 0,
+        "cancel_refund_answers": 0, "hours_answers": 0, "price_answers": 0,
+        "naver_citations": 0, "domains": set(), "domain_counts": Counter(),
+        "naver_by_model": {sh: {"citations": 0, "naver": 0} for sh in panel_shorts},
+        "union_domains_sum": 0, "common_domain_questions": 0,
+    }
 
     for topic in CONFIG["topics"]:
         tkey = topic["key"]
@@ -195,6 +282,38 @@ def main() -> int:
             week = max(r.get("week_start") or "" for r in responses)
             responses = [r for r in responses if (r.get("week_start") or "") == week]
             week_counter[week] += 1
+            all_slugs.append(slug)
+            latest_items[slug] = item
+
+            # 응답 원문·인용(citations) 통계 — 매주 새로 센다
+            cit_sets = []
+            for r in responses:
+                text = r.get("response_text") or ""
+                response_stats["n_answers"] += 1
+                if re.search(TEXT_PATTERNS["cancel_refund_answers"], text):
+                    response_stats["cancel_refund_answers"] += 1
+                if re.search(TEXT_PATTERNS["hours_answers"], text):
+                    response_stats["hours_answers"] += 1
+                if re.search(TEXT_PATTERNS["price_answers"], text):
+                    response_stats["price_answers"] += 1
+                cs = r.get("citations") or []
+                if not cs:
+                    response_stats["no_citation_answers"] += 1
+                response_stats["n_citations"] += len(cs)
+                domset = {c.get("domain") or "" for c in cs if c.get("domain")}
+                response_stats["domains"].update(domset)
+                response_stats["domain_counts"].update(domset)
+                if domset:
+                    cit_sets.append(domset)
+                nv = sum(1 for c in cs if "naver" in (c.get("domain") or ""))
+                response_stats["naver_citations"] += nv
+                sh = panel[r["model_id"]]["short"]
+                response_stats["naver_by_model"][sh]["citations"] += len(cs)
+                response_stats["naver_by_model"][sh]["naver"] += nv
+            if cit_sets:
+                response_stats["union_domains_sum"] += len(set().union(*cit_sets))
+                if len(cit_sets) == len(responses) and set.intersection(*cit_sets):
+                    response_stats["common_domain_questions"] += 1
 
             agg = {}
             for r in responses:
@@ -340,6 +459,55 @@ def main() -> int:
     except Exception:
         pass
 
+    # ── 4주 주간 1위 기록: /questions/{slug}/results?week= ──
+    try:
+        runs = api_get("/runs?language=ko")
+        kept = [r["week_start"] for r in runs.get("runs", []) if r.get("status") == "completed"]
+    except Exception:
+        kept = [week_start] if week_start else []
+    weeks = sorted(k for k in kept if k)[-4:]
+    hist_top: dict[str, dict] = {}
+    for wk in weeks:
+        hist_top[wk] = {}
+        for slug in all_slugs:
+            if wk == week_start and slug in latest_items:
+                item = latest_items[slug]
+            else:
+                try:
+                    item = api_get(f"/questions/{urllib.parse.quote(slug)}/results?language=ko&week={wk}")
+                except Exception:
+                    item = {}
+                time.sleep(0.45)
+            hist_top[wk][slug] = week_top1(item, panel_id_set, short_by_id)
+    wstats = weekly_stats_from(hist_top, weeks, panel_shorts) if weeks else {}
+    if weeks:
+        HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)
+        HISTORY_PATH.write_text(json.dumps({
+            "generated_at": datetime.now(KST).strftime("%Y-%m-%d %H:%M KST"),
+            "weeks": weeks, "panel": panel_shorts, "top": hist_top,
+        }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        print("주간 기록:", HISTORY_PATH, f"({HISTORY_PATH.stat().st_size/1024:.0f} KB)", weeks)
+
+    # 응답 원문·인용 통계 정리
+    ncit = response_stats["n_citations"]
+    rs = {
+        "n_answers": response_stats["n_answers"],
+        "n_citations": ncit,
+        "n_domains": len(response_stats["domains"]),
+        "top_domains": [[d, c] for d, c in response_stats["domain_counts"].most_common(5)],
+        "union_domains_sum": response_stats["union_domains_sum"],
+        "common_domain_questions": response_stats["common_domain_questions"],
+        "naver_citations": response_stats["naver_citations"],
+        "naver_share": round(response_stats["naver_citations"] / max(1, ncit) * 100),
+        "naver_by_model": {sh: {"citations": v["citations"], "naver": v["naver"],
+                                "share": round(v["naver"] / max(1, v["citations"]) * 100)}
+                           for sh, v in response_stats["naver_by_model"].items()},
+        "cancel_refund_answers": response_stats["cancel_refund_answers"],
+        "hours_answers": response_stats["hours_answers"],
+        "price_answers": response_stats["price_answers"],
+        "no_citation_answers": response_stats["no_citation_answers"],
+    }
+
     payload = {
         "meta": {
             "generated_at": datetime.now(KST).strftime("%Y-%m-%d %H:%M KST"),
@@ -356,6 +524,8 @@ def main() -> int:
                 "overall_first": stats["overall_first"],
                 "distinct_top": len(stats["distinct_top"]),
             },
+            "response_stats": rs,
+            "weekly_stats": wstats,
             "note": "모든 순위·후보·인용문·출처는 GenRank.com API v2 응답(한국 인덱스)에서 계산했습니다.",
         },
         "topics": out_topics,
