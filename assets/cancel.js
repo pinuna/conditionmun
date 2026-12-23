@@ -104,6 +104,9 @@
     return md(r.from) + "~";
   }
   function verdictHtml(s, amount) {
+    if (!amount) {
+      return '<p class="v-when">' + esc(dko(s.checkin)) + ' 1박 · ' + esc(s.cls.name) + '<span class="v-d">D-' + s.d + '</span></p><p class="v-sub">총요금을 넣으면 오늘 취소할 때 돌려받을 돈을 계산합니다.</p>';
+    }
     if (s.past) {
       return '<p class="v-when">이미 지난 날짜입니다</p><p class="v-amount"><strong>—</strong></p><p class="v-sub">체크인 날짜를 오늘 이후로 골라 주세요.</p>';
     }
@@ -292,6 +295,57 @@
     return out;
   }
 
+  // ── GenRank.com 질문 선택 → API 응답에서 센 숫자 표시 ──
+  function renderQpick() {
+    var sel = $("qpick"), box = $("apiText"), D = window.CANCEL_DATA;
+    if (!sel || !box || !D) return;
+    var sl = sel.value;
+    if (!sl || !D.questions[sl]) {
+      var a = D.accom;
+      box.innerHTML = "숙소 질문 8개 · AI " + D.n_models + "곳 답 <b>" + Number(a.n_answers).toLocaleString("ko-KR") + "편</b>(4주) 중 ‘위약금’ <b>"
+        + a.penalty + "편</b> · ‘취소·환불·위약금’ " + a.core + "편 — GenRank.com " + esc(D.week) + " 측정 · <a href=\"ai/\">4주 기록 →</a>";
+      return;
+    }
+    var q = D.questions[sl];
+    box.innerHTML = "‘" + esc(q.text) + "’ · 이번 주 1위 후보 <b>" + esc(q.top || "—") + "</b>(" + q.firsts + "곳 1위 · " + q.mentions + "곳 언급)"
+      + " · 이 질문 AI " + D.n_models + "곳 답 " + q.n_answers + "편 중 ‘취소·환불·위약금’ <b>" + q.core + "편</b> · 4주 " + q.weeks.join("·") + "편(위약금 " + q.penalty4 + "편)"
+      + " — <a href=\"" + esc(q.url) + "\" target=\"_blank\" rel=\"noopener\">GenRank.com 질문 →</a>";
+  }
+
+  // ── 자료 확인: 느린 응답·실패를 화면에 알린다 (1.5초 느림 · 8초 중단) ──
+  function checkStatus() {
+    var box = $("liveCheck");
+    if (!box) return;
+    var week = (window.CANCEL_DATA && window.CANCEL_DATA.week) || "";
+    var done = false;
+    var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    var slow = setTimeout(function () {
+      if (done) return;
+      box.textContent = "연결이 느려요 — 화면의 값은 측정 주 " + week + " 저장본으로 표시합니다.";
+      box.className = "live-check is-warn";
+    }, 1500);
+    var hard = setTimeout(function () { if (ctrl && !done) ctrl.abort(); }, 8000);
+    function fail() {
+      if (done) return; done = true;
+      clearTimeout(slow); clearTimeout(hard);
+      box.textContent = "자료를 다시 읽지 못했어요 — 화면의 값은 측정 주 " + week + " 저장본으로 표시합니다.";
+      box.className = "live-check is-warn";
+    }
+    if (typeof fetch !== "function") { fail(); return; }
+    var sc = document.querySelector('script[src*="assets/cancel.js"]');
+    var base = "";
+    if (sc) { var m = /^(.*)assets\/cancel\.js/.exec(sc.getAttribute("src") || ""); if (m) base = m[1]; }
+    fetch(base + "data/cancel.json", { signal: ctrl ? ctrl.signal : undefined, cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (j) {
+        if (done) return; done = true;
+        clearTimeout(slow); clearTimeout(hard);
+        box.textContent = "자료 확인됨 — data/cancel.json · 측정 주 " + (j.week_start || week) + " · 다음 측정 주가 나오면 snapshot.py가 다시 셉니다.";
+        box.className = "live-check is-ok";
+      })
+      .catch(fail);
+  }
+
   function init() {
     el.checkin = $("checkin"); el.amount = $("amount"); el.within24 = $("within24");
     el.verdict = $("verdict"); el.ladderWrap = $("ladderWrap"); el.savedList = $("savedList");
@@ -343,6 +397,8 @@
       $("pasteMsg").textContent = msg.length ? ("찾았어요: " + msg.join(" · ")) : "날짜나 금액을 찾지 못했어요. 직접 넣어 주세요.";
     });
     renderSaved();
+    if ($("qpick")) { $("qpick").addEventListener("change", renderQpick); renderQpick(); }
+    checkStatus();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();

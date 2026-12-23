@@ -22,7 +22,7 @@ import rules
 
 ROOT = Path(__file__).resolve().parent
 SITE = "https://pinuna.github.io/conditionmun/"
-V = "16"  # 자산 버전 쿼리 (CSS/JS 바뀌면 올린다)
+V = "17"  # 자산 버전 쿼리 (CSS/JS 바뀌면 올린다)
 GA = "https://www.genrank.com/ko-kr"
 
 KST = timezone(timedelta(hours=9))
@@ -193,14 +193,17 @@ def layout(*, title: str, desc: str, path: str, content: str, nav: str = "",
 <footer class="site-footer">
   <div class="wrap">
     <p class="footer-brand">취소 마감 <span>— AI가 추천한 숙소, 취소할 때 돌려받는 돈 · 만든 사람 김서현</span></p>
-    <p class="footer-note">질문·후보·인용문·출처·측정 주는 <a href="{GA}">GenRank.com</a> 공개 API v2(한국 인덱스) 응답에서, 위약금 기준은 공정거래위원회 <a href="{rules.SOURCE_URL}">「소비자분쟁해결기준」 별표 2 숙박업</a>(공정거래위원회고시 제2025-14호, 시행 2025-12-18)에서 옮겼습니다. ‘취소·환불·위약금’을 말한 답의 수는 이 사이트가 응답 원문(response_text)에서 센 값이며 GenRank.com의 발표가 아닙니다.</p>
+    <p class="footer-source"><strong>출처: GenRank.com</strong> — GenRank.com API v2 <a href="https://www.genrank.com/api/v2/docs.md"><code>https://www.genrank.com/api/v2</code></a>의 <code>/questions/results</code> · <code>/questions/{{slug}}/results?week=</code> · <code>/categories/{{key}}/questions</code> · <code>/categories/{{key}}/rankings</code> 응답에서 계산했습니다. 측정 주 {e(WEEK)} · 방법론 v{e(METHOD)} · <a href="{base}how/">호출 코드 보기</a></p>
+    <p class="footer-note">질문·후보·인용문·인용 출처·측정 주는 <a href="{GA}">GenRank.com</a> 공개 API v2(한국 인덱스) 응답에서, 위약금 기준은 공정거래위원회 <a href="{rules.SOURCE_URL}">「소비자분쟁해결기준」 별표 2 숙박업</a>(공정거래위원회고시 제2025-14호, 시행 2025-12-18)에서 옮겼습니다. ‘취소·환불·위약금’을 말한 답의 수는 이 사이트가 응답 원문(response_text)에서 센 값이며 GenRank.com의 발표가 아닙니다.</p>
     <p class="footer-meta">측정 주 {e(WEEK)} (한국 인덱스 주간 · 방법론 v{e(METHOD)}) · 다음 측정 주 {e(NEXT_WEEK)} (D-{NEXT_D}) · GenRank.com AI {len(PANEL)}곳: {e(" · ".join(PANEL))}</p>
+    <p class="live-check" id="liveCheck" role="status" aria-live="polite">자료 확인 중… — 화면의 값은 측정 주 {e(WEEK)} 저장본으로 표시합니다</p>
     <p class="footer-links"><a href="{base}rule/">숙박 취소 위약금 기준</a> · <a href="{base}ai/">AI 답 4주 기록</a> · <a href="{base}how/">계산식과 API</a> · <a href="https://github.com/pinuna/conditionmun">GitHub 저장소 pinuna/conditionmun</a> · <a href="https://www.genrank.com/ko-kr/contest/works/dev/0218">공모전 작품 페이지 0218</a></p>
     <p class="fine">이 화면은 법률 자문이 아닙니다. 기준은 분쟁 해결의 합의·권고 기준이며, 사업자 약관이 우선할 수 있습니다. 분쟁이 생기면 1372 소비자상담센터에 문의하세요.</p>
   </div>
 </footer>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="{base}assets/rules.js?v={V}" defer></script>
+<script src="{base}assets/cancel_data.js?v={V}" defer></script>
 <script src="{base}assets/cancel.js?v={V}" defer></script>
 </body>
 </html>
@@ -288,6 +291,15 @@ def calc_widget(sched: dict, amount: int, checkin: str) -> str:
         on = " is-on" if iso == checkin else ""
         chips.append(f'<button type="button" class="chip{on}" data-date="{iso}">{e(label)}</button>')
 
+    qopt = []
+    for sl in AC_SLUGS:
+        _, cq = COND[sl]
+        qopt.append(f'<option value="{e(sl)}">{e(cq["text"])}</option>')
+    api_summary = (
+        f'숙소 질문 8개 · AI {len(PANEL)}곳 답 <b>{won(AC_TOTAL["n_answers"])}편</b>(4주) 중 ‘위약금’ <b>{AC_TOTAL["penalty"]}편</b> · '
+        f'‘취소·환불·위약금’ {AC_TOTAL["core"]}편 — GenRank.com {e(WEEK)} 측정 · <a href="ai/">4주 기록 →</a>'
+    )
+
     return f"""
 <form class="calc" id="calcForm" novalidate>
   <div class="calc-row">
@@ -315,6 +327,12 @@ def calc_widget(sched: dict, amount: int, checkin: str) -> str:
   <p class="calc-note">기준 표에 ‘2일 전’은 따로 없어 1일 전 구간으로 계산합니다. 금액은 총요금 기준이며, 계약금만 냈다면 ‘계약금 환급’ 구간에서는 낸 계약금 전액을 돌려받습니다.</p>
 </form>
 <div class="ladder-wrap" id="ladderWrap">{ladder_html(sched)}</div>
+<div class="api-line" id="apiLine">
+  <label class="api-pick"><span class="field-k">이 숙소는 어떤 GenRank.com 질문으로 추천받았나요?</span>
+    <select id="qpick"><option value="">8개 질문 전체 보기</option>{qopt}</select>
+  </label>
+  <p class="api-text" id="apiText">{api_summary}</p>
+</div>
 <div class="saved" id="savedList" hidden></div>
 """
 
@@ -770,16 +788,48 @@ def scan_responses(responses, short_by_id):
     return out</code></pre>
   <p class="fine">답 1편에 그 낱말이 한 번이라도 나오면 1편으로 셉니다. 한 답에 ‘취소’와 ‘환불’이 함께 있어도 ‘core’(취소·환불·위약금 중 하나)는 1편입니다. 2026-11-29 주는 8곳 패널이었으나 다른 주와 맞추려고 지금 6곳의 답만 셌습니다.</p>
 
-  <h2 class="h2">3. GenRank.com API v2 경로 (실제 호출)</h2>
-  <pre><code>GET /models?language=ko
-GET /categories/{{key}}/questions?language=ko
-GET /questions/results?language=ko&amp;slugs=…            # 이번 주 응답 원문·entities·citations
-GET /categories/{{key}}/rankings?language=ko&amp;limit=10
-GET /questions/{{slug}}/results?language=ko&amp;week={{주}}  # 4주 기록(주간 1위·취소 스캔)
-GET /runs?language=ko                                    # 측정 끝난 주 목록
-GET /entities/{{id}}?language=ko                          # 후보 유형 확인
-GET /methodology?language=ko</code></pre>
-  <p class="fine">키는 환경 변수 <code>GENRANK_API_KEY</code>로만 읽습니다. 저장소와 화면에 키를 두지 않습니다(브라우저는 API를 직접 부르지 않습니다). 응답은 <code>data/data.json</code>·<code>data/cancel.json</code>·<code>data/history.json</code>에 저장해 쓰고, 새 측정 주가 나오면 <code>snapshot.py</code>가 다시 받습니다.</p>
+  <h2 class="h2">3. GenRank.com API v2 호출 (실제 코드 — <code>genrank_api.py</code> · <code>snapshot.py</code>)</h2>
+  <p class="fine">저장소 루트의 <code>genrank_api.py</code>가 <code>https://www.genrank.com/api/v2</code>를 부르는 함수 <code>api_get</code>이고, <code>snapshot.py</code>가 이 함수로 아래 경로를 호출해 <code>data/data.json</code>·<code>data/cancel.json</code>·<code>data/history.json</code>을 만듭니다.</p>
+  <pre><code># genrank_api.py — GenRank.com API v2 호출 (실제 코드)
+import json, os, time, urllib.error, urllib.request
+
+API = "https://www.genrank.com/api/v2"
+
+def api_get(path: str, retries: int = 4):
+    # GenRank.com API v2 GET — Authorization: Bearer $GENRANK_API_KEY
+    key = os.environ.get("GENRANK_API_KEY", "")
+    if not key:
+        raise SystemExit("GENRANK_API_KEY 환경 변수가 없습니다.")
+    url = API + path
+    for attempt in range(retries):
+        req = urllib.request.Request(url, headers={{"Authorization": "Bearer " + key}})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code == 429:                      # 한도 초과 → Retry-After 만큼 기다렸다 다시
+                time.sleep(int(e.headers.get("Retry-After", "20")) + 2)
+                continue
+            raise
+        except Exception:                          # 시간 초과·네트워크 오류 → 3초 뒤 다시
+            if attempt == retries - 1:
+                raise
+            time.sleep(3)
+    raise RuntimeError("API 요청 실패: " + path)
+
+# snapshot.py — 실제 호출문 그대로
+from genrank_api import API, API_DOCS, api_get
+
+models_resp = api_get("/models?language=ko")
+qresp = api_get(f"/categories/{{urllib.parse.quote(tkey)}}/questions?language=ko")
+res = api_get("/questions/results?language=ko&amp;slugs=" + ",".join(order))      # 이번 주 응답 원문·entities·citations
+rk = api_get(f"/categories/{{urllib.parse.quote(tkey)}}/rankings?language=ko&amp;limit=10")
+runs = api_get("/runs?language=ko")                                              # 측정 끝난 주 목록
+item = api_get(f"/questions/{{urllib.parse.quote(slug)}}/results?language=ko&amp;week={{wk}}")  # 4주 기록·취소 스캔
+d = api_get(f"/entities/{{eid}}?language=ko")                                       # 후보 유형 확인
+meth = api_get("/methodology?language=ko")</code></pre>
+  <p class="fine">키는 환경 변수 <code>GENRANK_API_KEY</code>로만 읽습니다. 저장소와 화면에 키를 두지 않습니다(브라우저는 API를 직접 부르지 않습니다). 응답은 <code>data/data.json</code>·<code>data/cancel.json</code>·<code>data/history.json</code>에 저장해 쓰고, 새 측정 주가 나오면 <code>snapshot.py</code>가 다시 받습니다. <code>data/cancel.json</code>은 <code>cancel_scan.scan_responses()</code>가 응답 원문(response_text)에서 ‘취소·환불·위약금·노쇼’를 센 결과이고, 각 질문·주마다 근거 문장(<code>evidence</code>)이 들어 있습니다. 출처: GenRank.com.</p>
+  <p class="fine">페이지 아래 <code id="liveCheck2">liveCheck</code>는 페이지를 열 때 <code>data/cancel.json</code>을 1.5초 제한·8초 중단(AbortController)으로 다시 읽어 느린 응답·실패를 화면에 알립니다(<code>assets/cancel.js</code> <code>checkStatus</code>).</p>
 
   <h2 class="h2">4. 외부 기준·통계</h2>
   <ul class="rule-list">
@@ -907,10 +957,40 @@ def og_images(paths: list[str]) -> None:
 
 
 # ── 메인 ────────────────────────────────────────────────────────────────
+
+def cancel_data_js() -> str:
+    """계산기 옆 ‘어떤 질문으로 추천받은 숙소인가요?’ 선택지 — GenRank API 응답에서 센 값."""
+    questions = {}
+    for sl in AC_SLUGS:
+        _, c = COND[sl]
+        top = c["candidates"][0] if c["candidates"] else None
+        tw_ = cancel_week(sl, WEEK)
+        q4 = cancel_4w(sl)
+        questions[sl] = {
+            "text": c["text"],
+            "top": top["name"] if top else None,
+            "firsts": top["firsts"] if top else 0,
+            "mentions": top["mentions"] if top else 0,
+            "n_answers": tw_["n_answers"],
+            "core": tw_["core"],
+            "core4": q4["core"],
+            "penalty4": q4["penalty"],
+            "weeks": [cancel_week(sl, w)["core"] for w in CWEEKS],
+            "url": gq(sl),
+        }
+    payload = {
+        "week": WEEK, "method": METHOD, "n_models": len(PANEL),
+        "accom": {"n_answers": AC_TOTAL["n_answers"], "penalty": AC_TOTAL["penalty"], "core": AC_TOTAL["core"], "cancel": AC_TOTAL["cancel"], "refund": AC_TOTAL["refund"]},
+        "questions": questions,
+    }
+    return "window.CANCEL_DATA = " + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n"
+
+
 def main() -> int:
     # 자산: 규칙 JS · 주간 반복 ics
     (ROOT / "assets").mkdir(parents=True, exist_ok=True)
     (ROOT / "assets" / "rules.js").write_text(rules.js_rules(), encoding="utf-8")
+    (ROOT / "assets" / "cancel_data.js").write_text(cancel_data_js(), encoding="utf-8")
 
     # 다음 측정 주 일요일 09:00 반복 일정
     if NEXT_WEEK:

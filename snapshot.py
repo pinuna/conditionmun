@@ -23,37 +23,14 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 import cancel_scan
+from genrank_api import API, API_DOCS, api_get
 
 ROOT = Path(__file__).resolve().parent
-API = "https://www.genrank.com/api/v2"
 CONFIG = json.loads((ROOT / "scripts" / "config.json").read_text(encoding="utf-8"))
 TYPE_CACHE_PATH = ROOT / "scripts" / "entity_types.json"
 OUT_PATH = ROOT / "data" / "data.json"
 
 KST = timezone(timedelta(hours=9))
-
-
-def api_get(path: str, retries: int = 4):
-    key = os.environ.get("GENRANK_API_KEY", "")
-    if not key:
-        raise SystemExit("GENRANK_API_KEY 환경 변수가 없습니다.")
-    url = API + path
-    for attempt in range(retries):
-        req = urllib.request.Request(url, headers={"Authorization": "Bearer " + key})
-        try:
-            with urllib.request.urlopen(req, timeout=60) as r:
-                return json.load(r)
-        except urllib.error.HTTPError as e:
-            if e.code == 429:
-                wait = int(e.headers.get("Retry-After", "20")) + 2
-                time.sleep(wait)
-                continue
-            raise
-        except Exception:
-            if attempt == retries - 1:
-                raise
-            time.sleep(3)
-    raise RuntimeError("API 요청 실패: " + path)
 
 
 def load_type_cache() -> dict:

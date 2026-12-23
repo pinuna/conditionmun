@@ -293,6 +293,35 @@ class SiteTest(unittest.TestCase):
         ics = (ROOT / "assets" / "cancel-weekly.ics").read_text(encoding="utf-8")
         self.assertIn("RRULE:FREQ=WEEKLY;BYDAY=SU", ics)
 
+    def test_source_line_and_api_code_visible(self):
+        for p in ["index.html", "rule/index.html", "ai/index.html", "how/index.html",
+                  "q/accommodations-best-hocance/index.html", "t/places-accommodations/index.html",
+                  "e/signiel-seoul/index.html"]:
+            t = (ROOT / p).read_text(encoding="utf-8")
+            self.assertIn("출처: GenRank.com", t, p)
+            self.assertIn("genrank.com/api/v2", t, p)
+        how = (ROOT / "how" / "index.html").read_text(encoding="utf-8")
+        for needle in ["genrank.com/api/v2", "def api_get", "urllib.request", "Authorization", "Bearer"]:
+            self.assertIn(needle, how)
+        g = (ROOT / "genrank_api.py").read_text(encoding="utf-8")
+        self.assertIn("https://www.genrank.com/api/v2", g)
+        self.assertIn("def api_get", g)
+        self.assertIn("urllib.request.urlopen", g)
+        snap = (ROOT / "snapshot.py").read_text(encoding="utf-8")
+        self.assertIn("from genrank_api import", snap)
+
+    def test_widget_api_line_and_status_feedback(self):
+        h = self.home
+        for needle in ['id="qpick"', 'id="apiText"', 'id="liveCheck"', "assets/cancel_data.js", "accommodations-best-hocance"]:
+            self.assertIn(needle, h)
+        js = (ROOT / "assets" / "cancel.js").read_text(encoding="utf-8")
+        for needle in ["renderQpick", "checkStatus", "AbortController", "1500", "8000", "연결이 느려요", "다시 읽지 못했어요", "총요금을 넣으면"]:
+            self.assertIn(needle, js)
+        cd = (ROOT / "assets" / "cancel_data.js").read_text(encoding="utf-8")
+        self.assertIn("window.CANCEL_DATA", cd)
+        self.assertIn("accommodations-best-hocance", cd)
+        self.assertIn("2026-12-20", cd)
+
     def test_readme_has_api_and_run(self):
         r = (ROOT / "README.md").read_text(encoding="utf-8")
         for needle in ["/questions/results", "/questions/{slug}/results", "/categories/{key}/questions",

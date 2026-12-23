@@ -1,7 +1,8 @@
 # 취소 마감 — 숙소 취소, 오늘 얼마 돌려받나
 
 > **GenRank.com 개발·영상 공모전 2027 · 개발 트랙 출품작 (참가 번호 0218)**
-> 배포: https://pinuna.github.io/conditionmun/ · 기준 표: https://pinuna.github.io/conditionmun/rule/ · AI 답 4주 기록: https://pinuna.github.io/conditionmun/ai/ · 저장소: https://github.com/pinuna/conditionmun
+> 배포: https://pinuna.github.io/conditionmun/ · 기준 표: https://pinuna.github.io/conditionmun/rule/ · AI 답 4주 기록: https://pinuna.github.io/conditionmun/ai/ · 호출 코드: https://pinuna.github.io/conditionmun/how/ · 저장소: https://github.com/pinuna/conditionmun
+> **출처: GenRank.com** — 화면의 AI 답 관련 수치(편수·후보·인용문·인용 출처·측정 주)는 GenRank.com API v2 응답에서 계산했습니다.
 
 **한 줄 소개 — 숙소를 취소할 때 얼마를 돌려받는지, 공정위 「소비자분쟁해결기준」으로 날짜별 계산.**
 체크인 날짜와 총요금을 넣으면 오늘 취소할 때 **돌려받는 돈**과 **다음 마감일**(위약금이 오르는 날)을 계산하고, 캘린더(.ics)·취소 요청 문자·저장한 예약으로 이어 줍니다. 그 옆에 **GenRank.com이 6곳 AI에게 숙소 질문 8개를 4주 물어 받은 답 192편**에서 ‘취소·환불·위약금’이 나온 답을 센 숫자를 붙였습니다 — **‘위약금’을 말한 AI 답은 0편**입니다.
@@ -17,12 +18,14 @@
   → 그런데 **한국소비자원**에 2023~2025년 접수된 숙박 계약 피해구제 신청 **6,224건 중 65.5%(4,079건)**가 “예약 취소 시 과도한 위약금 청구” 등 계약해제·해지 분쟁이고, 그중 44.3%(1,806건)가 ‘환불 불가 상품’입니다(피해예방주의보 2026-06-22).
 - **엮은 바깥 기준** — 공정거래위원회 **「소비자분쟁해결기준」(공정거래위원회고시 제2025-14호, 시행 2025-12-18) 별표 2 Ⅱ. 제8호 숙박업**. 성수기 주중 10%·30%·50%·80% 공제, 성수기 주말 20%·40%·60%·**90%** 공제, 비수기 주중 10%·20%, 비수기 주말 20%·30%. 성수기 기본 기간(여름 7.15~8.24 · 겨울 12.20~2.20), 주말(금·토 숙박 · 공휴일 전일 숙박), 천재지변·1급감염병 특례까지 `rules.py`에 옮겼습니다. 화면: `/rule/`.
 - **화면의 값은 실제 API 응답에서 계산** — 홈의 ‘192편 · 0편 · 2편 · 0/6편 · 4주 도장 줄’과 질문·주제·후보 쪽의 후보·인용문·인용 출처·측정 주는 모두 GenRank.com API v2 응답(`response_text`·`entities`·`citations`)에서 `snapshot.py`·`cancel_scan.py`가 계산한 값입니다. 브라우저는 API를 직접 부르지 않습니다(키를 화면에 둘 수 없어서).
+- **화면의 핵심 결과에 GenRank.com API 응답이 들어갑니다** — 계산기 바로 아래 **‘이 숙소는 어떤 GenRank.com 질문으로 추천받았나요?’** 에서 숙소 질문 8개 중 하나를 고르면 결과 줄이 그 질문의 API 응답 값으로 바뀝니다: 이번 주 1위 후보(몇 곳이 1위·언급), 이 질문 AI 6곳 답 6편 중 ‘취소·환불·위약금’을 말한 답 편수, 4주 도장 줄(0·0·0·0), GenRank.com 질문 링크. 고르지 않으면 숙소 8질문 4주 192편 중 ‘위약금’ 0편·‘취소·환불·위약금’ 3편. 값은 `assets/cancel_data.js`(빌드 산출물)로 내려가고 화면에서 `renderQpick()`이 그립니다.
 - **쓴 GenRank.com API v2 경로 (실제 호출)** — `GET /models?language=ko` → `GET /categories/{key}/questions?language=ko` → `GET /questions/results?language=ko&slugs=…` (응답 원문 · entities · citations) → `GET /categories/{key}/rankings?language=ko&limit=10` → **`GET /questions/{slug}/results?language=ko&week={주}`** (4주 기록 · 지난 주 원문의 취소 스캔) → `GET /runs?language=ko` (측정 끝난 주) → `GET /entities/{id}?language=ko` → `GET /methodology?language=ko`. 호출 함수 `snapshot.py` L34 `api_get` (Bearer `GENRANK_API_KEY` 환경변수만).
 - **저장·주간 갱신** — `data/data.json`(스냅샷) · `data/cancel.json`(취소 스캔) · `data/history.json`(4주 주간 1위) · `data/weeks/2026-12-20.json`. `snapshot.py`가 매주 새 측정 주를 받아 다시 세고, `weekly-refresh.sh`(cron 월요일 10:00 KST, `crontab.example`) · `docs/ci/weekly-snapshot.yml`(GitHub Actions 정의)이 갱신합니다. 다음 측정 주 **2026-12-27 (D-4)**.
 - **화면 근거 (390×844 · 1280×900 실캡처, `docs/`)** — 아래 “실제 화면” 표 8장. CSS 토큰: 바탕 `#f3eee3` · 종이 `#fffdf8` · 잉크 `#17140e` · 붉은 도장 `#c1272d` · 괘선 `#d9d0bd`, 최대 폭 720px(좌우 18px), 본문 16px/1.62, h1 `clamp(34px,9.6vw,46px)`/1.08/자간 -0.045em, 금액 `clamp(42px,12.5vw,58px)`/tabular-nums, 버튼 min-height 44px · radius 999px, 640px 이상 2단. 이모지 아이콘 · 그라데이션 · 색 띠 카드 · 숫자 상자 격자 · 유리 상자 없음(`assets/style.css` 맨 위 규칙).
 - **다시 찾아올 이유** — ① [내 예약 저장](localStorage, 서버 없음): 다시 열면 D-day와 ‘오늘 취소하면 얼마’가 매일 바뀝니다. ② **캘린더(.ics)**: 남은 마감일(위약금이 오르는 날 · 체크인)을 VEVENT+VALARM으로 넣습니다. ③ **매주 일요일 9시 반복 .ics**(`assets/cancel-weekly.ics`, `RRULE:FREQ=WEEKLY;BYDAY=SU`): GenRank.com 새 측정 주가 끝나면 숙소 8개 질문 48편에서 ‘취소·환불·위약금’을 다시 셉니다. ④ 예약 문자·확인서 붙여넣기: 날짜·금액을 찾아 채웁니다.
 - **바로 이어서 할 일** — [캘린더에 넣기 (.ics)] → [취소 문자 복사](숙소에 보낼 취소 요청 문장, 공정위 기준 근거·환급액 포함) → [내 예약 저장].
-- **실행 4줄**: ① `git clone https://github.com/pinuna/conditionmun.git && cd conditionmun` ② `python3 -m http.server 8000` → http://localhost:8000/ (설치 없음) ③ `GENRANK_API_KEY=… python3 snapshot.py && python3 build_site.py` ④ `python3 -m unittest tests/test_data.py -v` (**25개 통과**).
+- **느린 응답·오류·빈 결과를 화면에서 알립니다** — 페이지를 열면 `assets/cancel.js` `checkStatus()`가 `data/cancel.json`을 다시 읽어(1.5초 넘으면 “연결이 느려요”, 8초 중단(AbortController), 실패하면 “자료를 다시 읽지 못했어요 — 화면의 값은 측정 주 2026-12-20 저장본으로 표시합니다”)를 푸터 `#liveCheck`에 적습니다. 총요금이 비면 “총요금을 넣으면 오늘 취소할 때 돌려받을 돈을 계산합니다.”, 지난 날짜면 “이미 지난 날짜입니다”, 붙여넣기에서 못 찾으면 “날짜나 금액을 찾지 못했어요”, 404 페이지도 있습니다.
+- **실행 4줄**: ① `git clone https://github.com/pinuna/conditionmun.git && cd conditionmun` ② `python3 -m http.server 8000` → http://localhost:8000/ (설치 없음) ③ `GENRANK_API_KEY=… python3 snapshot.py && python3 build_site.py` ④ `python3 -m unittest tests/test_data.py -v` (**27개 통과**).
 
 ---
 
@@ -146,12 +149,55 @@ def scan_responses(responses, short_by_id):
     return out
 ```
 
+**GenRank.com API v2 호출 코드 — `genrank_api.py` (저장소 루트, `snapshot.py`가 이 함수를 부릅니다)**
+
+```python
+# genrank_api.py — GenRank.com API v2 호출 (실제 코드)
+import json, os, time, urllib.error, urllib.request
+
+API = "https://www.genrank.com/api/v2"
+
+def api_get(path: str, retries: int = 4):
+    """GenRank.com API v2 GET — Authorization: Bearer $GENRANK_API_KEY"""
+    key = os.environ.get("GENRANK_API_KEY", "")
+    if not key:
+        raise SystemExit("GENRANK_API_KEY 환경 변수가 없습니다.")
+    url = API + path
+    for attempt in range(retries):
+        req = urllib.request.Request(url, headers={"Authorization": "Bearer " + key})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code == 429:                      # 한도 초과 → Retry-After 만큼 기다렸다 다시
+                time.sleep(int(e.headers.get("Retry-After", "20")) + 2)
+                continue
+            raise
+        except Exception:                          # 시간 초과·네트워크 오류 → 3초 뒤 다시
+            if attempt == retries - 1:
+                raise
+            time.sleep(3)
+    raise RuntimeError("API 요청 실패: " + path)
+
+# snapshot.py — 실제 호출문 그대로
+from genrank_api import API, API_DOCS, api_get
+
+models_resp = api_get("/models?language=ko")
+qresp = api_get(f"/categories/{urllib.parse.quote(tkey)}/questions?language=ko")
+res = api_get("/questions/results?language=ko&slugs=" + ",".join(order))
+rk = api_get(f"/categories/{urllib.parse.quote(tkey)}/rankings?language=ko&limit=10")
+runs = api_get("/runs?language=ko")
+item = api_get(f"/questions/{urllib.parse.quote(slug)}/results?language=ko&week={wk}")
+d = api_get(f"/entities/{eid}?language=ko")
+meth = api_get("/methodology?language=ko")
+```
+
 - 답 1편에 그 낱말이 한 번이라도 나오면 1편. `core` = ‘취소·환불·위약금’ 중 하나라도 나온 답(한 답에 둘이 있어도 1편).
 - `snapshot.py`가 이번 주는 `/questions/results` 응답에서, 지난 3주는 `/questions/{slug}/results?week=` 응답에서 같은 함수로 센다 → `data/cancel.json`.
 - 이미 받아 둔 원시 응답이 있으면 `python3 cancel_scan.py --raw ../raw`로 다시 만들 수 있습니다.
 - 키는 환경 변수 `GENRANK_API_KEY`로만 읽습니다. 저장소·화면에 키 문자열이 없음을 `tests/test_data.py`가 검사합니다.
 
-**화면 쪽 계산 위치** — `build_site.py`: `qitem_html`·`stamps_html`·`ai_page`·`question_page`·`topic_page`·`entity_pages`·`rule_page`·`how_page`; `assets/cancel.js`: `classify`·`schedule`·`verdictHtml`·`ladderHtml`·`buildIcs`·`copyText`·`parsePaste`·`renderSaved`.
+**화면 쪽 계산 위치** — `build_site.py`: `qitem_html`·`stamps_html`·`ai_page`·`question_page`·`topic_page`·`entity_pages`·`rule_page`·`how_page`·`cancel_data_js`; `assets/cancel.js`: `classify`·`schedule`·`verdictHtml`·`ladderHtml`·`renderQpick`·`checkStatus`·`buildIcs`·`copyText`·`parsePaste`·`renderSaved`.
 
 ---
 
@@ -180,20 +226,22 @@ rule/  ai/  how/         기준 표 · AI 답 4주 기록 · 계산식과 API
 q/  t/  e/               질문 53 · 주제 7 · 후보 47
 assets/style.css         화면 규칙 (맨 위 토큰)
 assets/rules.js          기준 표 (build_site.py가 rules.py에서 생성)
-assets/cancel.js         계산기: 계산·단계 표·.ics·복사·붙여넣기·저장
+assets/cancel_data.js    질문 선택용 API 응답 집계 (후보·언급 편수·도장 줄)
+assets/cancel.js         계산기: 계산·단계 표·질문 선택·자료 확인·.ics·복사·붙여넣기·저장
 assets/cancel-weekly.ics 매주 일요일 9시 반복 .ics
 assets/og*.png           공유 그림 (홈·기준·기록·질문·주제·후보)
 data/data.json           GenRank.com API v2 스냅샷 (측정 주 2026-12-20)
 data/cancel.json         취소·환불·위약금·노쇼 스캔 (4주 · 질문별 근거)
 data/history.json        4주 주간 1위
 data/weeks/2026-12-20.json
+genrank_api.py           GenRank.com API v2 호출 함수 api_get (https://www.genrank.com/api/v2)
 rules.py                 소비자분쟁해결기준 숙박업 표 · 분류 · 계산 · JS 내보내기
 cancel_scan.py           응답 원문에서 낱말 세기 · --raw 재생성
-snapshot.py              API v2 호출 → data/*.json (api_get L34)
+snapshot.py              API v2 호출(genrank_api.api_get) → data/*.json
 build_site.py            data/*.json → 정적 HTML 111쪽 + sitemap + OG 그림
 weekly-refresh.sh  crontab.example  docs/ci/weekly-snapshot.yml
 docs/screen-*.png        실캡처 8장
-tests/test_data.py       테스트 25개
+tests/test_data.py       테스트 27개
 ```
 
 ## 실행 방법 (차례대로)
@@ -217,7 +265,7 @@ python3 build_site.py      # → 정적 HTML 111쪽 · sitemap.xml · robots.txt
 python3 -m unittest tests/test_data.py -v   # 25개 통과
 ```
 
-## 테스트 (`tests/test_data.py`, 25개)
+## 테스트 (`tests/test_data.py`, TESTS개)
 
 스냅샷(주제·조건 53·패널 6곳·측정 주), 취소 스캔 수치(숙소 192편 · 위약금 0 · 취소 2 · 환불 2 · 노쇼 1 · 최근 3주 144편 0 · 전체 1,272편), 근거 조각과 금액 동반 여부, 기준 표 분류(성탄절 전일·신정 전일·대체공휴일 전일·여름 성수기·비수기), 기본 계산(12/26 → 80,000원 → 내일 20,000원), 24시간 이내·지난 날짜, JS 규칙 일치, 스캔 단위 시험, 첫 HTML의 위젯·기본 결과·GenRank 링크 10개 이상·질문 8개 링크, 페이지별 meta/og/canonical/noindex 없음, 질문·후보 쪽, 기준 표 페이지, AI 기록 숫자, 사이트맵 111 URL, robots, 자산, README, **저장소 전체에 키 문자열 없음**.
 

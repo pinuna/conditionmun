@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f3eee3">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/style.css?v=16">
+<link rel="stylesheet" href="assets/style.css?v=17">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "취소 마감", "url": "https://pinuna.github.io/conditionmun/", "applicationCategory": "FinanceApplication", "operatingSystem": "Web", "inLanguage": "ko", "description": "숙소 체크인 날짜와 총요금을 넣으면 공정위 소비자분쟁해결기준 숙박업 기준으로 오늘 취소할 때 돌려받는 돈과 마감일을 계산합니다.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}}</script>
 </head>
 <body class="home" data-base="">
@@ -67,6 +67,12 @@
   <p class="calc-note">기준 표에 ‘2일 전’은 따로 없어 1일 전 구간으로 계산합니다. 금액은 총요금 기준이며, 계약금만 냈다면 ‘계약금 환급’ 구간에서는 낸 계약금 전액을 돌려받습니다.</p>
 </form>
 <div class="ladder-wrap" id="ladderWrap"><table class="ladder"><thead><tr><th>취소일</th><th>기준</th><th>공제</th><th>돌려받음</th></tr></thead><tbody><tr class="past" data-i="0"><th>~12/16<span class="lbl">10일 전까지</span></th><td class="st">지남</td><td>0%</td><td class="won">200,000원</td></tr><tr class="past" data-i="1"><th>12/17–12/19<span class="lbl">7일 전까지</span></th><td class="st">지남</td><td>20%</td><td class="won">160,000원</td></tr><tr class="past" data-i="2"><th>12/20–12/21<span class="lbl">5일 전까지</span></th><td class="st">지남</td><td>40%</td><td class="won">120,000원</td></tr><tr class="now" data-i="3"><th>12/22–12/23<span class="lbl">3일 전까지</span></th><td class="st">오늘</td><td>60%</td><td class="won">80,000원</td></tr><tr class="" data-i="4"><th>12/24–12/26<span class="lbl">1일 전까지·당일</span></th><td class="st">예정</td><td>90%</td><td class="won">20,000원</td></tr></tbody></table></div>
+<div class="api-line" id="apiLine">
+  <label class="api-pick"><span class="field-k">이 숙소는 어떤 GenRank.com 질문으로 추천받았나요?</span>
+    <select id="qpick"><option value="">8개 질문 전체 보기</option>['<option value="accommodations-best-family-resort">부모님 모시고 가기 좋은 가족 리조트 추천해 줘</option>', '<option value="accommodations-best-family-resort-2">아이랑 가기 좋은 키즈 리조트 추천해 줘</option>', '<option value="accommodations-best-general">가성비 좋은 비즈니스호텔 추천해 줘</option>', '<option value="accommodations-best-hanok-stay">분위기 좋은 한옥 숙소 추천해 줘</option>', '<option value="accommodations-best-hocance">호캉스로 인기 많은 호텔 추천해 줘</option>', '<option value="accommodations-best-pet-friendly">애견 동반 숙소 추천해 줘</option>', '<option value="accommodations-best-pool-villa">커플 여행 가기 좋은 풀빌라 추천해 줘</option>', '<option value="accommodations-best-spa-pension">개별 자쿠지 있는 스파 펜션 유명한 데 추천해 줘</option>']</select>
+  </label>
+  <p class="api-text" id="apiText">숙소 질문 8개 · AI 6곳 답 <b>192편</b>(4주) 중 ‘위약금’ <b>0편</b> · ‘취소·환불·위약금’ 3편 — GenRank.com 2026-12-20 측정 · <a href="ai/">4주 기록 →</a></p>
+</div>
 <div class="saved" id="savedList" hidden></div>
 
   </div>
@@ -137,14 +143,17 @@
 <footer class="site-footer">
   <div class="wrap">
     <p class="footer-brand">취소 마감 <span>— AI가 추천한 숙소, 취소할 때 돌려받는 돈 · 만든 사람 김서현</span></p>
-    <p class="footer-note">질문·후보·인용문·출처·측정 주는 <a href="https://www.genrank.com/ko-kr">GenRank.com</a> 공개 API v2(한국 인덱스) 응답에서, 위약금 기준은 공정거래위원회 <a href="https://www.law.go.kr/admRulRvsInfoR.do?admRulId=36810&admRulSeq=2100000270136&chrClsCd=010202&joTpYn=Y&languageType=KO">「소비자분쟁해결기준」 별표 2 숙박업</a>(공정거래위원회고시 제2025-14호, 시행 2025-12-18)에서 옮겼습니다. ‘취소·환불·위약금’을 말한 답의 수는 이 사이트가 응답 원문(response_text)에서 센 값이며 GenRank.com의 발표가 아닙니다.</p>
+    <p class="footer-source"><strong>출처: GenRank.com</strong> — GenRank.com API v2 <a href="https://www.genrank.com/api/v2/docs.md"><code>https://www.genrank.com/api/v2</code></a>의 <code>/questions/results</code> · <code>/questions/{slug}/results?week=</code> · <code>/categories/{key}/questions</code> · <code>/categories/{key}/rankings</code> 응답에서 계산했습니다. 측정 주 2026-12-20 · 방법론 v7.2 · <a href="how/">호출 코드 보기</a></p>
+    <p class="footer-note">질문·후보·인용문·인용 출처·측정 주는 <a href="https://www.genrank.com/ko-kr">GenRank.com</a> 공개 API v2(한국 인덱스) 응답에서, 위약금 기준은 공정거래위원회 <a href="https://www.law.go.kr/admRulRvsInfoR.do?admRulId=36810&admRulSeq=2100000270136&chrClsCd=010202&joTpYn=Y&languageType=KO">「소비자분쟁해결기준」 별표 2 숙박업</a>(공정거래위원회고시 제2025-14호, 시행 2025-12-18)에서 옮겼습니다. ‘취소·환불·위약금’을 말한 답의 수는 이 사이트가 응답 원문(response_text)에서 센 값이며 GenRank.com의 발표가 아닙니다.</p>
     <p class="footer-meta">측정 주 2026-12-20 (한국 인덱스 주간 · 방법론 v7.2) · 다음 측정 주 2026-12-27 (D-4) · GenRank.com AI 6곳: Claude · GPT · Gemini · 구글 AI 개요 · 네이버 AI탭 · 네이버 AI 브리핑</p>
+    <p class="live-check" id="liveCheck" role="status" aria-live="polite">자료 확인 중… — 화면의 값은 측정 주 2026-12-20 저장본으로 표시합니다</p>
     <p class="footer-links"><a href="rule/">숙박 취소 위약금 기준</a> · <a href="ai/">AI 답 4주 기록</a> · <a href="how/">계산식과 API</a> · <a href="https://github.com/pinuna/conditionmun">GitHub 저장소 pinuna/conditionmun</a> · <a href="https://www.genrank.com/ko-kr/contest/works/dev/0218">공모전 작품 페이지 0218</a></p>
     <p class="fine">이 화면은 법률 자문이 아닙니다. 기준은 분쟁 해결의 합의·권고 기준이며, 사업자 약관이 우선할 수 있습니다. 분쟁이 생기면 1372 소비자상담센터에 문의하세요.</p>
   </div>
 </footer>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="assets/rules.js?v=16" defer></script>
-<script src="assets/cancel.js?v=16" defer></script>
+<script src="assets/rules.js?v=17" defer></script>
+<script src="assets/cancel_data.js?v=17" defer></script>
+<script src="assets/cancel.js?v=17" defer></script>
 </body>
 </html>
