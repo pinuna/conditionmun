@@ -196,13 +196,15 @@ class SnapshotTest(unittest.TestCase):
             text = p.read_text(encoding="utf-8", errors="ignore")
             self.assertIsNone(pat.search(text), f"API 키 형태 문자열이 있습니다: {p}")
 
-    # ── 정적 홈 (v8 조건 스위치) ──
-    def test_home_v8(self):
+    # ── 정적 홈 ──
+    def test_home_v7(self):
         home = (ROOT / "index.html").read_text(encoding="utf-8")
-        for needle in ("조건 한 칸 넘기면", "조건 스위치", "data-sw", "data-sw-toggle", "data-sw-rows",
-                       "data-sw-a", "data-sw-b", "data-sw-count",
-                       "내 1위 찜", "watch/", "data-watch-box", "4주", "64%", "5.65",
+        for needle in ("결정 전 3일", "내 3일 실험 키트 만들기", "결정 전 3일 실험 키트",
+                       "Day 1", "Day 2", "Day 3", "그냥 물어보기", "조건 붙여 묻기", "조건 하나 바꿔 묻기",
+                       "참고 증거", "GenRank.com 질문 페이지 ↗", "내 조건 결정 카드",
                        "이번 주 GenRank.com 데이터에서 찾은 사실", "출처: GenRank.com",
+                       "data-kit-widget", "data-kit-ics", "data-kit-card", "data-kit-share",
+                       "data-kit-match", "자동 대조", "day-strip", "매일 저녁 8시",
                        "측정되지 않은 조건을 입력하면 이렇게 안내합니다", "비건 와인",
                        "이 화면의 값은 GenRank.com API v2"):
             self.assertIn(needle, home, needle)
@@ -213,21 +215,13 @@ class SnapshotTest(unittest.TestCase):
         self.assertRegex(home, r"https://www\.genrank\.com/ko-kr/e/")
         self.assertIn("https://www.genrank.com/ko-kr/q/", home)
         self.assertIn("https://www.genrank.com/ko-kr/c/products-food-wine", home)
-        # 첫 화면·히어로에는 비교 중심 어휘(민감도 지수·맞대결·합의·불일치)를 두지 않는다
-        hero_end = home.find("id=\"sw\"")
+        # 첫 화면·히어로·홈에는 비교 중심 어휘(민감도 지수·맞대결·합의·불일치)를 두지 않는다
+        hero_end = home.find("id=\"kit\"")
         hero = home[:hero_end] if hero_end > 0 else home[:3000]
         for word in ("민감도", "맞대결", "합의", "불일치"):
             self.assertNotIn(word, hero, f"히어로에 금지 어휘: {word}")
         self.assertNotIn("맞대결", home)
         self.assertNotIn("민감도", home)
-
-    def test_watch_page(self):
-        w = (ROOT / "watch" / "index.html").read_text(encoding="utf-8")
-        for needle in ("내 1위 찜", "data-watch-box", "watch-weekly.ics", "data-watch-ics",
-                       "RRULE:FREQ=WEEKLY", "4주", "64%", "localStorage", "출처: GenRank.com"):
-            self.assertIn(needle, w, needle)
-        self.assertIn('rel="canonical"', w)
-        self.assertIn('property="og:image"', w)
 
     def test_kit_pages(self):
         kit = (ROOT / "kit" / "index.html").read_text(encoding="utf-8")
@@ -275,6 +269,7 @@ class SnapshotTest(unittest.TestCase):
                 self.assertIn("개 도메인", ch)                               # 인용 출처 파생 지표
                 self.assertIn("citations", ch)
                 self.assertIn("이 질문을 Day 2로 하는", ch)                   # 키트로 이어 가기
+        self.assertIn("data-watch", ch)                                # v9: ☆ 찜 버튼
 
     def test_lab_and_ab_pages(self):
         lab = (ROOT / "lab" / "index.html").read_text(encoding="utf-8")
@@ -298,6 +293,14 @@ class SnapshotTest(unittest.TestCase):
                 n_ab += 1
         self.assertEqual(n_ab, sum(len(t["conditions"]) * (len(t["conditions"]) - 1) // 2 for t in self.data["topics"]))
 
+    def test_watch_page(self):
+        w = (ROOT / "watch" / "index.html").read_text(encoding="utf-8")
+        for needle in ("내 1위 찜", "data-watch-box", "watch-weekly.ics", "data-watch-ics",
+                       "RRULE:FREQ=WEEKLY", "4주", "64%", "localStorage", "출처: GenRank.com"):
+            self.assertIn(needle, w, needle)
+        self.assertIn('rel="canonical"', w)
+        self.assertIn('property="og:image"', w)
+
     def test_notes_page(self):
         notes = (ROOT / "notes" / "index.html").read_text(encoding="utf-8")
         self.assertIn("내 실험 일지", notes)
@@ -309,10 +312,10 @@ class SnapshotTest(unittest.TestCase):
         n = sum(len(t["conditions"]) for t in self.data["topics"])
         n_ab = sum(len(t["conditions"]) * (len(t["conditions"]) - 1) // 2 for t in self.data["topics"])
         n_topics = len(self.data["topics"])
-        expected = 2 + n_topics + 4 + n_topics + n + n_ab   # 홈·kit · kit/{주제} · (lab·notes·how·watch) · 주제 · 조건 · 비교 노트
+        expected = 1 + 1 + n_topics + 4 + n_topics + n + n_ab   # 홈·kit·kit/{주제}·(lab·notes·how·watch)·주제·조건·비교 노트
         self.assertEqual(sm.count("<loc>"), expected)
-        self.assertIn("/conditionmun/kit/", sm)
         self.assertIn("/conditionmun/watch/", sm)
+        self.assertIn("/conditionmun/kit/", sm)
         self.assertIn("/conditionmun/kit/products-food-wine/", sm)
         self.assertIn("/conditionmun/lab/", sm)
         self.assertIn("--vs--", sm)
@@ -373,16 +376,7 @@ class SnapshotTest(unittest.TestCase):
         self.assertIn("sources", kd)
         self.assertIn("overall1_mentions", kd)
         self.assertGreater(len(ci["topics"]), 0)
-        # v8: 조건 스위치 · 찜
-        sw = (ROOT / "assets" / "switch.js").read_text(encoding="utf-8")
-        self.assertNotIn("api.genrank.com", sw)
-        self.assertIn("data-sw-toggle", sw)
-        self.assertIn("model_top", sw)
-        self.assertIn("왼쪽과 오른쪽 조건이 같습니다", sw)
-        swd = (ROOT / "assets" / "switch_data.js").read_text(encoding="utf-8")
-        self.assertIn("CM_SWITCH", swd)
-        self.assertIn("model_top", swd)
-        self.assertIn("history", swd)
+        # v9: 내 1위 찜 (4주 도장 줄 · 주간 확인 .ics) · 주간 기록 데이터
         wt = (ROOT / "assets" / "watch.js").read_text(encoding="utf-8")
         self.assertNotIn("api.genrank.com", wt)
         self.assertIn("conditionmun.watch.v2", wt)
@@ -390,10 +384,16 @@ class SnapshotTest(unittest.TestCase):
         self.assertIn("RRULE:FREQ=WEEKLY", wt)
         self.assertIn("data-watch", wt)
         self.assertIn("localStorage", wt)
+        self.assertIn("stampsOf", wt)
+        self.assertIn("CM_WATCH", wt)
+        wd = (ROOT / "assets" / "watch_data.js").read_text(encoding="utf-8")
+        self.assertIn("CM_WATCH", wd)
         self.assertTrue((ROOT / "data" / "history.json").exists())
         hist = json.loads((ROOT / "data" / "history.json").read_text(encoding="utf-8"))
         self.assertEqual(len(hist["weeks"]), 4)
         self.assertIn("top", hist)
+        self.assertIn("weekly_stats", self.data["meta"])
+        self.assertIn("response_stats", self.data["meta"])
 
     def test_ics_examples(self):
         ics = (ROOT / "assets" / "example-kit.ics").read_text(encoding="utf-8")
@@ -420,7 +420,8 @@ class SnapshotTest(unittest.TestCase):
         how = (ROOT / "how" / "index.html").read_text(encoding="utf-8")
         for needle in ("https://www.genrank.com/api/v2", "Authorization", "snapshot.py", "lab_metrics.py",
                        "0.50", "weekly-refresh.sh", "빈 결과", "pick_sources", "citations",
-                       "questions/results", "rankings", "kit_questions", "kit.js", "data/weeks/"):
+                       "questions/results", "rankings", "kit_questions", "kit.js", "data/weeks/",
+                       "week_top1", "history.json", "results?week="):
             self.assertIn(needle, how, needle)
         self.assertTrue((ROOT / "404.html").exists())
         self.assertIn("없는 주소", (ROOT / "404.html").read_text(encoding="utf-8"))
@@ -452,9 +453,9 @@ class SnapshotTest(unittest.TestCase):
 
     def test_readme(self):
         rd = (ROOT / "README.md").read_text(encoding="utf-8")
-        for needle in ("조건 스위치", "내 1위 찜", "4주", "data-sw", "watch.js", "history.json",
-                       "pick_sources", "citations", "questions/results", "rankings", "docs/",
-                       "snapshot.py", "python3 -m unittest"):
+        for needle in ("결정 전 3일", "3일 실험 키트", "Day 1", "Day 2", "Day 3", "pick_sources",
+                       "citations", "questions/results", "rankings", "docs/", "snapshot.py",
+                       "python3 -m unittest"):
             self.assertIn(needle, rd, needle)
         # README에 실제 화면 PNG가 저장소에 함께 있다
         shots = re.findall(r"docs/[A-Za-z0-9_.\-]+\.png", rd)

@@ -1,15 +1,15 @@
 /* 조건문 v8 — 내 1위 찜: 후보를 찜하면 4주 생존 도장과 주간 확인(.ics)이 붙는다.
    저장: localStorage('conditionmun.watch.v2') — 이 기기에만.
-   기록: window.CM_SWITCH.history (4주 주간 1위, /questions/{slug}/results?week=). */
+   기록: window.CM_WATCH (4주 주간 1위, /questions/{slug}/results?week=). */
 (() => {
   'use strict';
 
-  const D = window.CM_SWITCH;
+  const D = window.CM_WATCH;
   if (!D) return;
   const BASE = (document.body && document.body.dataset.base) || './';
   const KEY = 'conditionmun.watch.v2';
-  const WEEKS = (D.history && D.history.weeks) || [];
-  const TOP = (D.history && D.history.top) || {};
+  const WEEKS = D.weeks || [];
+  const TOP = D.top || {};
   const PANEL_N = (D.panel || []).length || 6;
   const COND = window.CM_CONDITIONS || {};
 

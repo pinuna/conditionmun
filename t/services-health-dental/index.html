@@ -7,7 +7,7 @@
 <meta name="description" content="치과 결정을 앞두고 AI에게 물어볼 3일 키트와, GenRank.com이 6곳 AI에게 실제로 물은 조건 질문 5개. 조건마다 질문 원문·최다 후보·인용 출처·조건 없는 종합 1위의 생존 여부. 출처: GenRank.com">
 <link rel="canonical" href="https://pinuna.github.io/conditionmun/t/services-health-dental/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="조건문 — 조건 스위치">
+<meta property="og:site_name" content="조건문 — 결정 전 3일 실험 키트">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="치과 — 3일 실험 키트와 조건 질문 5개 | 조건문">
 <meta property="og:description" content="치과 결정을 앞두고 AI에게 물어볼 3일 키트와, GenRank.com이 6곳 AI에게 실제로 물은 조건 질문 5개. 조건마다 질문 원문·최다 후보·인용 출처·조건 없는 종합 1위의 생존 여부. 출처: GenRank.com">
@@ -28,8 +28,8 @@
   <div class="topbar-inner">
     <a class="brand" href="../../">조건문<span class="brand-dot">.</span></a>
     <nav class="topnav" aria-label="주요 메뉴">
-      <a class="topnav-link" href="../../" >주제</a>
-      <a class="topnav-link" href="../../watch/">내 1위 찜</a>
+      <a class="topnav-link" href="../../kit/">3일 키트</a>
+      <a class="topnav-link" href="../../">주제</a>
       <a class="topnav-link" href="../../notes/">내 일지 <span class="pill" id="notesCount" aria-label="저장한 기록 수">0</span></a>
       <a class="topnav-link" href="../../lab/">증거 자료</a>
     </nav>
@@ -49,28 +49,125 @@
     <p class="fine">이 카테고리의 모든 질문 답변을 모아 GenRank.com이 매긴 주간 순위(2026-12-20 주차). 조건 하나를 말하는 순간 이 순위는 달라집니다. · <a href="https://www.genrank.com/ko-kr/c/services-health-dental">GenRank.com 치과 전체 순위 ↗</a></p>
   </section>
 
-  <div class="topic-widget"><section class="sw" data-sw data-topic="services-health-dental" data-a="health-dental-best-general" data-b="dental-network-brands-affordable" aria-label="조건 스위치">
-  <div class="sw-head"><h2 class="sw-title">치과 — 조건 스위치</h2><p class="sw-sub">조건을 하나 넘기면 6곳 AI의 1위가 바뀝니다 · 누르면 왼쪽↔오른쪽</p></div>
-  <div class="sw-topics" role="group" aria-label="주제 고르기"><button type="button" class="sw-topic" data-sw-topic="products-food-wine" aria-pressed="false">와인</button><button type="button" class="sw-topic" data-sw-topic="places-accommodations" aria-pressed="false">숙소</button><button type="button" class="sw-topic" data-sw-topic="products-food-coffee" aria-pressed="false">커피</button><button type="button" class="sw-topic" data-sw-topic="services-beauty-hair" aria-pressed="false">미용실</button><button type="button" class="sw-topic" data-sw-topic="products-pets-dog-food" aria-pressed="false">강아지 사료</button><button type="button" class="sw-topic" data-sw-topic="services-financial-creditcards" aria-pressed="false">신용카드</button><button type="button" class="sw-topic on" data-sw-topic="services-health-dental" aria-pressed="true">치과</button></div>
-  <div class="sw-pickers">
-    <label class="sw-pick"><span>왼쪽 조건</span><select data-sw-a aria-label="왼쪽 조건"><option value="health-dental-best-wisdom-tooth">사랑니 발치</option><option value="health-dental-best-general" selected>치과대학병원</option><option value="health-dental-best-pediatric-dentistry">어린이 치과</option><option value="health-dental-best-laminate">라미네이트</option><option value="dental-network-brands-affordable">합리적 네트워크 치과</option></select></label>
-    <label class="sw-pick"><span>오른쪽 조건</span><select data-sw-b aria-label="오른쪽 조건"><option value="health-dental-best-wisdom-tooth">사랑니 발치</option><option value="health-dental-best-general">치과대학병원</option><option value="health-dental-best-pediatric-dentistry">어린이 치과</option><option value="health-dental-best-laminate">라미네이트</option><option value="dental-network-brands-affordable" selected>합리적 네트워크 치과</option></select></label>
+  <div class="topic-widget"><section class="kit-widget" data-kit-widget data-topic="services-health-dental" data-selected="health-dental-best-wisdom-tooth,dental-network-brands-affordable" data-date="2026-12-26" data-presets='[{&quot;name&quot;: &quot;사랑니 미리&quot;, &quot;slugs&quot;: [&quot;health-dental-best-wisdom-tooth&quot;, &quot;dental-network-brands-affordable&quot;]}, {&quot;name&quot;: &quot;어린이 치과&quot;, &quot;slugs&quot;: [&quot;health-dental-best-pediatric-dentistry&quot;, &quot;health-dental-best-general&quot;]}]' aria-label="3일 실험 키트 만들기">
+  <h2 class="sec-title">치과 — 3일 실험 키트 만들기
+    <span class="sel">이 주제의 조건을 1~3개 고르거나, 다른 주제로 바꿔 나만의 키트를 만들어 보세요</span>
+  </h2>
+  <div class="kit-step">
+    <p class="lab-k">1. 무엇을 정하나요? <span class="fine">(주제 · 옆의 ↗는 GenRank.com 주제 순위)</span></p>
+    <div class="lab-topics" role="group" aria-label="주제 고르기"><button type="button" class="tchip" data-kit-topic="products-food-wine" aria-pressed="false">와인</button><button type="button" class="tchip" data-kit-topic="places-accommodations" aria-pressed="false">숙소</button><button type="button" class="tchip" data-kit-topic="products-food-coffee" aria-pressed="false">커피</button><button type="button" class="tchip" data-kit-topic="services-beauty-hair" aria-pressed="false">미용실</button><button type="button" class="tchip" data-kit-topic="products-pets-dog-food" aria-pressed="false">강아지 사료</button><button type="button" class="tchip" data-kit-topic="services-financial-creditcards" aria-pressed="false">신용카드</button><button type="button" class="tchip on" data-kit-topic="services-health-dental" aria-pressed="true">치과</button></div>
+    <p class="lab-k">2. 내 상황에 맞는 조건 <span class="fine">(1~3개 · Day 2 질문에 붙습니다)</span></p>
+    <div class="lab-conds" data-kit-conds role="group" aria-label="조건 고르기"><button type="button" class="cchip on" data-kit-cond="health-dental-best-wisdom-tooth" aria-pressed="true">사랑니 발치</button><button type="button" class="cchip" data-kit-cond="health-dental-best-general" aria-pressed="false">치과대학병원</button><button type="button" class="cchip" data-kit-cond="health-dental-best-pediatric-dentistry" aria-pressed="false">어린이 치과</button><button type="button" class="cchip" data-kit-cond="health-dental-best-laminate" aria-pressed="false">라미네이트</button><button type="button" class="cchip on" data-kit-cond="dental-network-brands-affordable" aria-pressed="true">합리적 네트워크 치과</button></div>
+    <div class="lab-free">
+      <label class="lab-k" for="kitFree-services-health-dental">내 상황을 한 줄로 적어 보기 <span class="fine">(선택 · 측정된 조건 53개에서 가까운 것을 찾아 줍니다)</span></label>
+      <div class="lab-free-row">
+        <input id="kitFree-services-health-dental" class="lab-free-in" type="search" placeholder="예) 부모님 선물, 편의점, 첫 카드" autocomplete="off">
+        <button type="button" class="btn small" data-kit-find>가까운 조건 찾기</button>
+      </div>
+      <p class="empty-note" data-kit-empty hidden></p>
+    </div>
+    <p class="lab-k">3. 언제까지 정하나요? <span class="fine">(이 날의 3일 전부터 Day 1·Day 2·Day 3 실험)</span></p>
+    <div class="kit-date-row">
+      <label class="kit-date-label" for="kitDate-services-health-dental">결정하는 날</label>
+      <input id="kitDate-services-health-dental" class="kit-date-in" type="date" data-kit-date value="2026-12-26" min="2026-12-23">
+    </div>
+    <p class="q-actions lab-run-row"><button type="button" class="btn btn-primary" data-kit-run>3일 실험 키트 만들기</button><a class="btn" href="../../kit/">3일 키트 페이지 전체 보기 →</a></p>
   </div>
-  <div class="sw-stage">
-    <div class="sw-side on" data-sw-side="a"><span class="sw-side-k">왼쪽</span><strong class="sw-side-name" data-sw-a-name>치과대학병원</strong></div>
-    <button type="button" class="sw-toggle" role="switch" aria-checked="false" aria-label="왼쪽 조건과 오른쪽 조건 넘기기" data-sw-toggle><span class="sw-knob"></span></button>
-    <div class="sw-side" data-sw-side="b"><span class="sw-side-k">오른쪽</span><strong class="sw-side-name" data-sw-b-name>합리적 네트워크 치과</strong></div>
+  <div class="kit-out" data-kit-out aria-live="polite"><section class="kit" data-kit="1" data-kit-id="services-health-dental:health-dental-best-wisdom-tooth,dental-network-brands-affordable:2026-12-26" data-topic="services-health-dental" data-slugs="health-dental-best-wisdom-tooth,dental-network-brands-affordable" data-date="2026-12-26" aria-label="3일 실험 키트">
+  <header class="kit-head">
+    <p class="kit-kicker">결정 전 3일 실험 키트 · 치과 <a href="https://www.genrank.com/ko-kr/c/services-health-dental">GenRank.com 치과 순위 ↗</a></p>
+    <h3 class="kit-h">치과 — ‘사랑니 발치’ 결정을 앞두고</h3>
+    <p class="kit-dates"><span>Day 1 12월 23일 (수) · D-3</span><span aria-hidden="true">→</span><span>Day 2 12월 24일 (목) · D-2</span><span aria-hidden="true">→</span><span>Day 3 12월 25일 (금) · D-1</span><span aria-hidden="true">→</span><span class="kit-dday">결정일 12월 26일 (토)</span></p>
+    <p class="kit-lead">3일 저녁 8시, AI에게 이 세 질문을 차례로 물어보세요. 각 카드의 참고 증거는 GenRank.com이 6곳 AI에게 실제로 물은 같은 조건 질문의 기록입니다. <span class="fine">측정 주 2026-12-20 · 질문 사랑니 발치, 합리적 네트워크 치과</span></p>
+  </header>
+  <ol class="kit-days">
+    <li class="kday" data-kday="1">
+      <div class="kday-head">
+        <span class="kday-no">Day 1</span>
+        <span class="kday-date">12월 23일 (수) · D-3</span>
+        <span class="kday-mode">그냥 물어보기</span>
+      </div>
+      <p class="kday-why">먼저 조건 없이 물어 기준선을 받습니다. AI는 조건을 말하지 않으면 ‘평균의 답’을 합니다.</p>
+      <p class="kday-q"><span class="kday-qk">내 AI에게 이렇게 물어보세요</span>“치과 추천해 줘”</p>
+      <p class="kday-acts">
+        <button type="button" class="btn small" data-copy-q="치과 추천해 줘">질문 문장 복사</button>
+        <label class="kday-check"><input type="checkbox" data-kit-check="1"> 물어봤어요</label>
+      </p>
+      <div class="kday-ev">
+  <p class="kday-ev-k">참고 증거 · GenRank.com이 6곳 AI에게 조건 없이 물었을 때의 종합 순위 · 측정 주 2026-12-20</p>
+  <ol class="ev-cands"><li><span class="ev-rank">1</span><span class="ev-name"><a href="https://www.genrank.com/ko-kr/e/서울대학교치과병원">서울대학교치과병원 ↗</a> <span class="ev-stat">GenRank 점수 106.6</span></span></li><li><span class="ev-rank">2</span><span class="ev-name"><a href="https://www.genrank.com/ko-kr/e/유디치과">유디치과 ↗</a> <span class="ev-stat">GenRank 점수 89.0</span></span></li><li><span class="ev-rank">3</span><span class="ev-name"><a href="https://www.genrank.com/ko-kr/e/연세대학교-치과대학병원">연세대학교 치과대학병원 ↗</a> <span class="ev-stat">GenRank 점수 73.6</span></span></li></ol>
+  <p class="ev-overall">이번 주 53개 조건 질문 중 <b>32개</b>에서 이 종합 1위가 6곳 AI 답변에 한 번도 나오지 않았습니다. 조건을 붙이면 ‘종합 1위’는 자주 사라집니다.</p>
+  <p class="fine">이 값은 GenRank.com API v2 <code>/categories/services-health-dental/rankings?language=ko</code> 응답에서 계산했습니다. · <a href="https://www.genrank.com/ko-kr/c/services-health-dental">GenRank.com 치과 전체 순위 ↗</a> · <a href="https://www.genrank.com/ko-kr/c/services-health-dental">주제 페이지 ↗</a></p>
+</div>
+      <label class="kday-ans-k">내 AI가 한 답 — 추천받은 곳 이름과 이유 한 줄 <span class="fine">기록하면 GenRank 6곳 후보와 자동 대조</span></label>
+      <textarea class="kday-ans" data-kit-answer="1" rows="2" placeholder="예) ChatGPT: ○○ 추천. △△ 이유. / Claude: …"></textarea>
+      <p class="kday-match" data-kit-match="1"></p>
+      <p class="kday-ans-row"><button type="button" class="btn small" data-kit-save="1">답 기록</button> <span class="kday-saved" data-kit-saved="1"></span></p>
+    </li>
+    <li class="kday" data-kday="2">
+      <div class="kday-head">
+        <span class="kday-no">Day 2</span>
+        <span class="kday-date">12월 24일 (목) · D-2</span>
+        <span class="kday-mode">조건 붙여 묻기</span>
+      </div>
+      <p class="kday-why">내가 말한 조건 ‘사랑니 발치, 합리적 네트워크 치과’을 붙여 봅니다. 같은 AI의 답이 Day 1과 어떻게 달라지는지 보세요.</p>
+      <p class="kday-q"><span class="kday-qk">내 AI에게 이렇게 물어보세요</span>“사랑니 발치, 합리적 네트워크 치과 조건에 맞는 치과 추천해 줘”</p>
+      <p class="kday-acts">
+        <button type="button" class="btn small" data-copy-q="사랑니 발치, 합리적 네트워크 치과 조건에 맞는 치과 추천해 줘">질문 문장 복사</button>
+        <label class="kday-check"><input type="checkbox" data-kit-check="2"> 물어봤어요</label>
+      </p>
+      <div class="kday-ev">
+  <p class="kday-ev-k">참고 증거 · GenRank.com이 6곳 AI에게 이 질문을 실제로 물었습니다 · 측정 주 2026-12-20</p>
+  <p class="ev-q">“사랑니 발치 잘하는 치과 추천해 줘” <a class="ev-inline" href="https://www.genrank.com/ko-kr/q/health-dental-best-wisdom-tooth">GenRank.com 질문 페이지 ↗</a></p>
+  <ol class="ev-cands"><li><span class="ev-rank">1</span><span class="ev-name"><a href="https://www.genrank.com/ko-kr/e/명동콤비치과의원">명동콤비치과의원 ↗</a> <span class="ev-stat">6곳 중 <b>2</b>곳 언급 · <b>1</b>곳이 1위로</span></span></li><li><span class="ev-rank">2</span><span class="ev-name"><a href="https://www.genrank.com/ko-kr/e/사랑니를부탁해치과">사랑니를부탁해치과 ↗</a> <span class="ev-stat">6곳 중 <b>2</b>곳 언급 · <b>1</b>곳이 1위로</span></span></li><li><span class="ev-rank">3</span><span class="ev-name"><a href="https://www.genrank.com/ko-kr/e/고범연엑스오치과교정과치과의원">고범연엑스오치과교정과치과의원 ↗</a> <span class="ev-stat">6곳 중 <b>1</b>곳 언급 · <b>1</b>곳이 1위로</span></span></li></ol>
+  <blockquote class="quote">“서울에서 사랑니 발치 치과를 찾는다면 명동콤비치과의원, 이편한세상치과의원 화곡점, 서울선샤인치과의원을 살펴볼 만해요.”<cite>— 네이버 AI탭의 실제 답변 중 · 명동콤비치과의원</cite></blockquote><blockquote class="quote">“사랑니를부탁해치과 (서울 강남구 압구정로 162 베네하임시티 B1) — 구강악안면외과 전문의 진료 및 매복 사랑니 발치 중심.”<cite>— 구글 AI 개요의 실제 답변 중 · 사랑니를부탁해치과</cite></blockquote><p class="sources"><span>AI가 인용한 출처</span> <a href="https://map.naver.com/p/entry/place/36782930?entry=pai&amp;placePath=%2Fhome%3Fentry%3Dpai" target="_blank" rel="noopener nofollow" title="명동콤비치과의원">map.naver.com ↗</a> · <a href="https://m.place.naver.com/place/36782930/home?entry=pai" target="_blank" rel="noopener nofollow" title="명동콤비치과의원">m.place.naver.com ↗</a> · <a href="https://xn--939au0gw0b81h86m.com/" target="_blank" rel="noopener nofollow" title="강남사랑니치과">xn--939au0gw0b81h86m.com ↗</a> · <a href="https://www.gooddaysmile.com/clinicInfoGood/natural/wisdom.php" target="_blank" rel="noopener nofollow" title="사랑니발치 전문병원 (수면마취) | 연세굿데이치과">gooddaysmile.com ↗</a> · <a href="https://www.standard-dental.co.kr/sub/sub6_3.php" target="_blank" rel="noopener nofollow" title="잠실 사랑니 발치 | 매복 사랑니 구강악안면외과 전문의 진료 - 스탠다드치과">standard-dental.co.kr ↗</a> · <a href="https://dentstat.com/best/region/seoul/gangnamgu/wisdom-tooth" target="_blank" rel="noopener nofollow" title="강남구 사랑니 발치 치과 추천 5곳 (2026)">dentstat.com ↗</a></p>
+  <p class="ev-cite">AI 답변 인용 출처 <b>8개 도메인</b> · 가장 많이 인용된 출처 <b>dentstat.com</b> (3회) · <a href="../../c/health-dental-best-wisdom-tooth/">이 조건 관찰 시트 →</a></p>
+  <p class="ev-overall">조건 없는 GenRank 종합 1위 <b>‘서울대학교치과병원’</b> → 이 조건에서도 <b>1곳</b>이 1위로 꼽았습니다 (6곳 중 1곳 언급).</p>
+  <p class="fine">이 값은 GenRank.com API v2 <code>/questions/results?language=ko&amp;slugs=health-dental-best-wisdom-tooth</code> 응답의 <code>entities</code>·<code>citations</code>에서 계산했습니다. · <a href="https://www.genrank.com/ko-kr/q/health-dental-best-wisdom-tooth">질문 원문 ↗</a> · <a href="https://www.genrank.com/ko-kr/c/services-health-dental">GenRank.com 치과 순위 ↗</a></p>
+</div>
+      <label class="kday-ans-k">내 AI가 한 답 — 추천받은 곳 이름과 이유 한 줄 <span class="fine">기록하면 GenRank 6곳 후보와 자동 대조</span></label>
+      <textarea class="kday-ans" data-kit-answer="2" rows="2" placeholder="예) ChatGPT: ○○ 추천. △△ 이유. / Claude: …"></textarea>
+      <p class="kday-match" data-kit-match="2"></p>
+      <p class="kday-ans-row"><button type="button" class="btn small" data-kit-save="2">답 기록</button> <span class="kday-saved" data-kit-saved="2"></span></p>
+    </li>
+    <li class="kday" data-kday="3">
+      <div class="kday-head">
+        <span class="kday-no">Day 3</span>
+        <span class="kday-date">12월 25일 (금) · D-1</span>
+        <span class="kday-mode">조건 하나 바꿔 묻기</span>
+      </div>
+      <p class="kday-why">Day 2의 ‘사랑니 발치’ 대신 ‘합리적 네트워크 치과’로 조건 하나만 바꿔 물어봅니다.</p>
+      <p class="kday-q"><span class="kday-qk">내 AI에게 이렇게 물어보세요</span>“합리적인 가격의 네트워크 치과 브랜드는?”</p>
+      <p class="kday-acts">
+        <button type="button" class="btn small" data-copy-q="합리적인 가격의 네트워크 치과 브랜드는?">질문 문장 복사</button>
+        <label class="kday-check"><input type="checkbox" data-kit-check="3"> 물어봤어요</label>
+      </p>
+      <div class="kday-ev">
+  <p class="kday-ev-k">참고 증거 · 조건을 ‘합리적 네트워크 치과’로 바꿔 물으면 — GenRank.com 6곳 AI 기록 · 측정 주 2026-12-20</p>
+  <p class="ev-q">“합리적인 가격의 네트워크 치과 브랜드는?” <a class="ev-inline" href="https://www.genrank.com/ko-kr/q/dental-network-brands-affordable">GenRank.com 질문 페이지 ↗</a></p>
+  <ol class="ev-cands"><li><span class="ev-rank">1</span><span class="ev-name"><a href="https://www.genrank.com/ko-kr/e/유디치과">유디치과 ↗</a> <span class="ev-stat">6곳 중 <b>6</b>곳 언급 · <b>6</b>곳이 1위로</span></span></li><li><span class="ev-rank">2</span><span class="ev-name"><a href="https://www.genrank.com/ko-kr/e/오스템임플란트">오스템임플란트 ↗</a> <span class="ev-stat">6곳 중 <b>3</b>곳 언급 · 1위로 꼽힌 AI 없음</span></span></li></ol>
+  <p class="ev-diff">Day 2 ‘사랑니 발치’ ↔ Day 3 ‘합리적 네트워크 치과’: 6곳 중 <b>6곳</b>의 1위가 바뀝니다 · 함께 오른 후보 <b>0곳</b> · <a href="../../ab/services-health-dental/health-dental-best-wisdom-tooth--vs--dental-network-brands-affordable/">두 질문 비교 노트 →</a></p>
+  <p class="ev-cite">AI 답변 인용 출처 <b>8개 도메인</b> · 가장 많이 인용된 출처 <b>sawang.co.kr</b> (4회) · <a href="../../c/dental-network-brands-affordable/">이 조건 관찰 시트 →</a></p>
+  <p class="fine">이 값은 GenRank.com API v2 <code>/questions/results?language=ko&amp;slugs=dental-network-brands-affordable</code> 응답에서 계산했습니다. · <a href="https://www.genrank.com/ko-kr/q/dental-network-brands-affordable">질문 원문 ↗</a></p>
+</div>
+      <label class="kday-ans-k">내 AI가 한 답 — 추천받은 곳 이름과 이유 한 줄 <span class="fine">기록하면 GenRank 6곳 후보와 자동 대조</span></label>
+      <textarea class="kday-ans" data-kit-answer="3" rows="2" placeholder="예) ChatGPT: ○○ 추천. △△ 이유. / Claude: …"></textarea>
+      <p class="kday-match" data-kit-match="3"></p>
+      <p class="kday-ans-row"><button type="button" class="btn small" data-kit-save="3">답 기록</button> <span class="kday-saved" data-kit-saved="3"></span></p>
+    </li>
+  </ol>
+  <div class="kit-final">
+    <label class="kit-final-k">결정하는 날 적는 ‘내 최종 선택’</label>
+    <input class="kit-choice" data-kit-choice type="text" placeholder="예) 모에 샹동 임페리얼 1병" autocomplete="off">
   </div>
-  <p class="sw-count" data-sw-count><b>6곳 중 6곳</b>의 1위가 바뀝니다</p>
-  <ul class="sw-rows" data-sw-rows><li class="sw-row"><span class="sw-m"><i style="background:#d97757"></i>Claude</span><span class="sw-v">연세대학교 치과대학병원<span class="sw-badge">바뀜</span><span class="sw-other">다른 쪽: 유디치과</span></span></li><li class="sw-row"><span class="sw-m"><i style="background:#10a37f"></i>GPT</span><span class="sw-v">서울대학교치과병원<span class="sw-badge">바뀜</span><span class="sw-other">다른 쪽: 유디치과</span></span></li><li class="sw-row"><span class="sw-m"><i style="background:#4285f4"></i>Gemini</span><span class="sw-v">서울대학교치과병원<span class="sw-badge">바뀜</span><span class="sw-other">다른 쪽: 유디치과</span></span></li><li class="sw-row"><span class="sw-m"><i style="background:#34a853"></i>구글 AI 개요</span><span class="sw-v">서울대학교치과병원<span class="sw-badge">바뀜</span><span class="sw-other">다른 쪽: 유디치과</span></span></li><li class="sw-row"><span class="sw-m"><i style="background:#03c75a"></i>네이버 AI탭</span><span class="sw-v">서울대학교치과병원<span class="sw-badge">바뀜</span><span class="sw-other">다른 쪽: 유디치과</span></span></li><li class="sw-row"><span class="sw-m"><i style="background:#00a850"></i>네이버 AI 브리핑</span><span class="sw-v">1위 후보 없음<span class="sw-badge">바뀜</span><span class="sw-other">다른 쪽: 유디치과</span></span></li></ul>
-  <p class="sw-q" data-sw-q>“치과대학병원 중에 진료 잘하는 곳 어디야?” ↔ “합리적인 가격의 네트워크 치과 브랜드는?”</p>
-  <p class="sw-acts">
-    <button type="button" class="btn btn-primary small" data-sw-copy="a">왼쪽 질문 복사</button>
-    <button type="button" class="btn small" data-sw-copy="b">오른쪽 질문 복사</button>
-    <a class="btn small" data-sw-link="a" href="../../c/health-dental-best-general/">왼쪽 관찰 시트 →</a>
-    <a class="btn small" data-sw-link="b" href="../../c/dental-network-brands-affordable/">오른쪽 관찰 시트 →</a>
+  <p class="q-actions kit-actions">
+    <button type="button" class="btn btn-primary" data-kit-ics>3일 일정 캘린더에 넣기 (.ics)</button>
+    <button type="button" class="btn" data-kit-card>내 조건 결정 카드 PNG</button>
+    <button type="button" class="btn" data-kit-share>공유 주소 복사</button>
+    <span class="kit-progress">기록한 날 <b data-kit-progress>0</b>/3</span>
   </p>
-  <p class="sw-note">측정 주 <b>2026-12-20</b> · 다음 새 측정 주까지 <b>D-4</b> · <a href="../../watch/">찜한 1위가 다음 주에도 1위인지 보기 →</a> · <a href="../../watch/#ics">일요일 9시 알림(.ics)</a></p>
+  <p class="fine">이 키트의 체크·답·최종 선택은 이 기기의 브라우저(localStorage)에만 저장됩니다. 공유 주소: <span class="kit-url">https://pinuna.github.io/conditionmun/kit/?topic=services-health-dental&amp;c=health-dental-best-wisdom-tooth,dental-network-brands-affordable&amp;d=2026-12-26</span> · 출처: GenRank.com · 측정 주 2026-12-20</p>
+</section></div>
 </section></div>
 
   <section class="section">
@@ -129,23 +226,22 @@
 </main>
 <footer class="site-footer">
   <div class="wrap">
-    <p class="footer-brand">조건문 <span>— 조건 스위치 · 1위는 조건이 바꾸고, 일주일이면 바뀝니다 · 만든 사람 김서현</span></p>
+    <p class="footer-brand">조건문 <span>— 결정 전 3일, AI에게 차례로 물어볼 질문 카드 3장 · 만든 사람 김서현</span></p>
     <p class="footer-note">질문·후보·인용문·출처는 모두 <a href="https://www.genrank.com/ko-kr">GenRank.com</a> 공개 API v2(한국 인덱스) 응답에서 계산했습니다. 화면의 숫자는 이 응답으로 이 사이트가 계산한 값입니다. AI가 추천한 순위는 품질이나 판매 순위가 아닙니다.</p>
     <p class="footer-api fine">이 화면의 값은 GenRank.com API v2 <code>/questions/results</code> · <code>/questions/{slug}/results?week=</code> · <code>/categories/{key}/questions</code> · <code>/categories/{key}/rankings</code> 응답에서 계산했습니다 (<a href="../../how/">호출 코드와 계산식 보기 →</a>)</p>
     <p class="footer-meta">측정 주 2026-12-20 (한국 인덱스 주간) · 방법론 v7.2 · 다음 측정 주 2026-12-27 · 매주 월요일 10:00 KST 갱신 · 조건 질문 53개 · 주제 7개 · 스냅샷 2026-12-21 15:44 KST</p>
     <p class="live-check" id="liveCheck" role="status" aria-live="polite">스냅샷 확인 중…</p>
-    <p class="footer-links"><a href="../../how/">호출 코드와 계산식</a> · <a href="../../lab/">증거 자료</a> · <a href="../../watch/">내 1위 찜</a> · <a href="../../kit/">3일 실험 키트</a> · <a href="https://github.com/pinuna/conditionmun">GitHub 저장소 pinuna/conditionmun</a></p>
+    <p class="footer-links"><a href="../../how/">호출 코드와 계산식</a> · <a href="../../lab/">증거 자료</a> · <a href="../../kit/">3일 실험 키트</a> · <a href="../../watch/">내 1위 찜</a> · <a href="https://github.com/pinuna/conditionmun">GitHub 저장소 pinuna/conditionmun</a></p>
   </div>
 </footer>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="../../assets/conditions.js?v=15" defer></script>
 <script src="../../assets/lab_data.js?v=15" defer></script>
 <script src="../../assets/kit_data.js?v=15" defer></script>
-<script src="../../assets/switch_data.js?v=15" defer></script>
 <script src="../../assets/app.js?v=15" defer></script>
 <script src="../../assets/lab.js?v=15" defer></script>
 <script src="../../assets/kit.js?v=15" defer></script>
-<script src="../../assets/switch.js?v=15" defer></script>
+<script src="../../assets/watch_data.js?v=15" defer></script>
 <script src="../../assets/watch.js?v=15" defer></script>
 </body>
 </html>

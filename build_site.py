@@ -147,95 +147,6 @@ SWITCH_PAIRS = {
     "services-health-dental": ["health-dental-best-general", "dental-network-brands-affordable"],
 }
 
-
-def switch_pair_for(t: dict) -> tuple[dict, dict]:
-    pair = SWITCH_PAIRS.get(t["key"])
-    if pair:
-        a = next((c for c in t["conditions"] if c["slug"] == pair[0]), None)
-        b = next((c for c in t["conditions"] if c["slug"] == pair[1]), None)
-        if a and b:
-            return a, b
-    cs = t["conditions"]
-    return cs[0], cs[1]
-
-
-def switch_counts(t: dict, a: dict, b: dict) -> tuple[int, int]:
-    """두 조건 사이에서 1위가 바뀐 AI 수 / 1위를 꼽은 AI 수."""
-    ta = LAB[t["key"]][a["slug"]]["model_top"]
-    tb = LAB[t["key"]][b["slug"]]["model_top"]
-    compared = [m for m in PANEL_ORDER if ta.get(m) is not None or tb.get(m) is not None]
-    flips = sum(1 for m in compared if ta.get(m) != tb.get(m))
-    return flips, len(compared)
-
-
-def sw_rows_html(t: dict, a: dict, b: dict, side: str = "a") -> str:
-    ta = LAB[t["key"]][a["slug"]]["model_top"]
-    tb = LAB[t["key"]][b["slug"]]["model_top"]
-    rows = []
-    for m in PANEL_ORDER:
-        cur = (ta if side == "a" else tb).get(m)
-        oth = (tb if side == "a" else ta).get(m)
-        changed = ta.get(m) != tb.get(m)
-        badge = '<span class="sw-badge">바뀜</span>' if changed else '<span class="sw-badge same">그대로</span>'
-        other_html = f'<span class="sw-other">다른 쪽: {e(oth) if oth else "1위 없음"}</span>' if (cur or oth) else ""
-        rows.append(
-            f'<li class="sw-row"><span class="sw-m"><i style="background:{e(PANEL.get(m, "#6f665b"))}"></i>{e(m)}</span>'
-            f'<span class="sw-v">{e(cur) if cur else "1위 후보 없음"}{badge}{other_html}</span></li>')
-    return "".join(rows)
-
-
-def build_switch_widget(t: dict, *, base: str, heading: str = "조건 스위치") -> str:
-    """조건 스위치: 왼쪽 조건 ↔ 오른쪽 조건을 넘기면 6곳 AI의 1위가 바뀐다."""
-    a, b = switch_pair_for(t)
-    flips, compared = switch_counts(t, a, b)
-    chips = "".join(
-        f'<button type="button" class="sw-topic{" on" if x["key"] == t["key"] else ""}" data-sw-topic="{e(x["key"])}" aria-pressed="{"true" if x["key"] == t["key"] else "false"}">{e(x["name"])}</button>'
-        for x in DATA["topics"])
-    def opts(topic):
-        return "".join(f'<option value="{e(c["slug"])}"{" selected" if c["slug"] == a["slug"] else ""}>{e(c["label"])}</option>' for c in topic["conditions"])
-    def opts_b(topic):
-        return "".join(f'<option value="{e(c["slug"])}"{" selected" if c["slug"] == b["slug"] else ""}>{e(c["label"])}</option>' for c in topic["conditions"])
-    dday = f' · 다음 새 측정 주까지 <b>D-{NEXT_WEEK_D}</b>' if NEXT_WEEK_D is not None else ""
-    return f"""<section class="sw" data-sw data-topic="{e(t['key'])}" data-a="{e(a['slug'])}" data-b="{e(b['slug'])}" aria-label="조건 스위치">
-  <div class="sw-head"><h2 class="sw-title">{e(heading)}</h2><p class="sw-sub">조건을 하나 넘기면 6곳 AI의 1위가 바뀝니다 · 누르면 왼쪽↔오른쪽</p></div>
-  <div class="sw-topics" role="group" aria-label="주제 고르기">{chips}</div>
-  <div class="sw-pickers">
-    <label class="sw-pick"><span>왼쪽 조건</span><select data-sw-a aria-label="왼쪽 조건">{opts(t)}</select></label>
-    <label class="sw-pick"><span>오른쪽 조건</span><select data-sw-b aria-label="오른쪽 조건">{opts_b(t)}</select></label>
-  </div>
-  <div class="sw-stage">
-    <div class="sw-side on" data-sw-side="a"><span class="sw-side-k">왼쪽</span><strong class="sw-side-name" data-sw-a-name>{e(a['label'])}</strong></div>
-    <button type="button" class="sw-toggle" role="switch" aria-checked="false" aria-label="왼쪽 조건과 오른쪽 조건 넘기기" data-sw-toggle><span class="sw-knob"></span></button>
-    <div class="sw-side" data-sw-side="b"><span class="sw-side-k">오른쪽</span><strong class="sw-side-name" data-sw-b-name>{e(b['label'])}</strong></div>
-  </div>
-  <p class="sw-count" data-sw-count><b>{compared}곳 중 {flips}곳</b>의 1위가 바뀝니다</p>
-  <ul class="sw-rows" data-sw-rows>{sw_rows_html(t, a, b, 'a')}</ul>
-  <p class="sw-q" data-sw-q>“{e(a['text'])}” ↔ “{e(b['text'])}”</p>
-  <p class="sw-acts">
-    <button type="button" class="btn btn-primary small" data-sw-copy="a">왼쪽 질문 복사</button>
-    <button type="button" class="btn small" data-sw-copy="b">오른쪽 질문 복사</button>
-    <a class="btn small" data-sw-link="a" href="{base}c/{e(a['slug'])}/">왼쪽 관찰 시트 →</a>
-    <a class="btn small" data-sw-link="b" href="{base}c/{e(b['slug'])}/">오른쪽 관찰 시트 →</a>
-  </p>
-  <p class="sw-note">측정 주 <b>{e(WEEK)}</b>{dday} · <a href="{base}watch/">찜한 1위가 다음 주에도 1위인지 보기 →</a> · <a href="{base}watch/#ics">일요일 9시 알림(.ics)</a></p>
-</section>"""
-
-
-def build_switch_data_js():
-    topics = []
-    for t in DATA["topics"]:
-        conds = []
-        for c in t["conditions"]:
-            m = LAB[t["key"]][c["slug"]]
-            conds.append({"slug": c["slug"], "label": c["label"], "text": c["text"], "model_top": m["model_top"]})
-        a, b = switch_pair_for(t)
-        topics.append({"key": t["key"], "name": t["name"], "conditions": conds, "pair": [a["slug"], b["slug"]]})
-    payload = {"week": WEEK, "nextWeek": NEXT_WEEK, "today": TODAY.isoformat(),
-               "panel": PANEL_ORDER, "colors": PANEL, "topics": topics,
-               "history": {"weeks": HIST_WEEKS, "top": HIST_TOP}}
-    out = ROOT / "assets" / "switch_data.js"
-    out.write_text("window.CM_SWITCH = " + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
-
 # 상황 프리셋: 주제마다 2개 (첫 번째가 기본)
 PRESETS = {
     "products-food-wine": [
@@ -390,7 +301,7 @@ def layout(*, title: str, desc: str, canonical: str, base: str, content: str, na
 <meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{e(canonical)}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="조건문 — 조건 스위치">
+<meta property="og:site_name" content="조건문 — 결정 전 3일 실험 키트">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}">
@@ -410,8 +321,8 @@ def layout(*, title: str, desc: str, canonical: str, base: str, content: str, na
   <div class="topbar-inner">
     <a class="brand" href="{base}">조건문<span class="brand-dot">.</span></a>
     <nav class="topnav" aria-label="주요 메뉴">
-      <a class="topnav-link" href="{base}" {cur("home")}>주제</a>
-      <a class="topnav-link" href="{base}watch/"{cur("watch")}>내 1위 찜</a>
+      <a class="topnav-link" href="{base}kit/"{cur("kit")}>3일 키트</a>
+      <a class="topnav-link" href="{base}"{cur("home")}>주제</a>
       <a class="topnav-link" href="{base}notes/"{cur("notes")}>내 일지 <span class="pill" id="notesCount" aria-label="저장한 기록 수">0</span></a>
       <a class="topnav-link" href="{base}lab/"{cur("lab")}>증거 자료</a>
     </nav>
@@ -422,23 +333,22 @@ def layout(*, title: str, desc: str, canonical: str, base: str, content: str, na
 </main>
 <footer class="site-footer">
   <div class="wrap">
-    <p class="footer-brand">조건문 <span>— 조건 스위치 · 1위는 조건이 바꾸고, 일주일이면 바뀝니다 · 만든 사람 김서현</span></p>
+    <p class="footer-brand">조건문 <span>— 결정 전 3일, AI에게 차례로 물어볼 질문 카드 3장 · 만든 사람 김서현</span></p>
     <p class="footer-note">질문·후보·인용문·출처는 모두 <a href="https://www.genrank.com/ko-kr">GenRank.com</a> 공개 API v2(한국 인덱스) 응답에서 계산했습니다. 화면의 숫자는 이 응답으로 이 사이트가 계산한 값입니다. AI가 추천한 순위는 품질이나 판매 순위가 아닙니다.</p>
     <p class="footer-api fine">이 화면의 값은 GenRank.com API v2 <code>/questions/results</code> · <code>/questions/{{slug}}/results?week=</code> · <code>/categories/{'{key}'}/questions</code> · <code>/categories/{'{key}'}/rankings</code> 응답에서 계산했습니다 (<a href="{base}how/">호출 코드와 계산식 보기 →</a>)</p>
     <p class="footer-meta">측정 주 {e(WEEK)} (한국 인덱스 주간) · 방법론 v{e(METHOD)}{(" · 다음 측정 주 " + e(NEXT_WEEK)) if NEXT_WEEK else ""} · 매주 월요일 10:00 KST 갱신 · 조건 질문 {won(STATS["conditions"])}개 · 주제 {won(STATS["topics"])}개 · 스냅샷 {e(GEN)}</p>
     <p class="live-check" id="liveCheck" role="status" aria-live="polite">스냅샷 확인 중…</p>
-    <p class="footer-links"><a href="{base}how/">호출 코드와 계산식</a> · <a href="{base}lab/">증거 자료</a> · <a href="{base}watch/">내 1위 찜</a> · <a href="{base}kit/">3일 실험 키트</a> · <a href="https://github.com/pinuna/conditionmun">GitHub 저장소 pinuna/conditionmun</a></p>
+    <p class="footer-links"><a href="{base}how/">호출 코드와 계산식</a> · <a href="{base}lab/">증거 자료</a> · <a href="{base}kit/">3일 실험 키트</a> · <a href="{base}watch/">내 1위 찜</a> · <a href="https://github.com/pinuna/conditionmun">GitHub 저장소 pinuna/conditionmun</a></p>
   </div>
 </footer>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="{base}assets/conditions.js?v={V}" defer></script>
 <script src="{base}assets/lab_data.js?v={V}" defer></script>
 <script src="{base}assets/kit_data.js?v={V}" defer></script>
-<script src="{base}assets/switch_data.js?v={V}" defer></script>
 <script src="{base}assets/app.js?v={V}" defer></script>
 <script src="{base}assets/lab.js?v={V}" defer></script>
 <script src="{base}assets/kit.js?v={V}" defer></script>
-<script src="{base}assets/switch.js?v={V}" defer></script>
+<script src="{base}assets/watch_data.js?v={V}" defer></script>
 <script src="{base}assets/watch.js?v={V}" defer></script>
 </body>
 </html>
@@ -702,7 +612,7 @@ def build_findings() -> str:
       </li>
       <li>
         <p class="f-head"><span class="f-num">{AVG_FLIPS}<small>/{AVG_PAIR_N}</small></span><span class="f-title">조건 하나를 바꾸면 6곳 중 평균 {AVG_FLIPS}곳의 1위가 바뀝니다</span></p>
-        <p class="f-body">같은 주제 안의 조건 두 개를 견준 <b>{N_PAIRS}쌍</b>에서, 1위 후보를 꼽은 AI 6곳 중 평균 <b>{AVG_FLIPS}곳</b>의 1위가 다른 곳으로 바뀌었습니다. 와인 <a href="{e(ab_url(wine, gift, conv))}">‘부모님 선물’ ↔ ‘편의점에서’</a>는 6곳 모두 1위가 바뀌고 함께 오른 후보는 0곳이었습니다. 첫 화면 <a href="#sw">조건 스위치</a>에서 직접 넘겨 보세요.</p>
+        <p class="f-body">같은 주제 안의 조건 두 개를 견준 <b>{N_PAIRS}쌍</b>에서, 1위 후보를 꼽은 AI 6곳 중 평균 <b>{AVG_FLIPS}곳</b>의 1위가 다른 곳으로 바뀌었습니다. 와인 <a href="{e(ab_url(wine, gift, conv))}">‘부모님 선물’ ↔ ‘편의점에서’</a>는 6곳 모두 1위가 바뀌고 함께 오른 후보는 0곳이었습니다. 첫 화면 <a href="lab/">증거 자료</a>와 <a href="ab/">비교 노트</a>에서 조건별로 직접 확인할 수 있습니다.</p>
       </li>
       <li>
         <p class="f-head"><span class="f-num">{common_q}<small>개</small></span><span class="f-title">6곳 AI가 같은 질문에 함께 인용한 출처 도메인은 0개 (4주 내내)</span></p>
@@ -877,59 +787,82 @@ def build_watch_page() -> str:
 
 def build_home(topics) -> str:
     t0 = TOPIC_BY_KEY["products-food-wine"]
-    widget = build_switch_widget(t0, base="./", heading="조건 스위치")
+    widget = build_kit_widget(t0, base="./", heading="내 3일 실험 키트 만들기",
+                              sub="① 결정할 주제 ② 내 상황 조건 1~3개 ③ 결정하는 날을 고르면 Day 1·2·3 질문 카드와 참고 증거, 3일 일정(.ics), 결정 카드가 만들어집니다",
+                              show_kit_link=True)
+
     rows = []
     for i, t in enumerate(topics, 1):
         conds = " · ".join(c["label"] for c in t["conditions"])
-        a, b = switch_pair_for(t)
-        fl, nc = switch_counts(t, a, b)
         rows.append(f"""      <li class="topic-li">
         <a class="topic-row" href="t/{e(t['key'])}/">
           <span class="topic-idx" aria-hidden="true">{i:02d}</span>
           <span class="topic-main"><span class="topic-name">{e(t['name'])}</span><span class="topic-hook">{e(t.get('hook',''))}</span></span>
           <span class="topic-conds">{e(conds)}</span>
-          <span class="topic-more">조건 질문 {len(t['conditions'])}개 · 스위치 {fl}/{nc}곳 1위 바뀜 →</span>
+          <span class="topic-more">조건 질문 {len(t['conditions'])}개 · 3일 키트 →</span>
         </a>
-        <p class="topic-links"><a href="c/{e(a['slug'])}/">‘{e(a['label'])}’ 관찰 시트 →</a> · <a href="{e(t['url'])}">GenRank.com {e(t['name'])} 순위 ↗</a></p>
+        <p class="topic-links"><a href="kit/{e(t['key'])}/">‘{e(t['name'])}’ 3일 키트 예시 보기 →</a> · <a href="{e(t['url'])}">GenRank.com {e(t['name'])} 순위 ↗</a></p>
       </li>""")
 
     ex_alts0 = [c for c in t0["conditions"] if c["label"] in ("화이트", "레드", "입문자")]
     ex_alt_links0 = " · ".join(f'<a href="c/{e(c["slug"])}/">{e(c["label"])}</a>' for c in ex_alts0)
     content = f"""<div class="wrap page">
   <section class="hero">
-    <p class="kicker">조건문 — 조건 스위치 · GenRank.com 개발 트랙 0218</p>
-    <h1>조건 한 칸 넘기면,<br>AI 1위가 바뀝니다<span class="accent">.</span></h1>
-    <p class="lead">6곳 AI가 53개 조건 질문에 답한 <strong>4주 기록</strong>. 조건을 바꾸면 6곳 중 평균 <strong>5.65곳</strong>의 1위가 바뀌고, 같은 AI도 다음 주에 1위의 <strong>{round(100 - WS.get('same_pct', 0))}%</strong>를 바꿉니다.</p>
-    <p class="q-actions hero-acts"><a class="btn btn-primary" href="#sw">조건 스위치 넘겨 보기</a> <a class="btn" href="#watch">내 1위 찜하기</a></p>
+    <p class="kicker">조건문 — 결정 전 3일 실험 키트 · GenRank.com 개발 트랙 0218</p>
+    <h1>결정 전 3일,<br>AI에게 이렇게 물어보세요<span class="accent">.</span></h1>
+    <p class="lead">부모님 선물 와인 한 병, 겨울방학 아이와 갈 숙소 — 결정을 앞두고 AI에게 뭐라고 물을지 막막할 때. 내 상황을 <strong>조건</strong>으로 적으면 <strong>3일 질문 카드 3장</strong>(Day 1→2→3)과 .ics 일정, <strong>‘내 조건 결정 카드’</strong>가 만들어집니다. 같은 질문에 GenRank.com이 6곳 AI에게 실제로 받은 답을 <strong>참고 증거</strong>로 붙였습니다.</p>
+    <p class="q-actions hero-acts"><a class="btn btn-primary" href="#kit">내 3일 실험 키트 만들기</a> <a class="btn" href="#findings">이번 주 GenRank 발견 보기</a></p>
+    <ol class="day-strip" aria-label="3일 흐름">
+      <li><span class="ds-no">Day 1</span><span class="ds-name">그냥 물어보기</span><span class="ds-when">D-3</span></li>
+      <li><span class="ds-no">Day 2</span><span class="ds-name">조건 붙여 묻기</span><span class="ds-when">D-2</span></li>
+      <li><span class="ds-no">Day 3</span><span class="ds-name">조건 하나 바꿔 묻기</span><span class="ds-when">D-1</span></li>
+      <li class="ds-final"><span class="ds-no">결정일</span><span class="ds-name">내 조건 결정 카드</span><span class="ds-when">D</span></li>
+    </ol>
+    <p class="hero-note fine">조건 질문 {won(STATS['conditions'])}개 · 주제 {won(STATS['topics'])}개 · 측정 주 <b>{e(WEEK)}</b>{(' · 다음 측정 주 ' + e(NEXT_WEEK) + '까지 D-' + str(NEXT_WEEK_D)) if NEXT_WEEK else ''} · GenRank.com API v2 응답(<code>/questions/results</code>·<code>/categories/{{key}}/questions</code>·<code>/rankings</code>)에서 계산</p>
   </section>
 
-  <div id="sw" class="home-widget">{widget}</div>
+  <div id="kit" class="home-widget">{widget}</div>
+  <p class="hero-note2 fine home-widget-note">매일 저녁 8시 <strong>.ics 일정</strong>으로 다시 열게 됩니다 — 3일에 걸쳐 내 AI 답을 기록하면 마지막 날 결정 카드로 정리됩니다. · 후보를 <strong>찜</strong>하면 매주 일요일 9시에 “아직 1위인지” 4주 도장 줄로 확인합니다.</p>
+
+  <section class="block" aria-label="측정되지 않은 조건 입력 안내">
+    <h2 class="sec-title">측정되지 않은 조건을 입력하면 이렇게 안내합니다
+      <span class="sel">GenRank.com이 이번 주에 물어본 조건이 아닌 상황을 적었을 때 — 빈 화면을 두지 않고 가까운 대안 조건을 건넵니다</span>
+    </h2>
+    <div class="empty-note show" role="status">
+      <b>‘비건 와인’은 아직 6곳 AI에게 물어본 조건이 없습니다.</b>
+      이번 주 측정에는 53개 조건 질문만 있습니다. 대신 가까운 조건을 실험해 보세요: {ex_alt_links0}
+    </div>
+    <p class="fine">키트 입력칸에 ‘비건 와인’처럼 측정되지 않은 상황을 넣으면 같은 안내가 화면에 나타나고, 누르면 그 조건으로 키트를 다시 만듭니다. 조건을 하나도 고르지 않고 누르면 “조건을 하나 이상 골라 주세요.”라고 안내합니다. (<code>assets/kit.js</code> 빈 결과 안내 처리, <code>tests/test_data.py</code> 확인)</p>
+  </section>
 
 {build_findings()}
 
 {build_watch_section()}
 
-  <section class="block" aria-label="측정되지 않은 조건 입력 안내">
-    <h2 class="sec-title">측정되지 않은 조건을 입력하면 이렇게 안내합니다
-      <span class="sel">GenRank.com이 이번 주에 물어본 조건이 아닌 상황을 적으면 — 빈 화면을 두지 않고 가까운 대안 조건을 건넵니다</span>
+  <section class="section" aria-label="3일 키트 쓰는 순서">
+    <h2 class="sec-title">3일 키트, 이렇게 씁니다
+      <span class="sel">3일 동안 다시 열어 기록합니다 — 하루 저녁 5분, 질문을 복사해 내 ChatGPT·Claude·Gemini에 붙여넣고 답을 기록합니다</span>
     </h2>
-    <div class="empty-note show" role="status">
-      <b>‘비건 와인’은 아직 6곳 AI에게 물어본 조건이 없습니다.</b>
-      이번 주 측정에는 53개 조건 질문만 있습니다. 대신 가까운 조건을 스위치로 넘겨 보세요: {ex_alt_links0}
-    </div>
-    <p class="fine">조건 스위치의 조건 고르기에서 측정되지 않은 조건을 찾으면 같은 안내가 나타나고, 가까운 조건으로 바꿉니다. 조건이 같은 쪽을 고르면 “왼쪽과 오른쪽 조건이 같습니다 — 다른 조건을 고르세요.”라고 안내합니다. (<code>assets/switch.js</code> 빈 결과 안내, <code>tests/test_data.py</code> 확인)</p>
+    <ol class="howto-list">
+      <li><b>Day 1 · 그냥 물어보기</b> — 조건 없이 “{e(t0['name'])} 추천해 줘”를 물어 기준선을 받습니다. 위 참고 증거의 GenRank 종합 순위와 비교해 보세요.</li>
+      <li><b>Day 2 · 조건 붙여 묻기</b> — 내가 말한 조건을 붙인 질문을 물어 봅니다. GenRank.com이 6곳 AI에게 실제로 물은 같은 질문의 후보·인용문·인용 출처가 참고 증거로 붙어 있습니다.</li>
+      <li><b>Day 3 · 조건 하나 바꿔 묻기</b> — 조건 하나만 바꿔 다시 물어 봅니다. GenRank 기록에 6곳 중 몇 곳의 1위가 바뀌는지 함께 적어 두었습니다.</li>
+      <li><b>결정하는 날</b> — 기록을 모아 ‘내 조건 결정 카드’(PNG)를 저장하고, ‘내 최종 선택’을 적어 결정을 마칩니다. 3일 일정은 .ics로 캘린더에 들어갑니다.</li>
+    </ol>
   </section>
 
-  <section class="section" aria-label="3일 실험 키트로 이어 가기">
-    <h2 class="sec-title">조건을 넘겨 본 다음 — 3일 실험 키트
-      <span class="sel">스위치로 ‘이 조건이면 1위가 바뀐다’를 확인했으면, 3일 동안 내 AI에게 차례로 물어 기록합니다</span>
-    </h2>
-    <p class="sub"><a class="btn" href="kit/">3일 실험 키트 만들기 →</a> <span class="fine">Day 1 그냥 묻기 → Day 2 조건 붙여 묻기 → Day 3 조건 하나 바꿔 묻기 · .ics 일정 · 결정 카드 PNG · 공유 주소</span></p>
+{build_kit_people()}
+
+  <section class="ledger" aria-label="이번 스냅샷 숫자">
+    <p class="ledger-row"><span class="lnum">{won(STATS['conditions'])}</span><span class="ltext">GenRank.com이 6곳 AI에게 실제로 물은 <strong>조건 질문</strong> · {won(STATS['topics'])}개 주제</span></p>
+    <p class="ledger-row"><span class="lnum">{won(STATS['overall_absent'])}<small>/{won(STATS['conditions'])}</small></span><span class="ltext">조건에서, GenRank 종합 1위 브랜드가 6곳 AI의 답변에 <strong>한 번도</strong> 나오지 않았습니다</span></p>
+    <p class="ledger-row"><span class="lnum">{N_DOMAINS}</span><span class="ltext">AI 답변이 인용한 <strong>출처 도메인</strong> (총 {won(TOTAL_SRC)}건 · 최다 blog.naver.com)</span></p>
+    <p class="ledger-row"><span class="lnum">{won(STATS['distinct_top'])}</span><span class="ltext">조건마다 6곳 AI가 1위로 꼽은 서로 다른 후보</span></p>
   </section>
 
 {build_home_preview()}
   <section class="section">
-    <h2 class="sec-title">주제별 조건 스위치</h2>
+    <h2 class="sec-title">주제별 3일 키트</h2>
     <ol class="topic-list">
 {''.join(rows)}
     </ol>
@@ -938,25 +871,24 @@ def build_home(topics) -> str:
   <section class="howto" aria-label="만든 사람의 관점">
     <h2>만든 사람의 관점 — 조건문 연구 노트</h2>
     <ol>
-      <li>AI는 <strong>조건을 말하지 않으면 ‘평균의 답’</strong>을 하고, 조건을 말하면 <strong>‘각자의 답’</strong>을 합니다. 그래서 질문 카드보다 먼저, 조건을 한 칸 넘기면 6곳의 1위가 실제로 바뀌는 <strong>조건 스위치</strong>를 첫 화면에 두었습니다.</li>
-      <li>같은 질문을 같은 AI에게 <strong>다음 주에 다시</strong> 하면 1위의 {round(100 - WS.get('same_pct', 0))}%가 바뀝니다(4주 기록). 그래서 ‘AI 1위’는 이번 주까지만 유효하고, <strong>찜한 1위</strong>는 매주 일요일 9시에 다시 확인해야 합니다.</li>
-      <li>53개 조건 질문 318개 답변 중 <strong>‘취소·환불’을 말한 답은 {RS.get('cancel_refund_answers', 0)}편</strong>, 6곳이 <strong>같이 인용한 출처 도메인은 0개</strong>였습니다. ‘검색 1위’와 ‘AI의 답’은 다르고, 조건을 붙이면 더 달라집니다.</li>
+      <li>AI는 <strong>조건을 말하지 않으면 ‘평균의 답’</strong>을 하고, 조건을 말하면 <strong>‘각자의 답’</strong>을 한다고 봅니다. 그래서 순위표를 보여 주는 대신, 3일 동안 AI에게 차례로 물어볼 질문을 드립니다.</li>
+      <li>Day 1에 기준선(그냥 묻기)을 받고 → Day 2에 내 조건을 붙여 묻고 → Day 3에 조건 하나를 바꿔 물으면, <strong>같은 AI라도 답이 어떻게 달라지는지</strong> 내 눈으로 볼 수 있습니다.</li>
+      <li>이번 주 53개 조건 질문 중 <strong>{STATS['overall_absent']}개</strong>에서 조건 없는 종합 1위가 6곳 답변에 한 번도 나오지 않았고, 6곳 AI가 같은 후보를 1위로 꼽은 조건은 <strong>{len(CONSENSUS6)}개</strong>뿐이었습니다. ‘검색 1위’와 ‘AI의 답’은 다르고, 조건을 붙이면 더 달라집니다.</li>
     </ol>
     <p class="fine"><a href="how/">호출 코드와 계산식 · API 응답으로 이 화면을 만드는 방법 보기 →</a></p>
   </section>
 
   <p class="fine home-fine">출처: GenRank.com · 측정 주 {e(WEEK)} · 방법론 v{e(METHOD)} · 이 화면의 숫자는 모두 GenRank.com API v2 응답에서 계산했습니다.</p>
 </div>"""
-    jsonld = json.dumps({"@context": "https://schema.org", "@type": "WebSite", "name": "조건문 — 조건 스위치",
+    jsonld = json.dumps({"@context": "https://schema.org", "@type": "WebSite", "name": "조건문 — 결정 전 3일 실험 키트",
                          "url": SITE,
-                         "description": "조건 한 칸을 넘기면 6곳 AI의 1위가 바뀐다는 것을 보여 주는 조건 스위치와, 4주 주간 1위 기록·찜한 1위 생존 확인·3일 실험 키트. GenRank.com이 6곳 AI에게 실제로 물은 조건 질문 53개의 답으로 계산합니다.",
+                         "description": "결정 전 3일, AI에게 차례로 물어볼 질문 카드 3장과 기록 일지·.ics 일정·내 조건 결정 카드를 만들어 주는 결정 도우미. GenRank.com이 6곳 AI에게 실제로 물은 조건 질문 53개의 답을 참고 증거로 보여 줍니다.",
                          "inLanguage": "ko"}, ensure_ascii=False)
     return layout(
         jsonld=jsonld,
-        title="조건문 — 조건 스위치 | 조건 한 칸 넘기면 AI 1위가 바뀝니다",
-        desc="조건 하나를 바꾸면 6곳 AI 중 평균 5.65곳의 1위가 바뀌고, 같은 AI도 다음 주에 1위의 64%를 바꿉니다. 첫 화면 조건 스위치로 6곳 AI의 1위 변화를 넘겨 보고, 찜한 1위의 4주 생존 도장과 일요일 9시 알림(.ics)을 받으세요. GenRank.com API v2 응답 기반.",
+        title="조건문 — 결정 전 3일 실험 키트 | 결정 전 3일, AI에게 이렇게 물어보세요",
+        desc="결정 전 3일, AI에게 차례로 물어볼 질문 카드 3장(그냥 묻기·조건 붙여 묻기·조건 하나 바꿔 묻기)과 내 AI 답 기록, 3일 일정(.ics), 내 조건 결정 카드(PNG)를 만들어 주는 결정 도우미. GenRank.com이 6곳 AI에게 실제로 물은 조건 질문 53개의 답을 참고 증거로 보여 줍니다. 출처: GenRank.com",
         canonical=SITE, base="./", content=content, nav="home")
-
 
 
 # ── 3일 키트 페이지 (/kit/) ────────────────────────────────────────────
@@ -1098,7 +1030,9 @@ def build_topic(t: dict) -> str:
     all_html = "".join(
         f'<li><a href="{e(ab_url(t, a, b, "../../"))}">‘{e(a["label"])}’ vs ‘{e(b["label"])}’</a> — {d["n_compared"]}곳 중 {d["flips"]}곳 1위 바뀜 · 공통 {len(d["common"])}곳</li>'
         for fl, co, a, b, d in sorted(pairs, key=lambda x: (-x[0], x[1], x[2]["label"])))
-    widget = build_switch_widget(t, base="../../", heading=f"{t['name']} — 조건 스위치")
+    widget = build_kit_widget(t, base="../../", sel_slugs=[c["slug"] for c in preset_conditions(t, 0)],
+                              heading=f"{t['name']} — 3일 실험 키트 만들기",
+                              sub="이 주제의 조건을 1~3개 고르거나, 다른 주제로 바꿔 나만의 키트를 만들어 보세요")
 
     content = f"""<div class="wrap page">
   <a class="back" href="../../">← 주제 전체</a>
@@ -1809,10 +1743,10 @@ def build_how():
   <p class="lead">조건문의 모든 질문·후보·인용문·인용 출처는 GenRank.com 공개 API v2(한국 인덱스) 응답에서 계산했습니다. 이 페이지에는 <code>snapshot.py</code>의 실제 호출 코드, 인용 출처(citations)를 읽는 코드, 3일 키트의 세 질문을 고르는 코드, 민감도 지수 계산식이 그대로 있습니다.</p>
 
   <section class="how-block">
-    <h2>0. v8 조건 스위치 · 4주 주간 1위 기록 — <code>snapshot.py</code></h2>
-    <p>조건 스위치의 “6곳 중 5곳의 1위가 바뀝니다”는 <code>lab_metrics.py</code>의 <code>ab_diff</code>가 두 조건의 <code>model_top</code>(AI별 1위 후보)을 견줘 계산합니다. “같은 질문·같은 AI인데 다음 주에 1위의 64%가 바뀝니다”는 GenRank.com API v2 <code>/runs</code>로 완료된 최근 4주를 확인하고, <code>/questions/{{slug}}/results?week=</code>로 53개 질문의 4주 응답을 받아 응답의 <code>entities</code> rank 1(그 AI가 꼽은 1위)을 주별로 비교한 값입니다. 같은 응답의 <code>citations</code>에서 “6곳이 함께 인용한 출처 도메인 0개 · 인용의 42%가 네이버”를, <code>response_text</code>에서 “취소·환불을 말한 답 1편”을 셉니다. 결과는 <code>data/history.json</code>과 <code>data/data.json</code>의 <code>meta.weekly_stats</code>·<code>meta.response_stats</code>에 저장됩니다.</p>
-    <pre class="code"><code>{e(HIST_SNIPPET)}</code></pre>
-    <p class="fine">파일: <a href="../snapshot.py">snapshot.py</a> · <a href="../data/history.json">data/history.json</a> · <a href="../assets/switch.js">assets/switch.js</a> · <a href="../assets/watch.js">assets/watch.js</a></p>
+    <h2>0. v9 주간 1위 기록 — <code>snapshot.py</code></h2>
+    <p>“같은 질문·같은 AI인데 다음 주에 1위의 64%가 바뀝니다”와 “내 1위 찜”의 4주 도장 줄은 GenRank.com API v2 <code>/runs</code>로 완료된 최근 4주를 확인하고, <code>/questions/{{slug}}/results?week=</code>로 53개 질문의 4주 응답을 받아 응답의 <code>entities</code> rank 1(그 AI가 꼽은 1위)을 주별로 비교한 값입니다. 같은 응답의 <code>citations</code>에서 “6곳이 함께 인용한 출처 도메인 0개 · 인용의 42%가 네이버”를, <code>response_text</code>에서 “취소·환불을 말한 답 1편”을 셉니다. 결과는 <code>data/history.json</code>과 <code>data/data.json</code>의 <code>meta.weekly_stats</code>·<code>meta.response_stats</code>에 저장됩니다.</p>
+    <pre class="code"><code>{hcode}</code></pre>
+    <p class="fine">파일: <a href="../snapshot.py">snapshot.py</a> · <a href="../data/history.json">data/history.json</a> · <a href="../assets/watch.js">assets/watch.js</a></p>
   </section>
 
   <section class="how-block">
@@ -1971,6 +1905,14 @@ def build_kit_data_js():
                "tiers": {name: desc for _, name, desc in L.TIERS}}
     out = ROOT / "assets" / "kit_data.js"
     out.write_text("window.CM_KIT = " + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
+
+
+def build_watch_data_js():
+    """내 1위 찜(watch.js)이 4주 도장 줄을 그릴 때 쓰는 데이터 (4주 주간 1위 기록)."""
+    payload = {"week": WEEK, "nextWeek": NEXT_WEEK, "today": TODAY.isoformat(),
+               "panel": PANEL_ORDER, "weeks": HIST_WEEKS, "top": HIST_TOP}
+    out = ROOT / "assets" / "watch_data.js"
+    out.write_text("window.CM_WATCH = " + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
 
 
 def _ics_date(day: date) -> str:
@@ -2180,13 +2122,13 @@ def main():
     build_conditions_js()
     build_lab_data_js()
     build_kit_data_js()
-    build_switch_data_js()
+    build_watch_data_js()
     build_example_ics()
     build_example_kit_ics()
     build_example_watch_ics()
     build_sitemap(topics)
     build_og_and_icon()
-    n = 2 + 1 + len(topics) + 4 + len(topics) + sum(len(t["conditions"]) for t in topics) + n_ab
+    n = 1 + 1 + len(topics) + 4 + len(topics) + sum(len(t["conditions"]) for t in topics) + n_ab
     print(f"· 정적 페이지 {n}개 생성 (홈 1 · 3일 키트 1+주제별 {len(topics)} · 주제 {len(topics)} · 조건 {sum(len(t['conditions']) for t in topics)} · 비교 노트 {n_ab} · 증거 자료 1 · 일지 1 · 찜 1 · how 1)")
 
 
