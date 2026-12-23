@@ -312,8 +312,10 @@ class SiteTest(unittest.TestCase):
 
     def test_widget_api_line_and_status_feedback(self):
         h = self.home
-        for needle in ['id="qpick"', 'id="apiText"', 'id="liveCheck"', "assets/cancel_data.js", "accommodations-best-hocance"]:
+        for needle in ['id="qpick"', 'id="apiText"', 'id="liveCheck"', "window.CANCEL_DATA", "accommodations-best-hocance",
+                       "function checkStatus", "function renderQpick", "max-width:480px", "핵심 결과 ②"]:
             self.assertIn(needle, h)
+        self.assertNotIn("['<option", h)
         js = (ROOT / "assets" / "cancel.js").read_text(encoding="utf-8")
         for needle in ["renderQpick", "checkStatus", "AbortController", "1500", "8000", "연결이 느려요", "다시 읽지 못했어요", "총요금을 넣으면"]:
             self.assertIn(needle, js)

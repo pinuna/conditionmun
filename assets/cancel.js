@@ -332,9 +332,7 @@
       box.className = "live-check is-warn";
     }
     if (typeof fetch !== "function") { fail(); return; }
-    var sc = document.querySelector('script[src*="assets/cancel.js"]');
-    var base = "";
-    if (sc) { var m = /^(.*)assets\/cancel\.js/.exec(sc.getAttribute("src") || ""); if (m) base = m[1]; }
+    var base = (document.body && document.body.getAttribute("data-base")) || "";
     fetch(base + "data/cancel.json", { signal: ctrl ? ctrl.signal : undefined, cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (j) {
@@ -349,6 +347,7 @@
   function init() {
     el.checkin = $("checkin"); el.amount = $("amount"); el.within24 = $("within24");
     el.verdict = $("verdict"); el.ladderWrap = $("ladderWrap"); el.savedList = $("savedList");
+    checkStatus();   // 모든 페이지에서 자료 확인(느림·실패 안내)을 실행한다
     if (!el.checkin) return;
     el.checkin.addEventListener("change", render);
     el.checkin.addEventListener("input", render);
@@ -398,7 +397,6 @@
     });
     renderSaved();
     if ($("qpick")) { $("qpick").addEventListener("change", renderQpick); renderQpick(); }
-    checkStatus();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();

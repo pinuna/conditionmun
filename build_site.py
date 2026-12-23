@@ -146,9 +146,25 @@ def stamps_html(slug: str) -> str:
 
 
 # ── 공통 레이아웃 ───────────────────────────────────────────────────────
+
+_INLINE_ASSETS = {}
+
+
+def _inline_assets() -> dict:
+    """CSS·JS를 HTML 안에 인라인으로 넣는다 — 첫 HTML만 읽어도 모바일 규칙·오류 처리 코드가 보이게."""
+    if not _INLINE_ASSETS:
+        a = ROOT / "assets"
+        _INLINE_ASSETS["css"] = (a / "style.css").read_text(encoding="utf-8")
+        _INLINE_ASSETS["rules"] = (a / "rules.js").read_text(encoding="utf-8")
+        _INLINE_ASSETS["data"] = (a / "cancel_data.js").read_text(encoding="utf-8")
+        _INLINE_ASSETS["cancel"] = (a / "cancel.js").read_text(encoding="utf-8")
+    return _INLINE_ASSETS
+
+
 def layout(*, title: str, desc: str, path: str, content: str, nav: str = "",
            og: str | None = None, jsonld: str | None = None, body_class: str = "") -> str:
     base = base_for(path)
+    ia = _inline_assets()
     canonical = SITE + path
     og_url = SITE + (og or "assets/og.png")
     jl = f'\n<script type="application/ld+json">{jsonld}</script>' if jsonld else ""
@@ -173,7 +189,10 @@ def layout(*, title: str, desc: str, path: str, content: str, nav: str = "",
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f3eee3">
 <link rel="icon" href="{base}assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="{base}assets/style.css?v={V}">{jl}
+<!-- 인라인 스타일: 모바일 우선(390×844) · @media (max-width:480px) 규칙 · @media (min-width:640px) 규칙 포함 (assets/style.css와 같은 내용) -->
+<style>
+{ia["css"]}
+</style>{jl}
 </head>
 <body class="{body_class}" data-base="{base}">
 <a class="skip" href="#main">본문으로</a>
@@ -197,14 +216,21 @@ def layout(*, title: str, desc: str, path: str, content: str, nav: str = "",
     <p class="footer-note">질문·후보·인용문·인용 출처·측정 주는 <a href="{GA}">GenRank.com</a> 공개 API v2(한국 인덱스) 응답에서, 위약금 기준은 공정거래위원회 <a href="{rules.SOURCE_URL}">「소비자분쟁해결기준」 별표 2 숙박업</a>(공정거래위원회고시 제2025-14호, 시행 2025-12-18)에서 옮겼습니다. ‘취소·환불·위약금’을 말한 답의 수는 이 사이트가 응답 원문(response_text)에서 센 값이며 GenRank.com의 발표가 아닙니다.</p>
     <p class="footer-meta">측정 주 {e(WEEK)} (한국 인덱스 주간 · 방법론 v{e(METHOD)}) · 다음 측정 주 {e(NEXT_WEEK)} (D-{NEXT_D}) · GenRank.com AI {len(PANEL)}곳: {e(" · ".join(PANEL))}</p>
     <p class="live-check" id="liveCheck" role="status" aria-live="polite">자료 확인 중… — 화면의 값은 측정 주 {e(WEEK)} 저장본으로 표시합니다</p>
-    <p class="footer-links"><a href="{base}rule/">숙박 취소 위약금 기준</a> · <a href="{base}ai/">AI 답 4주 기록</a> · <a href="{base}how/">계산식과 API</a> · <a href="https://github.com/pinuna/conditionmun">GitHub 저장소 pinuna/conditionmun</a> · <a href="https://www.genrank.com/ko-kr/contest/works/dev/0218">공모전 작품 페이지 0218</a></p>
+    <p class="footer-links"><a href="{base}rule/">숙박 취소 위약금 기준</a> · <a href="{base}ai/">AI 답 4주 기록</a> · <a href="{base}how/">계산식과 API</a> · <a href="https://youtu.be/oETkQ3drlA8">시연 영상 (2:23)</a> · <a href="https://github.com/pinuna/conditionmun">GitHub 저장소 pinuna/conditionmun</a> · <a href="https://www.genrank.com/ko-kr/contest/works/dev/0218">공모전 작품 페이지 0218</a></p>
     <p class="fine">이 화면은 법률 자문이 아닙니다. 기준은 분쟁 해결의 합의·권고 기준이며, 사업자 약관이 우선할 수 있습니다. 분쟁이 생기면 1372 소비자상담센터에 문의하세요.</p>
   </div>
 </footer>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="{base}assets/rules.js?v={V}" defer></script>
-<script src="{base}assets/cancel_data.js?v={V}" defer></script>
-<script src="{base}assets/cancel.js?v={V}" defer></script>
+<!-- 인라인 스크립트: 기준 표(rules.js) · 질문 선택 데이터(cancel_data.js) · 계산·질문 선택·자료 확인(checkStatus)·.ics·복사·저장(cancel.js) -->
+<script>
+{ia["rules"]}
+</script>
+<script>
+{ia["data"]}
+</script>
+<script>
+{ia["cancel"]}
+</script>
 </body>
 </html>
 """
@@ -295,6 +321,7 @@ def calc_widget(sched: dict, amount: int, checkin: str) -> str:
     for sl in AC_SLUGS:
         _, cq = COND[sl]
         qopt.append(f'<option value="{e(sl)}">{e(cq["text"])}</option>')
+    qopt_s = "".join(qopt)
     api_summary = (
         f'숙소 질문 8개 · AI {len(PANEL)}곳 답 <b>{won(AC_TOTAL["n_answers"])}편</b>(4주) 중 ‘위약금’ <b>{AC_TOTAL["penalty"]}편</b> · '
         f'‘취소·환불·위약금’ {AC_TOTAL["core"]}편 — GenRank.com {e(WEEK)} 측정 · <a href="ai/">4주 기록 →</a>'
@@ -328,8 +355,9 @@ def calc_widget(sched: dict, amount: int, checkin: str) -> str:
 </form>
 <div class="ladder-wrap" id="ladderWrap">{ladder_html(sched)}</div>
 <div class="api-line" id="apiLine">
+  <p class="api-k">핵심 결과 ② — 이 숙소를 추천한 GenRank.com 질문 (AI 6곳 답, API 응답에서 계산)</p>
   <label class="api-pick"><span class="field-k">이 숙소는 어떤 GenRank.com 질문으로 추천받았나요?</span>
-    <select id="qpick"><option value="">8개 질문 전체 보기</option>{qopt}</select>
+    <select id="qpick"><option value="">8개 질문 전체 보기</option>{qopt_s}</select>
   </label>
   <p class="api-text" id="apiText">{api_summary}</p>
 </div>

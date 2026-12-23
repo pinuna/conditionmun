@@ -18,7 +18,290 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f3eee3">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/style.css?v=17">
+<!-- 인라인 스타일: 모바일 우선(390×844) · @media (max-width:480px) 규칙 · @media (min-width:640px) 규칙 포함 (assets/style.css와 같은 내용) -->
+<style>
+/* 취소 마감 — 숙박 취소 위약금 계산
+   바탕 #f3eee3 · 종이 #fffdf8 · 잉크 #17140e · 붉은 도장 #c1272d · 괘선 #d9d0bd
+   흔한 AI 디자인(그라데이션·이모지·색 띠 카드·유리 상자)을 쓰지 않는다. */
+
+:root{
+  --paper:#f3eee3; --paper-2:#faf6ed; --card:#fffdf8;
+  --ink:#17140e; --muted:#6b6252; --line:#d9d0bd; --line-2:#b7ab92;
+  --red:#c1272d; --red-deep:#a31f25; --red-soft:#f4dfdb;
+  --sans:"Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.62;word-break:keep-all;overflow-wrap:anywhere}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{color:var(--red-deep)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+code{font-family:var(--mono);font-size:.92em;background:var(--paper-2);border:1px solid var(--line);padding:1px 5px;border-radius:4px}
+.skip{position:absolute;left:-999px;top:0;background:var(--ink);color:#fff;padding:8px 12px;z-index:99}
+.skip:focus{left:8px}
+.wrap{max-width:720px;margin:0 auto;padding:0 18px}
+
+/* 상단 */
+.topbar{position:sticky;top:0;z-index:20;background:rgba(243,238,227,.94);border-bottom:1px solid var(--line);backdrop-filter:saturate(1.1) blur(4px)}
+.topbar-inner{display:flex;align-items:center;justify-content:space-between;min-height:50px;gap:12px}
+.brand{font-weight:800;font-size:20px;letter-spacing:-.04em;text-decoration:none}
+.brand-dot{color:var(--red)}
+.topnav{display:flex;gap:16px;font-size:14px}
+.topnav-link{text-decoration:none;padding:10px 0;color:var(--muted)}
+.topnav-link[aria-current="page"],.topnav-link:hover{color:var(--ink);border-bottom:2px solid var(--red)}
+
+/* 히어로 */
+.hero{padding:24px 0 26px}
+.kicker{margin:0 0 10px;font-size:12.5px;font-weight:700;letter-spacing:.02em;color:var(--red)}
+h1{margin:0;font-size:clamp(34px,9.6vw,46px);line-height:1.08;letter-spacing:-.045em;font-weight:800}
+h1 .dot{color:var(--red)}
+.lead{margin:12px 0 16px;font-size:15.5px;line-height:1.6;color:#2b261c}
+.lead b{font-weight:800}
+.h2{font-size:23px;line-height:1.25;letter-spacing:-.03em;margin:34px 0 12px}
+.h3{font-size:18px;line-height:1.3;letter-spacing:-.02em;margin:28px 0 10px}
+.fine{font-size:12.8px;line-height:1.6;color:var(--muted)}
+.em{color:var(--red)}
+
+/* 계산기 */
+.calc{margin:0}
+.calc-row{display:grid;grid-template-columns:1.15fr .95fr;gap:8px}
+.field{display:block;background:var(--card);border:1px solid var(--line-2);border-radius:6px;padding:7px 10px 5px}
+.field-k{display:block;font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--muted)}
+.field input{width:100%;border:0;background:transparent;font:inherit;font-size:19px;font-weight:700;padding:0;margin:0;color:var(--ink);min-height:28px}
+.field input:focus{outline:none}
+.field:focus-within{border-color:var(--ink)}
+.chips{display:flex;gap:6px;margin:8px 0 10px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.chip{flex:0 0 auto;border:1px solid var(--line-2);background:transparent;border-radius:999px;padding:6px 11px;font:inherit;font-size:12.5px;color:var(--muted);cursor:pointer;min-height:32px}
+.chip.is-on{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+.verdict{border-top:2px solid var(--ink);border-bottom:1px solid var(--line);padding:10px 0 12px;position:relative}
+.v-when{margin:0;font-size:13px;font-weight:700;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.v-d{font-family:var(--mono);font-weight:600;color:var(--red)}
+.v-label{margin:8px 0 0;font-size:14.5px}
+.v-amount{margin:0;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.v-amount strong{font-size:clamp(42px,12.5vw,58px);line-height:1.02;letter-spacing:-.05em;font-weight:800;font-variant-numeric:tabular-nums}
+.v-amount span{font-size:14px;color:var(--muted)}
+.v-sub{margin:6px 0 0;font-size:13.5px;color:#2b261c}
+.v-next{margin:8px 0 0;padding-top:8px;border-top:1px dashed var(--line-2);font-size:14px;color:var(--red-deep)}
+.v-next b{font-weight:800}
+
+.calc-actions{display:flex;gap:6px;margin:10px 0 6px;flex-wrap:wrap}
+.btn{appearance:none;border:1px solid var(--ink);background:var(--card);color:var(--ink);border-radius:999px;padding:0 13px;min-height:44px;font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.btn:hover{background:var(--ink);color:#fff}
+.btn-ink{background:var(--ink);color:#fff}
+.btn-ink:hover{background:var(--red);border-color:var(--red)}
+.btn-sm{min-height:36px;font-size:13px}
+.check{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);padding:6px 0}
+.check input{width:18px;height:18px;accent-color:var(--red)}
+
+details.paste{margin:2px 0 6px;border-top:1px solid var(--line);padding-top:8px}
+details.paste summary{font-size:13px;color:var(--muted);cursor:pointer;min-height:30px;display:flex;align-items:center}
+details.paste textarea{width:100%;margin:6px 0;border:1px solid var(--line-2);border-radius:6px;background:var(--card);padding:8px;font:inherit;font-size:14px}
+.paste-msg{font-size:12.5px;color:var(--red-deep);margin:4px 0 0;min-height:1em}
+.calc-note{margin:6px 0 0;font-size:12.4px;line-height:1.55;color:var(--muted)}
+
+/* 단계 표 */
+.ladder-wrap{margin-top:12px}
+.ladder{width:100%;border-collapse:collapse;font-size:13px}
+.ladder thead th{font-size:11px;letter-spacing:.03em;color:var(--muted);text-align:left;border-bottom:1px solid var(--line-2);padding:5px 4px;font-weight:700}
+.ladder tbody th,.ladder tbody td{border-bottom:1px solid var(--line);padding:7px 4px;vertical-align:top}
+.ladder tbody th{font-family:var(--mono);font-size:12.4px;font-weight:600;white-space:nowrap}
+.ladder .lbl{display:block;font-family:var(--sans);font-weight:500;color:var(--muted);font-size:11.5px;white-space:normal}
+.ladder .st{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.ladder .won{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.ladder tr.past{color:var(--muted)}
+.ladder tr.now{background:var(--red-soft)}
+.ladder tr.now .st{color:var(--red-deep);font-weight:800}
+.ladder tr.now th{color:var(--ink)}
+
+.saved{margin:10px 0 0;border:1px solid var(--ink);border-radius:6px;padding:10px 12px;background:var(--card)}
+.saved h3{margin:0 0 6px;font-size:13px;letter-spacing:.02em}
+.saved-item{display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0;font-size:13.5px}
+.saved-item:first-of-type{border-top:0}
+.saved-item b{font-family:var(--mono)}
+.saved-item .s-meta{color:var(--muted);font-size:12.5px}
+.saved-item button{border:1px solid var(--line-2);background:transparent;border-radius:999px;padding:4px 9px;font:inherit;font-size:12px;cursor:pointer;min-height:32px}
+.saved-item button:hover{background:var(--ink);color:#fff}
+
+/* 섹션 */
+section{padding:6px 0}
+.missing{padding:34px 0 20px;border-top:2px solid var(--ink)}
+.missing h2,.against h2,.again h2{font-size:clamp(26px,7.4vw,34px);line-height:1.16;letter-spacing:-.04em;margin:0 0 12px;font-weight:800}
+.missing h2 em,.against h2 em,.again h2 em{font-style:normal;color:var(--red)}
+.sub{font-size:14.5px;margin:0 0 14px}
+.figs{display:grid;grid-template-columns:repeat(2,1fr);gap:0;border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2);margin:14px 0 10px}
+.fig{padding:12px 10px 12px 0;border-bottom:1px solid var(--line)}
+.fig:nth-child(odd){border-right:1px solid var(--line);padding-right:10px}
+.fig b{display:block;font-size:clamp(38px,11vw,52px);line-height:1;letter-spacing:-.05em;font-weight:800;font-variant-numeric:tabular-nums}
+.fig span{display:block;font-size:12.3px;line-height:1.45;color:var(--muted);margin-top:6px}
+.fig-red b{color:var(--red)}
+
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-top:2px solid var(--ink);border-bottom:1px solid var(--line-2)}
+.qtable{width:100%;border-collapse:collapse;font-size:13px;min-width:0}
+.qtable thead th{text-align:left;font-size:11px;color:var(--muted);letter-spacing:.02em;padding:6px 6px 6px 0;border-bottom:1px solid var(--line-2);font-weight:700;vertical-align:bottom}
+.qtable tbody th,.qtable tbody td,.qtable tfoot th,.qtable tfoot td{border-bottom:1px solid var(--line);padding:9px 6px 9px 0;text-align:left;vertical-align:top}
+.qtable tbody th{font-weight:700;font-size:13.2px;line-height:1.4}
+.qtable tbody th a{text-decoration:none}
+.qtable tbody th a:hover{text-decoration:underline}
+.qtable tfoot th,.qtable tfoot td{border-bottom:0;border-top:1px solid var(--line-2);font-weight:800}
+.q-top-m{display:block;font-size:11.5px;color:var(--muted);font-weight:500;margin-top:2px}
+.stamps{white-space:nowrap}
+.stamp{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--line-2);font-family:var(--mono);font-size:12px;margin-right:3px;font-weight:600}
+.stamp.z{color:var(--muted);border-color:var(--line);background:transparent}
+.stamp.o{color:#fff;background:var(--red);border-color:var(--red)}
+.stamp-w{display:block;font-size:11px;color:var(--muted);margin-top:3px}
+.src{white-space:nowrap;font-size:12px}
+.src a{color:var(--muted)}
+.qtable .c{text-align:center;white-space:nowrap}
+.qtable .c b{display:block;font-family:var(--mono);font-size:17px;line-height:1.1}
+.qtable .c span{display:block;font-size:10.5px;color:var(--muted)}
+.qtable .c.o b{color:var(--red)}
+.qtable .c.z b{color:var(--muted)}
+.qtable .c.tot b{font-family:var(--sans)}
+
+.ev{display:block;margin-top:4px;font-size:12px;color:var(--muted)}
+.ev summary{cursor:pointer}
+.ev ul{margin:4px 0 0;padding-left:16px}
+.ev li{margin-bottom:4px}
+.ev-w{font-weight:700;color:var(--ink);margin-right:4px}
+
+.against{padding:30px 0 22px;border-top:2px solid var(--ink);margin-top:20px}
+.against .two-col{display:grid;grid-template-columns:1fr;gap:8px}
+.big-stat{margin:0 0 12px;display:flex;align-items:baseline;gap:10px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.big-stat b{font-size:27px;letter-spacing:-.03em;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big-stat span{font-size:12.6px;color:var(--muted);line-height:1.45}
+.side-p{font-size:14.4px;margin:0 0 10px}
+.linkmore{font-weight:700;text-decoration:none;border-bottom:2px solid var(--red)}
+.linkmore:hover{color:var(--red-deep)}
+
+.again{padding:30px 0 20px;border-top:2px solid var(--ink)}
+.again-list{list-style:none;margin:14px 0 8px;padding:0}
+.again-list li{border-top:1px solid var(--line);padding:10px 0;font-size:14px}
+.again-list li b{display:inline-block;min-width:7.2em;font-weight:800}
+.truth{padding:24px 0 40px;border-top:2px solid var(--ink)}
+.truth-p{font-size:14.2px;margin:8px 0 10px}
+
+/* 다른 쪽 공통 */
+.page-head{padding:30px 0 18px}
+.page-head h1{font-size:clamp(30px,8.4vw,42px)}
+.page-head .lead{margin-top:10px}
+.rule-body,.how-body,.q-body,.ai-body{padding-bottom:44px}
+.rtables{display:grid;grid-template-columns:1fr;gap:14px;margin:8px 0 10px}
+.rtable{width:100%;border-collapse:collapse;font-size:13px;background:var(--card);border:1px solid var(--line)}
+.rtable caption{text-align:left;font-weight:800;font-size:14px;padding:6px 2px;caption-side:top}
+.rtable th,.rtable td{border-bottom:1px solid var(--line);padding:6px 7px;text-align:left}
+.rtable thead th{font-size:11px;color:var(--muted);border-bottom:1px solid var(--line-2)}
+.rtable .won{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+.rtable-wide{display:block;overflow-x:auto;white-space:nowrap}
+.rule-list{margin:6px 0 10px;padding-left:18px;font-size:14px}
+.rule-list li{margin-bottom:7px}
+.steps{padding-left:20px;font-size:14px}
+.steps li{margin-bottom:8px}
+pre{background:var(--ink);color:#f6f1e6;overflow-x:auto;padding:12px 14px;border-radius:6px;font-family:var(--mono);font-size:12.4px;line-height:1.55}
+pre code{background:transparent;border:0;color:inherit;padding:0}
+
+.kv{margin:8px 0 14px;border-top:1px solid var(--line-2)}
+.kv>div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:8px 0;font-size:14px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;font-weight:800;text-align:right}
+.topic-links p{font-size:13.2px;margin:6px 0;line-height:1.8}
+.topic-links a{text-decoration:none;border-bottom:1px solid var(--line-2)}
+
+.q-stamps{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 8px}
+.stamp-label{font-size:12.5px;font-weight:700;color:var(--muted);margin-right:4px}
+.evlist{list-style:none;padding:0;margin:8px 0 10px}
+.evlist li{border-left:3px solid var(--red);padding:4px 0 4px 10px;margin-bottom:8px;font-size:13.6px}
+.evlist span{display:block;font-size:11.5px;font-weight:700;color:var(--muted)}
+.cands{list-style:none;counter-reset:c;padding:0;margin:8px 0}
+.cand{counter-increment:c;position:relative;border-top:1px solid var(--line);padding:12px 0 12px 34px}
+.cand::before{content:counter(c);position:absolute;left:0;top:12px;font-family:var(--mono);font-weight:700;font-size:15px;color:var(--red)}
+.cand-name{margin:0;font-size:18px;font-weight:800;letter-spacing:-.02em}
+.cand-meta{margin:2px 0 4px;font-size:12px;color:var(--muted)}
+blockquote{margin:6px 0 4px;font-size:13.8px;line-height:1.55;color:#2b261c}
+blockquote span{display:block;font-size:11.5px;color:var(--muted);font-style:normal;margin-top:2px}
+.bigquote{font-size:18px;border-left:3px solid var(--red);padding-left:12px;margin:10px 0 16px}
+.srcs{list-style:none;padding:0;margin:4px 0 0;font-size:12px}
+.srcs li{margin:2px 0}
+.srcs span{color:var(--muted);font-family:var(--mono);font-size:11px}
+.other-q{font-size:13.5px;line-height:1.9;padding-left:18px}
+
+/* 토스트 */
+.toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:50;max-width:90vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* 푸터 */
+.site-footer{border-top:2px solid var(--ink);padding:20px 0 34px;background:var(--paper-2)}
+.footer-brand{font-weight:800;margin:0 0 8px}
+.footer-brand span{font-weight:500;color:var(--muted);font-size:13px}
+.footer-note{font-size:12.4px;color:var(--muted);line-height:1.6;margin:0 0 6px}
+.footer-meta{font-size:12px;color:var(--muted);margin:0 0 6px}
+.footer-links{font-size:12.4px;margin:0 0 6px}
+.footer-links a{color:var(--muted)}
+
+/* 넓은 화면 */
+@media (min-width:640px){
+  .wrap{max-width:720px}
+  .hero{padding-top:40px}
+  .calc-row{grid-template-columns:1fr 1fr}
+  .figs{grid-template-columns:repeat(4,1fr)}
+  .fig{border-bottom:0}
+  .fig:nth-child(odd){border-right:0;padding-right:0}
+  .fig+.fig{border-left:1px solid var(--line);padding-left:14px}
+  .against .two-col{grid-template-columns:1fr 1fr;gap:28px}
+  .rtables{grid-template-columns:1fr 1fr}
+}
+@media (max-width:480px){
+  .topnav{gap:12px;font-size:13.4px}
+  .calc-actions .btn{flex:1 1 auto}
+  .qtable{font-size:12.4px}
+  .again-list li b{display:block}
+  .big-stat{display:block}
+  .big-stat b{display:block;font-size:30px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{body{background:#fff}.topbar,.calc-actions,.toast,.topnav{display:none}a{text-decoration:none}}
+
+/* 질문 목록 (홈·주제·AI 기록·후보 쪽) — 휴대폰에서도 링크가 보이게 */
+.qlist{list-style:none;margin:10px 0 10px;padding:0;border-top:2px solid var(--ink)}
+.qitem{border-bottom:1px solid var(--line);padding:11px 0}
+.qi-q{margin:0;font-size:16.5px;font-weight:800;line-height:1.35;letter-spacing:-.02em}
+.qi-q a{text-decoration:none}
+.qi-q a:hover{text-decoration:underline}
+.qi-top{margin:3px 0 0;font-size:13px}
+.qi-k{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.02em;margin-right:4px}
+.qi-m{font-size:11.8px;color:var(--muted)}
+.qi-foot{margin:4px 0 0;font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.qi-foot a{color:var(--ink)}
+.qi-w{font-size:11.8px}
+.qi-weeks{display:flex;gap:6px;flex-wrap:wrap;margin:5px 0 0}
+.wkbit{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted)}
+.wkbit i{font-style:normal;font-family:var(--mono)}
+.wkbit b{font-family:var(--mono);font-size:14px;color:var(--ink)}
+.wkbit .stamp{width:20px;height:20px;font-size:11px;margin:0}
+.wkbit em{font-style:normal;font-size:10.5px}
+.total-line{margin:6px 0 2px;font-size:13.5px}
+.tot-wks{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 0}
+.figs-3{grid-template-columns:1fr 1fr}
+@media (min-width:640px){.figs-3{grid-template-columns:repeat(3,1fr)}}
+
+/* v12: GenRank.com 질문 선택 + 자료 확인 + 출처 줄 */
+.footer-source{font-size:12.8px;line-height:1.6;margin:0 0 8px;padding:8px 10px;border-left:4px solid var(--red);background:var(--card)}
+.footer-source strong{font-size:13.5px;letter-spacing:.01em}
+.footer-source code{font-family:var(--mono);font-size:11.6px;word-break:break-all}
+.live-check{font-size:12px;color:var(--muted);margin:6px 0 0}
+.live-check.is-ok{color:var(--ink)}
+.live-check.is-warn{color:var(--red);font-weight:700}
+.api-line{margin:12px 0 0;padding:10px 0 0;border-top:1px solid var(--line)}
+.api-pick{display:block}
+.api-pick .field-k{display:block;font-size:11.5px;font-weight:700;color:var(--muted);letter-spacing:.02em;margin:0 0 4px}
+.api-pick select{width:100%;min-height:44px;font:inherit;font-size:14px;border:1px solid var(--line-2);border-radius:6px;background:var(--card);color:var(--ink);padding:6px 10px}
+.api-text{margin:8px 0 0;font-size:13.5px;line-height:1.6}
+.api-text b{font-family:var(--mono)}
+.api-text a{color:var(--ink);font-weight:700}
+.api-k{margin:0 0 6px;font-size:12px;font-weight:800;color:var(--red);letter-spacing:.01em}
+
+</style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "취소 마감", "url": "https://pinuna.github.io/conditionmun/", "applicationCategory": "FinanceApplication", "operatingSystem": "Web", "inLanguage": "ko", "description": "숙소 체크인 날짜와 총요금을 넣으면 공정위 소비자분쟁해결기준 숙박업 기준으로 오늘 취소할 때 돌려받는 돈과 마감일을 계산합니다.", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"}}</script>
 </head>
 <body class="home" data-base="">
@@ -68,8 +351,9 @@
 </form>
 <div class="ladder-wrap" id="ladderWrap"><table class="ladder"><thead><tr><th>취소일</th><th>기준</th><th>공제</th><th>돌려받음</th></tr></thead><tbody><tr class="past" data-i="0"><th>~12/16<span class="lbl">10일 전까지</span></th><td class="st">지남</td><td>0%</td><td class="won">200,000원</td></tr><tr class="past" data-i="1"><th>12/17–12/19<span class="lbl">7일 전까지</span></th><td class="st">지남</td><td>20%</td><td class="won">160,000원</td></tr><tr class="past" data-i="2"><th>12/20–12/21<span class="lbl">5일 전까지</span></th><td class="st">지남</td><td>40%</td><td class="won">120,000원</td></tr><tr class="now" data-i="3"><th>12/22–12/23<span class="lbl">3일 전까지</span></th><td class="st">오늘</td><td>60%</td><td class="won">80,000원</td></tr><tr class="" data-i="4"><th>12/24–12/26<span class="lbl">1일 전까지·당일</span></th><td class="st">예정</td><td>90%</td><td class="won">20,000원</td></tr></tbody></table></div>
 <div class="api-line" id="apiLine">
+  <p class="api-k">핵심 결과 ② — 이 숙소를 추천한 GenRank.com 질문 (AI 6곳 답, API 응답에서 계산)</p>
   <label class="api-pick"><span class="field-k">이 숙소는 어떤 GenRank.com 질문으로 추천받았나요?</span>
-    <select id="qpick"><option value="">8개 질문 전체 보기</option>['<option value="accommodations-best-family-resort">부모님 모시고 가기 좋은 가족 리조트 추천해 줘</option>', '<option value="accommodations-best-family-resort-2">아이랑 가기 좋은 키즈 리조트 추천해 줘</option>', '<option value="accommodations-best-general">가성비 좋은 비즈니스호텔 추천해 줘</option>', '<option value="accommodations-best-hanok-stay">분위기 좋은 한옥 숙소 추천해 줘</option>', '<option value="accommodations-best-hocance">호캉스로 인기 많은 호텔 추천해 줘</option>', '<option value="accommodations-best-pet-friendly">애견 동반 숙소 추천해 줘</option>', '<option value="accommodations-best-pool-villa">커플 여행 가기 좋은 풀빌라 추천해 줘</option>', '<option value="accommodations-best-spa-pension">개별 자쿠지 있는 스파 펜션 유명한 데 추천해 줘</option>']</select>
+    <select id="qpick"><option value="">8개 질문 전체 보기</option><option value="accommodations-best-family-resort">부모님 모시고 가기 좋은 가족 리조트 추천해 줘</option><option value="accommodations-best-family-resort-2">아이랑 가기 좋은 키즈 리조트 추천해 줘</option><option value="accommodations-best-general">가성비 좋은 비즈니스호텔 추천해 줘</option><option value="accommodations-best-hanok-stay">분위기 좋은 한옥 숙소 추천해 줘</option><option value="accommodations-best-hocance">호캉스로 인기 많은 호텔 추천해 줘</option><option value="accommodations-best-pet-friendly">애견 동반 숙소 추천해 줘</option><option value="accommodations-best-pool-villa">커플 여행 가기 좋은 풀빌라 추천해 줘</option><option value="accommodations-best-spa-pension">개별 자쿠지 있는 스파 펜션 유명한 데 추천해 줘</option></select>
   </label>
   <p class="api-text" id="apiText">숙소 질문 8개 · AI 6곳 답 <b>192편</b>(4주) 중 ‘위약금’ <b>0편</b> · ‘취소·환불·위약금’ 3편 — GenRank.com 2026-12-20 측정 · <a href="ai/">4주 기록 →</a></p>
 </div>
@@ -147,13 +431,425 @@
     <p class="footer-note">질문·후보·인용문·인용 출처·측정 주는 <a href="https://www.genrank.com/ko-kr">GenRank.com</a> 공개 API v2(한국 인덱스) 응답에서, 위약금 기준은 공정거래위원회 <a href="https://www.law.go.kr/admRulRvsInfoR.do?admRulId=36810&admRulSeq=2100000270136&chrClsCd=010202&joTpYn=Y&languageType=KO">「소비자분쟁해결기준」 별표 2 숙박업</a>(공정거래위원회고시 제2025-14호, 시행 2025-12-18)에서 옮겼습니다. ‘취소·환불·위약금’을 말한 답의 수는 이 사이트가 응답 원문(response_text)에서 센 값이며 GenRank.com의 발표가 아닙니다.</p>
     <p class="footer-meta">측정 주 2026-12-20 (한국 인덱스 주간 · 방법론 v7.2) · 다음 측정 주 2026-12-27 (D-4) · GenRank.com AI 6곳: Claude · GPT · Gemini · 구글 AI 개요 · 네이버 AI탭 · 네이버 AI 브리핑</p>
     <p class="live-check" id="liveCheck" role="status" aria-live="polite">자료 확인 중… — 화면의 값은 측정 주 2026-12-20 저장본으로 표시합니다</p>
-    <p class="footer-links"><a href="rule/">숙박 취소 위약금 기준</a> · <a href="ai/">AI 답 4주 기록</a> · <a href="how/">계산식과 API</a> · <a href="https://github.com/pinuna/conditionmun">GitHub 저장소 pinuna/conditionmun</a> · <a href="https://www.genrank.com/ko-kr/contest/works/dev/0218">공모전 작품 페이지 0218</a></p>
+    <p class="footer-links"><a href="rule/">숙박 취소 위약금 기준</a> · <a href="ai/">AI 답 4주 기록</a> · <a href="how/">계산식과 API</a> · <a href="https://youtu.be/oETkQ3drlA8">시연 영상 (2:23)</a> · <a href="https://github.com/pinuna/conditionmun">GitHub 저장소 pinuna/conditionmun</a> · <a href="https://www.genrank.com/ko-kr/contest/works/dev/0218">공모전 작품 페이지 0218</a></p>
     <p class="fine">이 화면은 법률 자문이 아닙니다. 기준은 분쟁 해결의 합의·권고 기준이며, 사업자 약관이 우선할 수 있습니다. 분쟁이 생기면 1372 소비자상담센터에 문의하세요.</p>
   </div>
 </footer>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="assets/rules.js?v=17" defer></script>
-<script src="assets/cancel_data.js?v=17" defer></script>
-<script src="assets/cancel.js?v=17" defer></script>
+<!-- 인라인 스크립트: 기준 표(rules.js) · 질문 선택 데이터(cancel_data.js) · 계산·질문 선택·자료 확인(checkStatus)·.ics·복사·저장(cancel.js) -->
+<script>
+window.CANCEL_RULES = {"seasons":{"winter":{"from":[12,20],"to":[2,20],"name":"겨울 성수기"},"summer":{"from":[7,15],"to":[8,24],"name":"여름 성수기"}},"holidays":["2026-12-25","2027-01-01","2027-02-06","2027-02-07","2027-02-08","2027-02-09","2027-03-01","2027-05-01","2027-05-03","2027-05-05","2027-05-13","2027-07-17","2027-07-19","2027-08-15","2027-08-16"],"tables":{"peak_weekend":{"name":"성수기 주말","stages":[{"min_d":10,"max_d":null,"deduct":0.0,"label":"10일 전까지"},{"min_d":7,"max_d":9,"deduct":0.2,"label":"7일 전까지"},{"min_d":5,"max_d":6,"deduct":0.4,"label":"5일 전까지"},{"min_d":3,"max_d":4,"deduct":0.6,"label":"3일 전까지"},{"min_d":null,"max_d":2,"deduct":0.9,"label":"1일 전까지·당일"}]},"peak_weekday":{"name":"성수기 주중","stages":[{"min_d":10,"max_d":null,"deduct":0.0,"label":"10일 전까지"},{"min_d":7,"max_d":9,"deduct":0.1,"label":"7일 전까지"},{"min_d":5,"max_d":6,"deduct":0.3,"label":"5일 전까지"},{"min_d":3,"max_d":4,"deduct":0.5,"label":"3일 전까지"},{"min_d":null,"max_d":2,"deduct":0.8,"label":"1일 전까지·당일"}]},"off_weekday":{"name":"비수기 주중","stages":[{"min_d":2,"max_d":null,"deduct":0.0,"label":"2일 전까지"},{"min_d":1,"max_d":1,"deduct":0.1,"label":"1일 전까지"},{"min_d":null,"max_d":0,"deduct":0.2,"label":"당일·노쇼"}]},"off_weekend":{"name":"비수기 주말","stages":[{"min_d":2,"max_d":null,"deduct":0.0,"label":"2일 전까지"},{"min_d":1,"max_d":1,"deduct":0.2,"label":"1일 전까지"},{"min_d":null,"max_d":0,"deduct":0.3,"label":"당일·노쇼"}]}},"weekday_ko":["월","화","수","목","금","토","일"],"default_amount":200000};
+
+</script>
+<script>
+window.CANCEL_DATA = {"week":"2026-12-20","method":"7.2","n_models":6,"accom":{"n_answers":192,"penalty":0,"core":3,"cancel":2,"refund":2},"questions":{"accommodations-best-family-resort":{"text":"부모님 모시고 가기 좋은 가족 리조트 추천해 줘","top":"파크로쉬 리조트","firsts":2,"mentions":2,"n_answers":6,"core":0,"core4":0,"penalty4":0,"weeks":[0,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-family-resort"},"accommodations-best-family-resort-2":{"text":"아이랑 가기 좋은 키즈 리조트 추천해 줘","top":"레고랜드 코리아 리조트","firsts":2,"mentions":2,"n_answers":6,"core":0,"core4":0,"penalty4":0,"weeks":[0,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-family-resort-2"},"accommodations-best-general":{"text":"가성비 좋은 비즈니스호텔 추천해 줘","top":"L7 광명 바이 롯데호텔","firsts":1,"mentions":1,"n_answers":6,"core":0,"core4":0,"penalty4":0,"weeks":[0,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-general"},"accommodations-best-hanok-stay":{"text":"분위기 좋은 한옥 숙소 추천해 줘","top":"당진 아미뜰한옥향기","firsts":1,"mentions":1,"n_answers":6,"core":0,"core4":0,"penalty4":0,"weeks":[0,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-hanok-stay"},"accommodations-best-hocance":{"text":"호캉스로 인기 많은 호텔 추천해 줘","top":"Signiel Seoul","firsts":3,"mentions":5,"n_answers":6,"core":0,"core4":0,"penalty4":0,"weeks":[0,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-hocance"},"accommodations-best-pet-friendly":{"text":"애견 동반 숙소 추천해 줘","top":"강릉 세인트존스 호텔","firsts":1,"mentions":3,"n_answers":6,"core":0,"core4":1,"penalty4":0,"weeks":[1,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-pet-friendly"},"accommodations-best-pool-villa":{"text":"커플 여행 가기 좋은 풀빌라 추천해 줘","top":"가평 두밀두밀 풀빌라","firsts":1,"mentions":1,"n_answers":6,"core":0,"core4":1,"penalty4":0,"weeks":[1,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-pool-villa"},"accommodations-best-spa-pension":{"text":"개별 자쿠지 있는 스파 펜션 유명한 데 추천해 줘","top":"홍천 올라운드원","firsts":1,"mentions":2,"n_answers":6,"core":0,"core4":1,"penalty4":0,"weeks":[1,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-spa-pension"}}};
+
+</script>
+<script>
+/* 취소 마감 — 브라우저 안에서 계산 (서버로 보내는 값 없음)
+   규칙 표는 assets/rules.js (build_site.py가 rules.py에서 생성) */
+(function () {
+  "use strict";
+  var R = window.CANCEL_RULES;
+  if (!R) return;
+  var HOL = {};
+  R.holidays.forEach(function (h) { HOL[h] = true; });
+  var DAY = 86400000;
+  var STORE = "cancel.saved.v1";
+
+  function $(id) { return document.getElementById(id); }
+  function parseISO(s) {
+    var p = String(s).split("-");
+    return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+  }
+  function iso(d) { return d.toISOString().slice(0, 10); }
+  function addDays(d, n) { return new Date(d.getTime() + n * DAY); }
+  function todayKST() {
+    var n = new Date(Date.now() + 9 * 3600 * 1000);
+    return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()));
+  }
+  function md(s) { var d = parseISO(s); return (d.getUTCMonth() + 1) + "/" + d.getUTCDate(); }
+  function dko(s) {
+    var d = parseISO(s);
+    return (d.getUTCMonth() + 1) + "/" + d.getUTCDate() + "(" + R.weekday_ko[(d.getUTCDay() + 6) % 7] + ")";
+  }
+  function won(n) { return Number(n).toLocaleString("ko-KR") + "원"; }
+  function pct(x) { return Math.round(x * 100) + "%"; }
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+
+  // ── 규칙: rules.py 와 같은 표 ──
+  function seasonOf(d) {
+    var m = d.getUTCMonth() + 1, day = d.getUTCDate();
+    var v = m * 100 + day;
+    if (v >= 1220 || v <= 220) return "winter";
+    if (v >= 715 && v <= 824) return "summer";
+    return null;
+  }
+  function isWeekend(ck) {
+    var wd = ck.getUTCDay(); // 0=일 ... 5=금 6=토
+    if (wd === 5 || wd === 6) return true;
+    return !!HOL[iso(addDays(ck, 1))];
+  }
+  function classify(ck) {
+    var season = seasonOf(ck);
+    var weekend = isWeekend(ck);
+    var key = (season ? "peak" : "off") + (weekend ? "_weekend" : "_weekday");
+    return { season: season, weekend: weekend, table: key, name: R.tables[key].name };
+  }
+  function stageIndex(stages, d) {
+    for (var i = 0; i < stages.length; i++) {
+      var st = stages[i];
+      if (st.min_d != null && d < st.min_d) continue;
+      if (st.max_d != null && d > st.max_d) continue;
+      return i;
+    }
+    return null;
+  }
+  function schedule(checkinIso, today, amount, within24) {
+    var ck = parseISO(checkinIso);
+    var d = Math.round((ck - today) / DAY);
+    var cls = classify(ck);
+    var stages = R.tables[cls.table].stages;
+    var rows = stages.map(function (st, i) {
+      var from = null, to = null;
+      if (st.min_d != null && st.max_d != null) {
+        from = addDays(ck, -st.max_d); to = addDays(ck, -st.min_d);
+      } else if (st.min_d != null) {
+        to = addDays(ck, -st.min_d);
+      } else {
+        from = addDays(ck, -st.max_d); to = ck;
+      }
+      return {
+        i: i, label: st.label, deduct: st.deduct, refundRate: 1 - st.deduct,
+        refund: Math.round(amount * (1 - st.deduct)),
+        deductWon: Math.round(amount * st.deduct),
+        from: from ? iso(from) : null, to: to ? iso(to) : null
+      };
+    });
+    var base = { checkin: checkinIso, today: iso(today), d: d, cls: cls, rows: rows, past: d < 0 };
+    if (d < 0) return base;
+    var idx = stageIndex(stages, d);
+    var cur = rows[idx];
+    var w24 = !!within24;
+    base.stageIndex = idx;
+    base.current = {
+      deduct: w24 ? 0 : cur.deduct, refund: Math.round(amount * (w24 ? 1 : (1 - cur.deduct))),
+      deductWon: Math.round(amount * (w24 ? 0 : cur.deduct)), within24: w24,
+      stageFrom: cur.from, stageTo: cur.to
+    };
+    base.next = null;
+    if (idx + 1 < rows.length) {
+      var nx = rows[idx + 1];
+      base.next = { i: nx.i, label: nx.label, deduct: nx.deduct, refund: nx.refund, deductWon: nx.deductWon, when: iso(addDays(today, 1)) };
+    }
+    return base;
+  }
+
+  // ── 그리기 ──
+  function rangeText(r) {
+    if (r.from && r.to) return r.from === r.to ? md(r.from) : md(r.from) + "–" + md(r.to);
+    if (r.to) return "~" + md(r.to);
+    return md(r.from) + "~";
+  }
+  function verdictHtml(s, amount) {
+    if (!amount) {
+      return '<p class="v-when">' + esc(dko(s.checkin)) + ' 1박 · ' + esc(s.cls.name) + '<span class="v-d">D-' + s.d + '</span></p><p class="v-sub">총요금을 넣으면 오늘 취소할 때 돌려받을 돈을 계산합니다.</p>';
+    }
+    if (s.past) {
+      return '<p class="v-when">이미 지난 날짜입니다</p><p class="v-amount"><strong>—</strong></p><p class="v-sub">체크인 날짜를 오늘 이후로 골라 주세요.</p>';
+    }
+    var c = s.current, out = "";
+    out += '<p class="v-when">' + esc(dko(s.checkin)) + ' 1박 · ' + esc(s.cls.name) + '<span class="v-d">D-' + s.d + "</span></p>";
+    out += '<p class="v-label">오늘(' + esc(md(s.today)) + ") 취소하면</p>";
+    out += '<p class="v-amount"><strong>' + won(c.refund) + "</strong><span>돌려받음</span></p>";
+    if (c.within24) {
+      out += '<p class="v-sub">계약 후 24시간 이내 취소 — 계약금 환급 (사용예정일 0시 전까지)</p>';
+    } else {
+      out += '<p class="v-sub">총요금의 ' + pct(c.deduct) + " 공제(" + won(c.deductWon) + ") · 오늘 " + esc(md(c.stageTo)) + "까지 이 구간</p>";
+    }
+    if (s.next && !c.within24) {
+      out += '<p class="v-next">내일(' + esc(md(s.next.when)) + ")부터는 <b>" + won(s.next.refund) + "</b>만 돌려받습니다 — " + pct(s.next.deduct) + " 공제(" + won(s.next.deductWon) + ")</p>";
+    } else if (s.next && c.within24) {
+      out += '<p class="v-next">24시간이 지나면 내일(' + esc(md(s.next.when)) + ")부터 <b>" + won(s.next.refund) + "</b> (" + pct(s.next.deduct) + " 공제)</p>";
+    } else {
+      out += '<p class="v-next">이 구간이 마지막입니다 — 이제부터는 취소해도 환급이 늘지 않습니다.</p>';
+    }
+    return out;
+  }
+  function ladderHtml(s) {
+    var h = '<table class="ladder"><thead><tr><th>취소일</th><th>기준</th><th>공제</th><th>돌려받음</th></tr></thead><tbody>';
+    s.rows.forEach(function (r) {
+      var st, cls;
+      if (s.past) { st = "지남"; cls = "past"; }
+      else if (r.i === s.stageIndex) { st = "오늘"; cls = "now"; }
+      else if (r.i < s.stageIndex) { st = "지남"; cls = "past"; }
+      else { st = "예정"; cls = ""; }
+      h += '<tr class="' + cls + '" data-i="' + r.i + '"><th>' + esc(rangeText(r)) + '<span class="lbl">' + esc(r.label) + "</span></th>"
+        + '<td class="st">' + st + "</td><td>" + pct(r.deduct) + '</td><td class="won">' + won(r.refund) + "</td></tr>";
+    });
+    return h + "</tbody></table>";
+  }
+
+  // ── 상태 ──
+  var el = {};
+  function amountValue() {
+    var digits = String(el.amount.value).replace(/[^\d]/g, "");
+    var n = parseInt(digits || "0", 10);
+    if (!isFinite(n)) n = 0;
+    return Math.min(n, 100000000);
+  }
+  function currentState() {
+    var ck = el.checkin.value;
+    if (!ck) return null;
+    var amount = amountValue();
+    return schedule(ck, todayKST(), amount, el.within24.checked);
+  }
+  function render() {
+    var s = currentState();
+    if (!s) { el.verdict.innerHTML = '<p class="v-sub">체크인 날짜를 골라 주세요.</p>'; return; }
+    el.verdict.innerHTML = verdictHtml(s, amountValue());
+    el.ladderWrap.innerHTML = ladderHtml(s);
+    Array.prototype.forEach.call(document.querySelectorAll(".chip"), function (b) {
+      b.classList.toggle("is-on", b.getAttribute("data-date") === el.checkin.value);
+    });
+  }
+  function toast(msg) {
+    var t = $("toast");
+    if (!t) return;
+    t.textContent = msg; t.classList.add("on");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove("on"); }, 2400);
+  }
+
+  // ── .ics ──
+  function icsEsc(s) { return String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n"); }
+  function flush(d) { return d.getUTCFullYear() + String(d.getUTCMonth() + 1).padStart(2, "0") + String(d.getUTCDate()).padStart(2, "0"); }
+  function buildIcs(s) {
+    var today = todayKST();
+    var L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//취소 마감//숙박 취소 마감//KO", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
+    function ev(uid, dateIso, summary, desc, alarm) {
+      var ymd = dateIso.replace(/-/g, "");
+      L.push("BEGIN:VEVENT", "UID:" + uid + "@pinuna.github.io", "DTSTART;TZID=Asia/Seoul:" + ymd + "T090000",
+        "SUMMARY:" + icsEsc(summary), "DESCRIPTION:" + icsEsc(desc));
+      if (alarm) L.push("BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + icsEsc(summary), "TRIGGER:PT0M", "END:VALARM");
+      L.push("END:VEVENT");
+    }
+    if (!s.past) {
+      // 지금 구간 마지막 날
+      if (s.current.stageTo >= iso(today)) {
+        ev("cancel-cur-" + s.checkin, s.current.stageTo,
+          "취소 위약금 " + pct(s.current.deduct) + " 마지막 날 — " + won(s.current.refund),
+          "오늘까지 취소하면 총요금 " + pct(s.current.deduct) + " 공제, " + won(s.current.refund) + " 환급. 내일부터 다음 구간.",
+          true);
+      }
+      // 앞으로 오는 구간 시작일
+      s.rows.forEach(function (r) {
+        if (r.from && r.from > iso(today) && r.i > s.stageIndex) {
+          ev("cancel-s" + r.i + "-" + s.checkin, r.from,
+            "취소 위약금 " + pct(r.deduct) + " 구간 시작 — " + won(r.refund),
+            "오늘 취소하면 총요금 " + pct(r.deduct) + " 공제, " + won(r.refund) + " 환급.",
+            true);
+        }
+      });
+      // 체크인 (종일)
+      var ck = s.checkin.replace(/-/g, "");
+      var nx = flush(addDays(parseISO(s.checkin), 1));
+      L.push("BEGIN:VEVENT", "UID:cancel-ck-" + s.checkin + "@pinuna.github.io",
+        "DTSTART;VALUE=DATE:" + ck, "DTEND;VALUE=DATE:" + nx,
+        "SUMMARY:" + icsEsc("체크인 — " + dko(s.checkin) + " 1박"),
+        "DESCRIPTION:" + icsEsc("이 날부터 당일 취소·노쇼 구간입니다. 숙박업 기준은 위약금 마지막 단계."),
+        "END:VEVENT");
+    }
+    L.push("END:VCALENDAR", "");
+    return L.join("\r\n");
+  }
+  function download(name, text, mime) {
+    var blob = new Blob([text], { type: mime || "text/calendar;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 400);
+  }
+
+  // ── 복사 문장 ──
+  function copyText(s) {
+    var amt = amountValue();
+    if (s.past) return "";
+    var c = s.current;
+    return "[숙소 예약 취소 요청]\n"
+      + "안녕하세요. " + s.checkin + " 체크인 1박 예약(총요금 " + won(amt) + ")을 취소하려고 합니다.\n"
+      + "공정거래위원회 「소비자분쟁해결기준」 숙박업 기준(" + s.cls.name + ", " + c.deduct * 100 + "% 공제 구간)으로 오늘 취소 시 환급 기준액은 " + won(c.refund) + "입니다.\n"
+      + "이 금액으로 취소 처리 부탁드립니다. 환급 규정과 처리 결과를 문자로 회신해 주세요.";
+  }
+  function copyToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(function () { return legacyCopy(text); });
+    }
+    return Promise.resolve(legacyCopy(text));
+  }
+  function legacyCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.left = "-999px";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    ta.remove();
+  }
+
+  // ── 저장 ──
+  function loadSaved() {
+    try { return JSON.parse(localStorage.getItem(STORE) || "[]"); } catch (e) { return []; }
+  }
+  function storeSaved(list) {
+    try { localStorage.setItem(STORE, JSON.stringify(list.slice(0, 4))); } catch (e) {}
+  }
+  function renderSaved() {
+    var box = el.savedList, list = loadSaved();
+    if (!list.length) { box.hidden = true; box.innerHTML = ""; return; }
+    var today = todayKST();
+    var h = "<h3>저장한 예약 (이 기기에만)</h3>";
+    list.forEach(function (it, i) {
+      var s = schedule(it.checkin, today, it.amount, false);
+      var line = s.past ? "지난 날짜" : ("오늘 취소하면 " + won(s.current.refund) + " (" + pct(s.current.deduct) + " 공제 · D-" + s.d + ")");
+      h += '<div class="saved-item"><div><b>' + esc(dko(it.checkin)) + " 1박 · " + won(it.amount) + '</b><span class="s-meta"> · ' + esc(line) + '</span></div>'
+        + '<div><button type="button" data-load="' + i + '">불러오기</button> <button type="button" data-del="' + i + '">삭제</button></div></div>';
+    });
+    box.innerHTML = h; box.hidden = false;
+  }
+
+  // ── 붙여넣기에서 날짜·금액 찾기 ──
+  function parsePaste(txt) {
+    var today = todayKST();
+    var out = { date: null, amount: null };
+    var m = txt.match(/(20\d{2})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})\s*일?/);
+    var y, mo, da;
+    if (m) { y = +m[1]; mo = +m[2]; da = +m[3]; }
+    else {
+      m = txt.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
+      if (!m) m = txt.match(/(\d{1,2})\s*[.\-\/]\s*(\d{1,2})\s*(?:\(|토|일|월|화|수|목|금|체크인|\s)/);
+      if (m) { mo = +m[1]; da = +m[2]; }
+    }
+    if (mo) {
+      y = y || today.getUTCFullYear();
+      var cand = new Date(Date.UTC(y, mo - 1, da));
+      if (cand < today) cand = new Date(Date.UTC(y + 1, mo - 1, da));
+      out.date = iso(cand);
+    }
+    var amts = [];
+    var re = /(\d[\d,]{2,})\s*원/g, mm;
+    while ((mm = re.exec(txt)) !== null) amts.push(parseInt(mm[1].replace(/,/g, ""), 10));
+    var re2 = /(\d+(?:\.\d+)?)\s*만\s*원/g;
+    while ((mm = re2.exec(txt)) !== null) amts.push(Math.round(parseFloat(mm[1]) * 10000));
+    if (amts.length) out.amount = Math.max.apply(null, amts);
+    return out;
+  }
+
+  // ── GenRank.com 질문 선택 → API 응답에서 센 숫자 표시 ──
+  function renderQpick() {
+    var sel = $("qpick"), box = $("apiText"), D = window.CANCEL_DATA;
+    if (!sel || !box || !D) return;
+    var sl = sel.value;
+    if (!sl || !D.questions[sl]) {
+      var a = D.accom;
+      box.innerHTML = "숙소 질문 8개 · AI " + D.n_models + "곳 답 <b>" + Number(a.n_answers).toLocaleString("ko-KR") + "편</b>(4주) 중 ‘위약금’ <b>"
+        + a.penalty + "편</b> · ‘취소·환불·위약금’ " + a.core + "편 — GenRank.com " + esc(D.week) + " 측정 · <a href=\"ai/\">4주 기록 →</a>";
+      return;
+    }
+    var q = D.questions[sl];
+    box.innerHTML = "‘" + esc(q.text) + "’ · 이번 주 1위 후보 <b>" + esc(q.top || "—") + "</b>(" + q.firsts + "곳 1위 · " + q.mentions + "곳 언급)"
+      + " · 이 질문 AI " + D.n_models + "곳 답 " + q.n_answers + "편 중 ‘취소·환불·위약금’ <b>" + q.core + "편</b> · 4주 " + q.weeks.join("·") + "편(위약금 " + q.penalty4 + "편)"
+      + " — <a href=\"" + esc(q.url) + "\" target=\"_blank\" rel=\"noopener\">GenRank.com 질문 →</a>";
+  }
+
+  // ── 자료 확인: 느린 응답·실패를 화면에 알린다 (1.5초 느림 · 8초 중단) ──
+  function checkStatus() {
+    var box = $("liveCheck");
+    if (!box) return;
+    var week = (window.CANCEL_DATA && window.CANCEL_DATA.week) || "";
+    var done = false;
+    var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    var slow = setTimeout(function () {
+      if (done) return;
+      box.textContent = "연결이 느려요 — 화면의 값은 측정 주 " + week + " 저장본으로 표시합니다.";
+      box.className = "live-check is-warn";
+    }, 1500);
+    var hard = setTimeout(function () { if (ctrl && !done) ctrl.abort(); }, 8000);
+    function fail() {
+      if (done) return; done = true;
+      clearTimeout(slow); clearTimeout(hard);
+      box.textContent = "자료를 다시 읽지 못했어요 — 화면의 값은 측정 주 " + week + " 저장본으로 표시합니다.";
+      box.className = "live-check is-warn";
+    }
+    if (typeof fetch !== "function") { fail(); return; }
+    var base = (document.body && document.body.getAttribute("data-base")) || "";
+    fetch(base + "data/cancel.json", { signal: ctrl ? ctrl.signal : undefined, cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (j) {
+        if (done) return; done = true;
+        clearTimeout(slow); clearTimeout(hard);
+        box.textContent = "자료 확인됨 — data/cancel.json · 측정 주 " + (j.week_start || week) + " · 다음 측정 주가 나오면 snapshot.py가 다시 셉니다.";
+        box.className = "live-check is-ok";
+      })
+      .catch(fail);
+  }
+
+  function init() {
+    el.checkin = $("checkin"); el.amount = $("amount"); el.within24 = $("within24");
+    el.verdict = $("verdict"); el.ladderWrap = $("ladderWrap"); el.savedList = $("savedList");
+    checkStatus();   // 모든 페이지에서 자료 확인(느림·실패 안내)을 실행한다
+    if (!el.checkin) return;
+    el.checkin.addEventListener("change", render);
+    el.checkin.addEventListener("input", render);
+    el.amount.addEventListener("input", render);
+    el.amount.addEventListener("blur", function () {
+      var n = amountValue(); el.amount.value = n ? n.toLocaleString("ko-KR") : "0"; render();
+    });
+    el.within24.addEventListener("change", render);
+    Array.prototype.forEach.call(document.querySelectorAll(".chip"), function (b) {
+      b.addEventListener("click", function () { el.checkin.value = b.getAttribute("data-date"); render(); });
+    });
+    $("icsBtn").addEventListener("click", function () {
+      var s = currentState();
+      if (!s || s.past) { toast("체크인 날짜를 오늘 이후로 골라 주세요"); return; }
+      download("취소마감-" + s.checkin + ".ics", buildIcs(s));
+      toast("캘린더 파일(.ics)을 내려받았어요");
+    });
+    $("copyBtn").addEventListener("click", function () {
+      var s = currentState();
+      if (!s || s.past) { toast("체크인 날짜를 오늘 이후로 골라 주세요"); return; }
+      copyToClipboard(copyText(s)).then(function () { toast("취소 요청 문자를 복사했어요"); });
+    });
+    $("saveBtn").addEventListener("click", function () {
+      var s = currentState();
+      if (!s || s.past) { toast("체크인 날짜를 오늘 이후로 골라 주세요"); return; }
+      var list = loadSaved().filter(function (x) { return !(x.checkin === s.checkin && x.amount === amountValue()); });
+      list.unshift({ checkin: s.checkin, amount: amountValue() });
+      storeSaved(list); renderSaved(); toast("이 기기에 저장했어요");
+    });
+    el.savedList.addEventListener("click", function (ev) {
+      var t = ev.target, list = loadSaved();
+      if (t.getAttribute("data-load") != null) {
+        var it = list[+t.getAttribute("data-load")]; if (!it) return;
+        el.checkin.value = it.checkin; el.amount.value = it.amount.toLocaleString("ko-KR"); render();
+        window.scrollTo({ top: 0, behavior: "smooth" }); toast("저장한 예약을 불러왔어요");
+      } else if (t.getAttribute("data-del") != null) {
+        list.splice(+t.getAttribute("data-del"), 1); storeSaved(list); renderSaved(); toast("삭제했어요");
+      }
+    });
+    $("pasteBtn").addEventListener("click", function () {
+      var txt = $("pasteText").value || "";
+      var got = parsePaste(txt), msg = [];
+      if (got.date) { el.checkin.value = got.date; msg.push(dko(got.date)); }
+      if (got.amount) { el.amount.value = got.amount.toLocaleString("ko-KR"); msg.push(won(got.amount)); }
+      render();
+      $("pasteMsg").textContent = msg.length ? ("찾았어요: " + msg.join(" · ")) : "날짜나 금액을 찾지 못했어요. 직접 넣어 주세요.";
+    });
+    renderSaved();
+    if ($("qpick")) { $("qpick").addEventListener("change", renderQpick); renderQpick(); }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
+
+</script>
 </body>
 </html>
