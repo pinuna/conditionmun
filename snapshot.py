@@ -22,6 +22,8 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
+import cancel_scan
+
 ROOT = Path(__file__).resolve().parent
 API = "https://www.genrank.com/api/v2"
 CONFIG = json.loads((ROOT / "scripts" / "config.json").read_text(encoding="utf-8"))
@@ -467,6 +469,7 @@ def main() -> int:
         kept = [week_start] if week_start else []
     weeks = sorted(k for k in kept if k)[-4:]
     hist_top: dict[str, dict] = {}
+    week_items: dict[str, dict] = {wk: {} for wk in weeks}
     for wk in weeks:
         hist_top[wk] = {}
         for slug in all_slugs:
@@ -477,8 +480,21 @@ def main() -> int:
                     item = api_get(f"/questions/{urllib.parse.quote(slug)}/results?language=ko&week={wk}")
                 except Exception:
                     item = {}
-                time.sleep(0.45)
+                time.sleep(2.05)
+            week_items.setdefault(wk, {})[slug] = item
             hist_top[wk][slug] = week_top1(item, panel_id_set, short_by_id)
+
+    # ── 취소·환불·위약금 언급 스캔: 응답 원문(response_text)에서 낱말을 센다 → data/cancel.json ──
+    if weeks:
+        topic_of = {slug: t["key"] for t in CONFIG["topics"] for slug in t["conditions"]}
+        cancel_payload = cancel_scan.build_cancel(
+            weeks, week_items, panel_id_set, short_by_id, topic_of, panel_shorts,
+            week_start=week_start, methodology_version=methodology,
+        )
+        CANCEL_PATH = ROOT / "data" / "cancel.json"
+        CANCEL_PATH.parent.mkdir(parents=True, exist_ok=True)
+        CANCEL_PATH.write_text(json.dumps(cancel_payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        print("취소 스캔:", CANCEL_PATH, "숙소", cancel_payload["accom"]["total"], "전체", cancel_payload["totals"])
     wstats = weekly_stats_from(hist_top, weeks, panel_shorts) if weeks else {}
     if weeks:
         HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)

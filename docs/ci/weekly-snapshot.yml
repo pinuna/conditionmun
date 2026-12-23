@@ -1,5 +1,5 @@
 # GitHub Actions에 올려 매주 월요일 10:00 KST에 새 측정 주 스냅샷을 다시 읽어
-# data/data.json과 정적 HTML을 갱신합니다.
+# data/data.json · data/cancel.json · data/history.json과 정적 HTML을 갱신합니다.
 #   사용법: 저장소 → Actions → New workflow → 이 파일 내용을 붙여넣거나,
 #           이 파일을 .github/workflows/weekly-snapshot.yml 로 복사해 커밋합니다.
 #           저장소 Secrets에 GENRANK_API_KEY 를 넣어 주세요.
