@@ -312,17 +312,49 @@ class SiteTest(unittest.TestCase):
 
     def test_widget_api_line_and_status_feedback(self):
         h = self.home
-        for needle in ['id="qpick"', 'id="apiText"', 'id="liveCheck"', "window.CANCEL_DATA", "accommodations-best-hocance",
-                       "function checkStatus", "function renderQpick", "max-width:480px", "핵심 결과 ②"]:
+        for needle in ['id="qpick"', 'id="gapBox"', 'id="gapGrade"', 'id="gapAmount"', 'id="gapSub"', 'id="gapIdx"', 'id="gapSrc"',
+                       'id="dataState"', 'id="liveCheck"', 'id="savedList"', 'id="nextWeek"', "window.CANCEL_DATA",
+                       "accommodations-best-hocance", "function checkStatus", "function gapHtml", "function gapData",
+                       "max-width:480px", "위약금 사각지대 경보", "사각지대 지수", "측정 주 변경 감지"]:
             self.assertIn(needle, h)
         self.assertNotIn("['<option", h)
         js = (ROOT / "assets" / "cancel.js").read_text(encoding="utf-8")
-        for needle in ["renderQpick", "checkStatus", "AbortController", "1500", "8000", "연결이 느려요", "다시 읽지 못했어요", "총요금을 넣으면"]:
+        for needle in ["gapHtml", "gapData", "checkStatus", "AbortController", "1500", "8000", "연결이 느려요", "다시 읽지 못했어요",
+                       "총요금을 넣으면", "지연", "오프라인 폴백", "사각지대 지수", "측정 주 변경", "reportText", "saved-empty"]:
             self.assertIn(needle, js)
         cd = (ROOT / "assets" / "cancel_data.js").read_text(encoding="utf-8")
         self.assertIn("window.CANCEL_DATA", cd)
         self.assertIn("accommodations-best-hocance", cd)
         self.assertIn("2026-12-20", cd)
+        self.assertIn('"idx"', cd)
+
+    def test_gap_index_from_api_counts(self):
+        # 사각지대 지수 = round(100 × (1 − 취소·환불·위약금을 말한 답 ÷ 답)) — 데이터에서 계산
+        self.assertEqual(B.gap_index(3, 192), 98)
+        self.assertEqual(B.gap_index(0, 24), 100)
+        self.assertEqual(B.gap_index(1, 24), 96)
+        self.assertEqual(B.gap_index(0, 0), 100)
+        g = B.gap_data("")
+        self.assertEqual((g["n"], g["core"], g["penalty"], g["idx"]), (192, 3, 0, 98))
+        q = B.gap_data("accommodations-best-hocance")
+        self.assertEqual((q["n"], q["core"], q["penalty"], q["idx"]), (24, 0, 0, 100))
+        q2 = B.gap_data("accommodations-best-spa-pension")
+        self.assertEqual((q2["n"], q2["core"], q2["idx"]), (24, 1, 96))
+        # 첫 HTML: 지수·사각지대 금액·등급이 들어 있다 (기본 12/26 · 오늘)
+        h = self.home
+        self.assertIn('id="gapIdx"', h)
+        self.assertIn("사각지대 지수 <b>98</b>", h)
+        self.assertIn("위험", h)
+        self.assertIn("139편", h)
+        self.assertIn("예약", h)
+        self.assertIn("자료 상태: 정상", h)
+
+    def test_extra_contrast_counts(self):
+        a = self.cancel["accom"]["total"]
+        self.assertEqual(a["reserve"], 139)
+        self.assertEqual(a["pool"], 94)
+        self.assertEqual(a["breakfast"], 56)
+        self.assertEqual(a["price"], 66)
 
     def test_readme_has_api_and_run(self):
         r = (ROOT / "README.md").read_text(encoding="utf-8")

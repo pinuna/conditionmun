@@ -161,6 +161,7 @@
     if (!s) { el.verdict.innerHTML = '<p class="v-sub">체크인 날짜를 골라 주세요.</p>'; return; }
     el.verdict.innerHTML = verdictHtml(s, amountValue());
     el.ladderWrap.innerHTML = ladderHtml(s);
+    gapHtml(s);
     Array.prototype.forEach.call(document.querySelectorAll(".chip"), function (b) {
       b.classList.toggle("is-on", b.getAttribute("data-date") === el.checkin.value);
     });
@@ -256,13 +257,24 @@
   }
   function renderSaved() {
     var box = el.savedList, list = loadSaved();
-    if (!list.length) { box.hidden = true; box.innerHTML = ""; return; }
+    var D = window.CANCEL_DATA || {};
+    var h = '<h3>저장한 예약 · 측정 주 변경 감지 <span class="saved-wk">측정 주 ' + esc(D.week || "") + '</span></h3>';
+    if (!list.length) {
+      h += '<p class="saved-empty">아직 저장한 예약이 없습니다. <b>[내 예약 저장]</b>을 누르면 이 기기에 남고, 다시 열면 D-day·오늘 환급액·사각지대 지수를 다시 계산합니다. 저장할 때의 측정 주와 나란히 적어 두어, 새 측정 주(일요일)에 열면 “측정 주 2026-12-20 → 2026-12-27 · 위약금 0편 → 0편”처럼 바뀐 값만 보여 줍니다.</p>';
+      box.innerHTML = h; box.hidden = false; return;
+    }
     var today = todayKST();
-    var h = "<h3>저장한 예약 (이 기기에만)</h3>";
     list.forEach(function (it, i) {
       var s = schedule(it.checkin, today, it.amount, false);
       var line = s.past ? "지난 날짜" : ("오늘 취소하면 " + won(s.current.refund) + " (" + pct(s.current.deduct) + " 공제 · D-" + s.d + ")");
-      h += '<div class="saved-item"><div><b>' + esc(dko(it.checkin)) + " 1박 · " + won(it.amount) + '</b><span class="s-meta"> · ' + esc(line) + '</span></div>'
+      var chg;
+      if (it.week && D.week && it.week !== D.week) {
+        chg = '<span class="s-chg">측정 주 변경: ' + esc(it.week) + ' → ' + esc(D.week) + ' · 위약금 '
+          + (it.penalty4 != null ? it.penalty4 : "?") + '편 → ' + (D.accom ? D.accom.penalty : "?") + '편</span>';
+      } else {
+        chg = '<span class="s-chg ok">측정 주 ' + esc(D.week || "") + ' 그대로 · 변화 없음 (위약금 ' + (D.accom ? D.accom.penalty : "?") + '편)</span>';
+      }
+      h += '<div class="saved-item"><div><b>' + esc(dko(it.checkin)) + " 1박 · " + won(it.amount) + '</b><span class="s-meta"> · ' + esc(line) + '</span>' + chg + '</div>'
         + '<div><button type="button" data-load="' + i + '">불러오기</button> <button type="button" data-del="' + i + '">삭제</button></div></div>';
     });
     box.innerHTML = h; box.hidden = false;
@@ -295,41 +307,100 @@
     return out;
   }
 
-  // ── GenRank.com 질문 선택 → API 응답에서 센 숫자 표시 ──
-  function renderQpick() {
-    var sel = $("qpick"), box = $("apiText"), D = window.CANCEL_DATA;
-    if (!sel || !box || !D) return;
-    var sl = sel.value;
-    if (!sl || !D.questions[sl]) {
-      var a = D.accom;
-      box.innerHTML = "숙소 질문 8개 · AI " + D.n_models + "곳 답 <b>" + Number(a.n_answers).toLocaleString("ko-KR") + "편</b>(4주) 중 ‘위약금’ <b>"
-        + a.penalty + "편</b> · ‘취소·환불·위약금’ " + a.core + "편 — GenRank.com " + esc(D.week) + " 측정 · <a href=\"ai/\">4주 기록 →</a>";
-      return;
+  // ── 위약금 사각지대: GenRank.com API 응답(cancel_data.js)에서 지수·편수를 계산 ──
+  function gapData(qkey) {
+    var D = window.CANCEL_DATA;
+    if (!D) return null;
+    var q = (qkey && D.questions && D.questions[qkey]) ? D.questions[qkey] : null;
+    if (q) {
+      var n = q.n4 || q.n_answers || 0, core = q.core4 || 0;
+      return {
+        key: qkey, n: n, core: core, penalty: q.penalty4 || 0,
+        idx: q.idx != null ? q.idx : Math.round(100 * (1 - core / (n || 1))),
+        text: q.text, top: q.top || "", firsts: q.firsts || 0, mentions: q.mentions || 0, url: q.url || "",
+        subPrefix: "이 질문에 대한"
+      };
     }
-    var q = D.questions[sl];
-    box.innerHTML = "‘" + esc(q.text) + "’ · 이번 주 1위 후보 <b>" + esc(q.top || "—") + "</b>(" + q.firsts + "곳 1위 · " + q.mentions + "곳 언급)"
-      + " · 이 질문 AI " + D.n_models + "곳 답 " + q.n_answers + "편 중 ‘취소·환불·위약금’ <b>" + q.core + "편</b> · 4주 " + q.weeks.join("·") + "편(위약금 " + q.penalty4 + "편)"
-      + " — <a href=\"" + esc(q.url) + "\" target=\"_blank\" rel=\"noopener\">GenRank.com 질문 →</a>";
+    var a = D.accom || {};
+    var n2 = a.n4 || a.n_answers || 0, core2 = a.core || 0;
+    return {
+      key: "", n: n2, core: core2, penalty: a.penalty || 0,
+      idx: a.idx != null ? a.idx : Math.round(100 * (1 - core2 / (n2 || 1))),
+      text: "", top: "", firsts: 0, mentions: 0, url: "", subPrefix: "숙소 질문 8개에 대한"
+    };
+  }
+  function gapGrade(idx) { return idx >= 90 ? "위험" : (idx >= 70 ? "주의" : "낮음"); }
+  function gapHtml(s) {
+    var sel = $("qpick"), g = gapData(sel ? sel.value : "");
+    if (!g) return;
+    var amtEl = $("gapAmount"), subEl = $("gapSub"), idxEl = $("gapIdx"), grEl = $("gapGrade"), srcEl = $("gapSrc");
+    if (!amtEl) return;
+    var D = window.CANCEL_DATA || {};
+    if (s.past) {
+      amtEl.textContent = "—";
+      subEl.textContent = "체크인 날짜를 오늘 이후로 골라 주세요.";
+    } else if (!g.n) {
+      amtEl.textContent = "—";
+      subEl.textContent = "이 질문에는 아직 AI 답이 없습니다 — 다음 측정 주에 다시 확인하세요.";
+    } else {
+      var c = s.current;
+      amtEl.textContent = won(c.deductWon);
+      subEl.textContent = c.within24
+        ? "24시간 이내 취소 — 오늘 공제 0원, 사각지대 0원."
+        : ("오늘 취소하면 공제되는 " + won(c.deductWon) + " — " + g.subPrefix + " AI " + (D.n_models || 6) + "곳의 4주 답 " + g.n + "편에서 ‘위약금’을 말한 답은 " + g.penalty + "편입니다.");
+    }
+    grEl.textContent = gapGrade(g.idx);
+    idxEl.innerHTML = "사각지대 지수 <b>" + g.idx + "</b> / 100 · 100 × (1 − 취소·환불·위약금을 말한 답 " + g.core + "편 ÷ 답 " + g.n + "편)";
+    var links = g.url
+      ? ('<a href="' + esc(g.url) + '" target="_blank" rel="noopener">질문 ‘' + esc(g.text) + '’ ↗</a> · <a href="https://www.genrank.com/ko-kr/c/places-accommodations" target="_blank" rel="noopener">숙소 카테고리 ↗</a>')
+      : ('<a href="https://www.genrank.com/ko-kr/c/places-accommodations" target="_blank" rel="noopener">숙소 카테고리 ↗</a> · <a href="https://www.genrank.com/ko-kr/q/accommodations-best-hocance" target="_blank" rel="noopener">호캉스 질문 ↗</a>');
+    srcEl.innerHTML = links + " · " + esc(D.week || "") + " 측정 · <a href=\"" + gapHome + "\" target=\"_blank\" rel=\"noopener\">GenRank.com</a>";
+  }
+  var gapHome = "https://www.genrank.com/ko-kr";
+
+  // ── 대조 리포트 문장 ──
+  function reportText(s) {
+    var sel = $("qpick"), g = gapData(sel ? sel.value : ""), D = window.CANCEL_DATA || {};
+    if (!g || s.past) return "";
+    var amt = amountValue(), c = s.current, L = [];
+    L.push("[위약금 사각지대 — 대조 리포트]");
+    L.push("예약: " + s.checkin + " 체크인 1박 · 총요금 " + won(amt) + " (" + s.cls.name + " · D-" + s.d + ")");
+    L.push("법정 기준(공정위 소비자분쟁해결기준): 오늘(" + s.today + ") 취소하면 " + won(c.refund) + " 돌려받음 · " + pct(c.deduct) + " 공제(" + won(c.deductWon) + ")");
+    if (s.next) L.push("다음 구간: " + s.next.when + "부터 " + won(s.next.refund) + " (" + pct(s.next.deduct) + " 공제)");
+    L.push("AI 응답 실측(GenRank.com " + (D.week || "") + "): " + (g.text ? ("질문 ‘" + g.text + "’") : "숙소 질문 8개") + " AI " + (D.n_models || 6) + "곳 4주 답 " + g.n + "편 중 취소·환불·위약금을 말한 답 " + g.core + "편 · 위약금 " + g.penalty + "편");
+    L.push("위약금 사각지대: 오늘 공제 " + won(c.deductWon) + " − AI가 말한 위약금 0원 = " + won(c.deductWon) + " · 사각지대 지수 " + g.idx + " / 100 (" + gapGrade(g.idx) + ")");
+    if (g.top) L.push("이 질문 이번 주 1위 후보: " + g.top + " (" + g.firsts + "곳 1위 · " + g.mentions + "곳 언급)");
+    L.push("출처: GenRank.com · 측정 주 " + (D.week || "") + " · 공정위 소비자분쟁해결기준 별표 2 숙박업");
+    return L.join("\n");
   }
 
   // ── 자료 확인: 느린 응답·실패를 화면에 알린다 (1.5초 느림 · 8초 중단) ──
   function checkStatus() {
-    var box = $("liveCheck");
-    if (!box) return;
-    var week = (window.CANCEL_DATA && window.CANCEL_DATA.week) || "";
+    var box = $("liveCheck"), top = $("dataState");
+    if (!box && !top) return;
+    var D = window.CANCEL_DATA || {};
+    var week = D.week || "", gen = D.generated_at || "";
+    function nowHM() {
+      var n = new Date(Date.now() + 9 * 3600 * 1000);
+      return String(n.getUTCHours()).padStart(2, "0") + ":" + String(n.getUTCMinutes()).padStart(2, "0");
+    }
+    function put(footMsg, cls, topMsg) {
+      if (box) { box.textContent = footMsg; box.className = "live-check " + cls; }
+      if (top) { top.textContent = topMsg || footMsg; top.className = "data-state " + cls; }
+    }
     var done = false;
     var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
     var slow = setTimeout(function () {
       if (done) return;
-      box.textContent = "연결이 느려요 — 화면의 값은 측정 주 " + week + " 저장본으로 표시합니다.";
-      box.className = "live-check is-warn";
+      put("연결이 느려요 — 화면의 값은 측정 주 " + week + " 저장본으로 표시합니다.", "is-warn",
+        "자료 상태: 지연 — 1.5초 넘게 응답이 없어 저장본(측정 주 " + week + ")으로 표시합니다");
     }, 1500);
     var hard = setTimeout(function () { if (ctrl && !done) ctrl.abort(); }, 8000);
     function fail() {
       if (done) return; done = true;
       clearTimeout(slow); clearTimeout(hard);
-      box.textContent = "자료를 다시 읽지 못했어요 — 화면의 값은 측정 주 " + week + " 저장본으로 표시합니다.";
-      box.className = "live-check is-warn";
+      put("자료를 다시 읽지 못했어요 — 화면의 값은 측정 주 " + week + " 저장본으로 표시합니다.", "is-warn",
+        "자료 상태: 오프라인 폴백 — data/cancel.json을 읽지 못해 저장본(측정 주 " + week + ")으로 표시합니다");
     }
     if (typeof fetch !== "function") { fail(); return; }
     var base = (document.body && document.body.getAttribute("data-base")) || "";
@@ -338,8 +409,9 @@
       .then(function (j) {
         if (done) return; done = true;
         clearTimeout(slow); clearTimeout(hard);
-        box.textContent = "자료 확인됨 — data/cancel.json · 측정 주 " + (j.week_start || week) + " · 다음 측정 주가 나오면 snapshot.py가 다시 셉니다.";
-        box.className = "live-check is-ok";
+        var wk = j.week_start || week;
+        put("자료 확인됨 — data/cancel.json · 측정 주 " + wk + " · 다음 측정 주가 나오면 snapshot.py가 다시 셉니다.", "is-ok",
+          "자료 상태: 정상 · 측정 주 " + wk + " · 마지막 갱신 " + (j.generated_at || gen) + " · " + nowHM() + " 확인");
       })
       .catch(fail);
   }
@@ -373,9 +445,10 @@
     $("saveBtn").addEventListener("click", function () {
       var s = currentState();
       if (!s || s.past) { toast("체크인 날짜를 오늘 이후로 골라 주세요"); return; }
+      var D = window.CANCEL_DATA || {};
       var list = loadSaved().filter(function (x) { return !(x.checkin === s.checkin && x.amount === amountValue()); });
-      list.unshift({ checkin: s.checkin, amount: amountValue() });
-      storeSaved(list); renderSaved(); toast("이 기기에 저장했어요");
+      list.unshift({ checkin: s.checkin, amount: amountValue(), week: D.week || "", penalty4: D.accom ? D.accom.penalty : null });
+      storeSaved(list); renderSaved(); toast("이 기기에 저장했어요 — 다시 열면 변경을 감지합니다");
     });
     el.savedList.addEventListener("click", function (ev) {
       var t = ev.target, list = loadSaved();
@@ -395,8 +468,15 @@
       render();
       $("pasteMsg").textContent = msg.length ? ("찾았어요: " + msg.join(" · ")) : "날짜나 금액을 찾지 못했어요. 직접 넣어 주세요.";
     });
+    var rb = $("reportBtn");
+    if (rb) rb.addEventListener("click", function () {
+      var s = currentState();
+      if (!s || s.past) { toast("체크인 날짜를 오늘 이후로 골라 주세요"); return; }
+      copyToClipboard(reportText(s)).then(function () { toast("대조 리포트를 복사했어요"); });
+    });
     renderSaved();
-    if ($("qpick")) { $("qpick").addEventListener("change", renderQpick); renderQpick(); }
+    if ($("qpick")) { $("qpick").addEventListener("change", render); }
+    render();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();

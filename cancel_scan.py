@@ -24,6 +24,8 @@ KST = timezone(timedelta(hours=9))
 
 # 찾는 낱말 — 화면에는 이 네 낱말만 쓴다
 TERMS = {"cancel": "취소", "refund": "환불", "penalty": "위약금", "noshow": "노쇼"}
+# 대조용 낱말(취소·환불과 견주어 보여 주는 값) — core·any 계산에는 넣지 않는다
+EXTRA_TERMS = {"reserve": "예약", "pool": "수영장", "breakfast": "조식", "price": "요금"}
 TERM_KEYS = list(TERMS)
 _TERM_RE = re.compile("|".join(TERMS.values()))
 _AMOUNT_RE = re.compile(r"\d+\s*%|\d[\d,]*\s*원")
@@ -32,10 +34,15 @@ _AMOUNT_RE = re.compile(r"\d+\s*%|\d[\d,]*\s*원")
 def scan_responses(responses: list[dict], short_by_id: dict[str, str]) -> dict:
     """한 질문·한 측정 주의 응답 배열 → 낱말별 언급 답 수 + 근거 조각."""
     out = {"n_answers": 0, "cancel": 0, "refund": 0, "penalty": 0, "noshow": 0, "core": 0, "any": 0}
+    for k in EXTRA_TERMS:
+        out[k] = 0
     evidence = []
     for r in responses:
         text = r.get("response_text") or ""
         out["n_answers"] += 1
+        for k, word in EXTRA_TERMS.items():
+            if word in text:
+                out[k] += 1
         hits = [word for word in TERMS.values() if word in text]
         if not hits:
             continue
@@ -61,7 +68,8 @@ def scan_responses(responses: list[dict], short_by_id: dict[str, str]) -> dict:
 
 
 def _empty_counts() -> dict:
-    return {"n_answers": 0, "cancel": 0, "refund": 0, "penalty": 0, "noshow": 0, "core": 0, "any": 0}
+    return {"n_answers": 0, "cancel": 0, "refund": 0, "penalty": 0, "noshow": 0, "core": 0, "any": 0,
+            **{k: 0 for k in EXTRA_TERMS}}
 
 
 def build_cancel(weeks: list[str], items_by_week: dict[str, dict], panel_ids: set[str],

@@ -278,3 +278,28 @@ blockquote span{display:block;font-size:11.5px;color:var(--muted);font-style:nor
 .api-text b{font-family:var(--mono)}
 .api-text a{color:var(--ink);font-weight:700}
 .api-k{margin:0 0 6px;font-size:12px;font-weight:800;color:var(--red);letter-spacing:.01em}
+
+/* v14: 위약금 사각지대 경보 · 자료 상태 · 저장 목록 · 다음 측정 주 */
+.data-state{margin:0;padding:5px 18px;background:var(--paper-2);border-bottom:1px solid var(--line);font-size:11.8px;line-height:1.45;color:var(--muted);text-align:center}
+.data-state.is-ok{color:#2b261c}
+.data-state.is-warn{color:var(--red);font-weight:700}
+.pick{margin:0 0 10px;display:block}
+.gap{margin:10px 0 0;padding:9px 12px 9px;background:var(--card);border:1px solid var(--ink);border-radius:6px}
+.gap-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0}
+.gap-k{font-size:12px;font-weight:800;letter-spacing:.02em;color:var(--red)}
+.gap-grade{font-size:11.5px;font-weight:800;color:#fff;background:var(--red);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.gap-amount{display:flex;align-items:baseline;gap:8px;margin:1px 0 0}
+.gap-amount strong{font-size:clamp(30px,9.4vw,40px);line-height:1.06;letter-spacing:-.04em;font-weight:800;font-variant-numeric:tabular-nums}
+.gap-amount span{font-size:12.5px;color:var(--muted)}
+.gap-sub{margin:2px 0 0;font-size:13px;line-height:1.5}
+.gap-idx{margin:5px 0 0;padding-top:5px;border-top:1px dashed var(--line-2);font-size:12.2px;line-height:1.5;color:var(--muted)}
+.gap-idx b{font-family:var(--mono);font-size:14.5px;color:var(--ink)}
+.gap-src{margin:3px 0 0;font-size:11.8px;line-height:1.5;color:var(--muted)}
+.gap-src a{color:var(--ink);font-weight:700}
+.saved-wk{font-weight:500;font-size:11.5px;color:var(--muted);margin-left:4px}
+.saved-empty{margin:0;font-size:12.8px;line-height:1.55;color:var(--muted)}
+.saved-item .s-chg{display:block;margin-top:2px;font-size:11.8px;font-weight:700;color:var(--red-deep)}
+.saved-item .s-chg.ok{color:var(--muted);font-weight:500}
+.next-week{margin:8px 0 0;font-size:12.3px;line-height:1.55;color:var(--muted)}
+.next-week b{color:var(--ink)}
+.next-week a{font-weight:700;color:var(--ink)}

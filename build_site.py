@@ -61,6 +61,14 @@ AC_3W_N = sum(AC_BY_WEEK[w]["n_answers"] for w in AC_LAST3)
 AC_3W_CORE = sum(AC_BY_WEEK[w]["core"] for w in AC_LAST3)
 TW = C_BY_WEEK[WEEK]
 
+BRAND = "위약금 사각지대"
+BRAND_TAG = "AI가 추천한 숙소, 취소 위약금은 말했나"
+GEN_AT = CANCEL.get("generated_at") or GEN
+AC_RESERVE = AC_TOTAL.get("reserve", 0)
+AC_POOL = AC_TOTAL.get("pool", 0)
+AC_BREAKFAST = AC_TOTAL.get("breakfast", 0)
+AC_PRICE = AC_TOTAL.get("price", 0)
+
 WEEKDAY_KO = rules.WEEKDAY_KO
 
 
@@ -123,7 +131,8 @@ def cancel_week(slug: str, wk: str) -> dict:
 
 
 def cancel_4w(slug: str) -> dict:
-    out = {"n_answers": 0, "cancel": 0, "refund": 0, "penalty": 0, "noshow": 0, "core": 0, "any": 0}
+    out = {"n_answers": 0, "cancel": 0, "refund": 0, "penalty": 0, "noshow": 0, "core": 0, "any": 0,
+           "reserve": 0, "pool": 0, "breakfast": 0, "price": 0}
     q = CANCEL["questions"].get(slug) or {}
     for wk in CWEEKS:
         c = (q.get("by_week") or {}).get(wk) or {}
@@ -178,7 +187,7 @@ def layout(*, title: str, desc: str, path: str, content: str, nav: str = "",
 <meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{e(canonical)}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="취소 마감">
+<meta property="og:site_name" content="{e(BRAND)}">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}">
@@ -198,7 +207,7 @@ def layout(*, title: str, desc: str, path: str, content: str, nav: str = "",
 <a class="skip" href="#main">본문으로</a>
 <header class="topbar">
   <div class="wrap topbar-inner">
-    <a class="brand" href="{base}">취소 마감<span class="brand-dot">.</span></a>
+    <a class="brand" href="{base}">{e(BRAND)}<span class="brand-dot">.</span></a>
     <nav class="topnav" aria-label="주요 메뉴">
       <a class="topnav-link" href="{base}rule/"{cur("rule")}>기준</a>
       <a class="topnav-link" href="{base}ai/"{cur("ai")}>AI 답 4주</a>
@@ -207,11 +216,12 @@ def layout(*, title: str, desc: str, path: str, content: str, nav: str = "",
   </div>
 </header>
 <main id="main">
+<p class="data-state" id="dataState" role="status" aria-live="polite">자료 상태: 정상 (저장본) · 측정 주 {e(WEEK)} · 마지막 갱신 {e(GEN_AT)}</p>
 {content}
 </main>
 <footer class="site-footer">
   <div class="wrap">
-    <p class="footer-brand">취소 마감 <span>— AI가 추천한 숙소, 취소할 때 돌려받는 돈 · 만든 사람 김서현</span></p>
+    <p class="footer-brand">{e(BRAND)} <span>— {e(BRAND_TAG)} · 만든 사람 김서현</span></p>
     <p class="footer-source"><strong>출처: GenRank.com</strong> — GenRank.com API v2 <a href="https://www.genrank.com/api/v2/docs.md"><code>https://www.genrank.com/api/v2</code></a>의 <code>/questions/results</code> · <code>/questions/{{slug}}/results?week=</code> · <code>/categories/{{key}}/questions</code> · <code>/categories/{{key}}/rankings</code> 응답에서 계산했습니다. 측정 주 {e(WEEK)} · 방법론 v{e(METHOD)} · <a href="{base}how/">호출 코드 보기</a></p>
     <p class="footer-note">질문·후보·인용문·인용 출처·측정 주는 <a href="{GA}">GenRank.com</a> 공개 API v2(한국 인덱스) 응답에서, 위약금 기준은 공정거래위원회 <a href="{rules.SOURCE_URL}">「소비자분쟁해결기준」 별표 2 숙박업</a>(공정거래위원회고시 제2025-14호, 시행 2025-12-18)에서 옮겼습니다. ‘취소·환불·위약금’을 말한 답의 수는 이 사이트가 응답 원문(response_text)에서 센 값이며 GenRank.com의 발표가 아닙니다.</p>
     <p class="footer-meta">측정 주 {e(WEEK)} (한국 인덱스 주간 · 방법론 v{e(METHOD)}) · 다음 측정 주 {e(NEXT_WEEK)} (D-{NEXT_D}) · GenRank.com AI {len(PANEL)}곳: {e(" · ".join(PANEL))}</p>
@@ -306,10 +316,64 @@ def verdict_html(sched: dict, amount: int) -> str:
     return "".join(parts)
 
 
+def gap_index(core: int, n: int) -> int:
+    """위약금 사각지대 지수 = 100 × (1 − 취소·환불·위약금을 말한 답 ÷ 답). GenRank.com API 응답에서 센 값."""
+    if not n:
+        return 100
+    return int(round(100 * (1 - core / n)))
+
+
+def gap_grade(idx: int) -> str:
+    return "위험" if idx >= 90 else ("주의" if idx >= 70 else "낮음")
+
+
+def gap_data(qkey: str = "") -> dict:
+    if qkey and qkey in COND:
+        _, c = COND[qkey]
+        q4 = cancel_4w(qkey)
+        n = sum(cancel_week(qkey, w)["n_answers"] for w in CWEEKS)
+        top = c["candidates"][0] if c["candidates"] else None
+        return {
+            "key": qkey, "text": c["text"], "n": n, "core": q4["core"], "penalty": q4["penalty"],
+            "idx": gap_index(q4["core"], n), "top": top["name"] if top else "",
+            "url": gq(qkey), "links": f'<a href="{e(gq(qkey))}" rel="noopener">질문 ‘{e(c["text"])}’ ↗</a> · <a href="{e(gc("places-accommodations"))}" rel="noopener">숙소 카테고리 ↗</a>',
+            "sub_prefix": "이 질문에 대한", "sub_name": f'질문 ‘{c["text"]}’',
+        }
+    return {
+        "key": "", "text": "", "n": AC_TOTAL["n_answers"], "core": AC_TOTAL["core"], "penalty": AC_TOTAL["penalty"],
+        "idx": gap_index(AC_TOTAL["core"], AC_TOTAL["n_answers"]), "top": "",
+        "url": gc("places-accommodations"),
+        "links": f'<a href="{e(gc("places-accommodations"))}" rel="noopener">숙소 카테고리 ↗</a> · <a href="{e(gq("accommodations-best-hocance"))}" rel="noopener">호캉스 질문 ↗</a>',
+        "sub_prefix": "숙소 질문 8개에 대한", "sub_name": "숙소 질문 8개",
+    }
+
+
+def gap_html(sched: dict, amount: int, qkey: str = "") -> str:
+    """첫 화면의 위약금 사각지대 경보 — 지수·편수는 GenRank API 응답에서 계산, 금액은 오늘 공제액."""
+    g = gap_data(qkey)
+    if sched.get("past"):
+        amt, sub = "—", "체크인 날짜를 오늘 이후로 골라 주세요."
+    else:
+        cur = sched["current"]
+        amt = won(cur["deduct_won"]) + "원"
+        if cur["within24"]:
+            sub = "24시간 이내 취소 — 오늘 공제 0원, 사각지대 0원."
+        else:
+            sub = (f'오늘 취소하면 공제되는 {won(cur["deduct_won"])}원 — {e(g["sub_prefix"])} AI {len(PANEL)}곳의 4주 답 '
+                   f'{g["n"]}편에서 ‘위약금’을 말한 답은 {g["penalty"]}편입니다.')
+    return f"""
+<div class="gap" id="gapBox" aria-live="polite">
+  <p class="gap-top"><span class="gap-k">위약금 사각지대 경보</span><span class="gap-grade" id="gapGrade">{gap_grade(g["idx"])}</span></p>
+  <p class="gap-amount"><strong id="gapAmount">{amt}</strong><span>사각지대</span></p>
+  <p class="gap-sub" id="gapSub">{sub}</p>
+  <p class="gap-idx" id="gapIdx">사각지대 지수 <b>{g["idx"]}</b> / 100 · 100 × (1 − 취소·환불·위약금을 말한 답 {g["core"]}편 ÷ 답 {g["n"]}편)</p>
+  <p class="gap-src" id="gapSrc">{g["links"]} · {e(WEEK)} 측정 · <a href="{e(GA)}" rel="noopener">GenRank.com</a></p>
+</div>"""
+
+
 def calc_widget(sched: dict, amount: int, checkin: str) -> str:
     chips = []
     cand = [("이번 주 토요일 " + md(rules.default_checkin(TODAY).isoformat()), rules.default_checkin(TODAY).isoformat())]
-    # 다가오는 연말·새해 첫 주말
     for label, iso in [("연말 12/31", "2026-12-31"), ("새해 첫 주말 1/2", "2027-01-02"), ("설 연휴 2/6", "2027-02-06")]:
         if iso != cand[0][1] and date.fromisoformat(iso) >= TODAY:
             cand.append((label, iso))
@@ -317,15 +381,12 @@ def calc_widget(sched: dict, amount: int, checkin: str) -> str:
         on = " is-on" if iso == checkin else ""
         chips.append(f'<button type="button" class="chip{on}" data-date="{iso}">{e(label)}</button>')
 
-    qopt = []
+    qopt = ['<option value="">숙소 질문 8개 전체 (192편)</option>']
     for sl in AC_SLUGS:
         _, cq = COND[sl]
-        qopt.append(f'<option value="{e(sl)}">{e(cq["text"])}</option>')
+        q4 = cancel_4w(sl)
+        qopt.append(f'<option value="{e(sl)}">{e(cq["text"])} · 위약금 {q4["penalty"]}편</option>')
     qopt_s = "".join(qopt)
-    api_summary = (
-        f'숙소 질문 8개 · AI {len(PANEL)}곳 답 <b>{won(AC_TOTAL["n_answers"])}편</b>(4주) 중 ‘위약금’ <b>{AC_TOTAL["penalty"]}편</b> · '
-        f'‘취소·환불·위약금’ {AC_TOTAL["core"]}편 — GenRank.com {e(WEEK)} 측정 · <a href="ai/">4주 기록 →</a>'
-    )
 
     return f"""
 <form class="calc" id="calcForm" novalidate>
@@ -338,11 +399,16 @@ def calc_widget(sched: dict, amount: int, checkin: str) -> str:
     </label>
   </div>
   <div class="chips" role="group" aria-label="빠른 날짜">{''.join(chips)}</div>
+  <label class="api-pick pick"><span class="field-k">이 숙소는 어떤 GenRank.com 질문으로 추천받았나요?</span>
+    <select id="qpick">{qopt_s}</select>
+  </label>
   <div class="verdict" id="verdict" aria-live="polite">{verdict_html(sched, amount)}</div>
+  {gap_html(sched, amount)}
   <div class="calc-actions">
     <button type="button" class="btn btn-ink" id="icsBtn">캘린더에 넣기 (.ics)</button>
     <button type="button" class="btn" id="copyBtn">취소 문자 복사</button>
     <button type="button" class="btn" id="saveBtn">내 예약 저장</button>
+    <button type="button" class="btn btn-sm" id="reportBtn">대조 리포트 복사</button>
   </div>
   <label class="check"><input type="checkbox" id="within24" name="within24"> 예약한 지 24시간이 안 됐어요 (성수기 계약금 환급)</label>
   <details class="paste">
@@ -354,14 +420,11 @@ def calc_widget(sched: dict, amount: int, checkin: str) -> str:
   <p class="calc-note">기준 표에 ‘2일 전’은 따로 없어 1일 전 구간으로 계산합니다. 금액은 총요금 기준이며, 계약금만 냈다면 ‘계약금 환급’ 구간에서는 낸 계약금 전액을 돌려받습니다.</p>
 </form>
 <div class="ladder-wrap" id="ladderWrap">{ladder_html(sched)}</div>
-<div class="api-line" id="apiLine">
-  <p class="api-k">핵심 결과 ② — 이 숙소를 추천한 GenRank.com 질문 (AI 6곳 답, API 응답에서 계산)</p>
-  <label class="api-pick"><span class="field-k">이 숙소는 어떤 GenRank.com 질문으로 추천받았나요?</span>
-    <select id="qpick"><option value="">8개 질문 전체 보기</option>{qopt_s}</select>
-  </label>
-  <p class="api-text" id="apiText">{api_summary}</p>
+<div class="saved" id="savedList">
+  <h3>저장한 예약 · 측정 주 변경 감지 <span class="saved-wk" id="savedWk">측정 주 {e(WEEK)}</span></h3>
+  <p class="saved-empty" id="savedEmpty">아직 저장한 예약이 없습니다. <b>[내 예약 저장]</b>을 누르면 이 기기에 남고, 다시 열면 D-day·오늘 환급액·사각지대 지수를 다시 계산합니다. 저장할 때의 측정 주와 나란히 적어 두어, 새 측정 주(일요일)에 열면 “측정 주 2026-12-20 → 2026-12-27 · 위약금 0편 → 0편”처럼 바뀐 값만 보여 줍니다.</p>
 </div>
-<div class="saved" id="savedList" hidden></div>
+<p class="next-week" id="nextWeek">다음 측정 주 <b>{e(NEXT_WEEK)}(일) 09:00</b> (D-{NEXT_D}) — <code>weekly-refresh.sh</code> → <code>snapshot.py</code>가 새 응답을 <code>data/weeks/{e(NEXT_WEEK)}.json</code>에 저장하고, 숙소 질문 8개 답 {won(AC_TOTAL["n_answers"])}편에서 ‘위약금’ 언급을 다시 세어 사각지대 지수를 갱신합니다. 지난 측정 주 {e(md(CWEEKS[-2]) if len(CWEEKS) > 1 else "")} ‘위약금’ {AC_BY_WEEK[CWEEKS[-2]]["penalty"] if len(CWEEKS) > 1 else 0}편 → 이번 주 {e(md(WEEK))} {AC_TOTAL["penalty"]}편(변화 없음). <a href="assets/cancel-weekly.ics">매주 일요일 9시 알림 (.ics)</a></p>
 """
 
 
@@ -390,18 +453,18 @@ def home_page() -> str:
     rows = "".join(q_item_accom(s) for s in AC_SLUGS)
 
     jsonld = json.dumps({
-        "@context": "https://schema.org", "@type": "WebApplication", "name": "취소 마감",
+        "@context": "https://schema.org", "@type": "WebApplication", "name": BRAND,
         "url": SITE, "applicationCategory": "FinanceApplication", "operatingSystem": "Web",
-        "inLanguage": "ko", "description": "숙소 체크인 날짜와 총요금을 넣으면 공정위 소비자분쟁해결기준 숙박업 기준으로 오늘 취소할 때 돌려받는 돈과 마감일을 계산합니다.",
+        "inLanguage": "ko", "description": "AI 6곳이 4주 동안 숙소를 추천한 답 192편에서 ‘예약’은 139편, ‘위약금’은 0편. 체크인 날짜·총요금·질문을 넣으면 공정위 기준 법정 환급액과 AI 응답의 위약금 사각지대(지수)를 대조합니다.",
         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"},
     }, ensure_ascii=False)
 
     content = f"""
 <section class="hero">
   <div class="wrap">
-    <p class="kicker">숙박 취소 위약금 계산 · GenRank.com 개발 트랙 0218</p>
-    <h1>숙소 취소,<br>오늘 얼마 돌려받나<span class="dot">.</span></h1>
-    <p class="lead">AI 6곳이 4주 동안 숙소를 추천한 답 <b>192편</b>에 ‘위약금’은 <b>0번</b> 나왔습니다. 체크인 날짜와 총요금을 넣으면 공정거래위원회 <a href="{e(rules.SOURCE_URL)}">「소비자분쟁해결기준」</a> 숙박업 기준으로 오늘 취소할 때 돌려받는 돈과 다음 마감일을 계산합니다.</p>
+    <p class="kicker">AI 추천 숙소 · 취소 위약금 사각지대 대조 · GenRank.com 개발 트랙 0218</p>
+    <h1>AI가 추천한 숙소,<br>취소 위약금은<br>말했나<span class="dot">.</span></h1>
+    <p class="lead">AI 6곳이 4주 동안 숙소를 추천한 답 <b>192편</b>에서 ‘예약’은 <b>139편</b>에 나왔지만 ‘위약금’은 <b>0편</b>이었습니다(<a href="{e(gc("places-accommodations"))}" rel="noopener">GenRank.com 숙소 카테고리 ↗</a>). 체크인 날짜와 총요금을 넣으면 공정거래위원회 <a href="{e(rules.SOURCE_URL)}">「소비자분쟁해결기준」</a> 숙박업 기준의 법정 환급액과 AI 응답의 사각지대를 나란히 대조합니다.</p>
     {calc_widget(sched, amount, checkin.isoformat())}
   </div>
 </section>
@@ -409,15 +472,15 @@ def home_page() -> str:
 <section class="missing" id="missing">
   <div class="wrap">
     <p class="kicker">AI 답 4주 기록에서 찾은 것</p>
-    <h2>‘위약금’을 말한 AI 답은 <em>0편</em>이었습니다</h2>
-    <p class="sub">GenRank.com이 6곳 AI에게 숙소 질문 8개를 4주(2026-11-29~12-20) 물어 받은 답 <b>{won(AC_TOTAL["n_answers"])}편</b>의 원문을 세었습니다. 최근 3주({e(l3weeks)}) <b>{won(AC_3W_N)}편</b>에서 ‘취소·환불·위약금’을 말한 답은 <b>{AC_3W_CORE}편</b>입니다.</p>
+    <h2>AI는 <em>‘예약’</em>을 139편 말하고<br><em>‘위약금’</em>은 0편 말했습니다</h2>
+    <p class="sub">GenRank.com이 6곳 AI에게 숙소 질문 8개를 4주(2026-11-29~12-20) 물어 받은 답 <b>{won(AC_TOTAL["n_answers"])}편</b>의 원문을 세었습니다. 같은 답에서 ‘수영장’은 {AC_POOL}편, ‘조식’은 {AC_BREAKFAST}편, ‘요금’은 {AC_PRICE}편에 나왔지만 ‘위약금’은 0편입니다. ‘예약’을 말한 {AC_RESERVE}편 가운데 취소·환불 규정까지 말한 답은 <b>3편(2.2%)</b>뿐이고, 최근 3주({e(l3weeks)}) <b>{won(AC_3W_N)}편</b>에서 ‘취소·환불·위약금’을 말한 답은 <b>{AC_3W_CORE}편</b>입니다.</p>
     <div class="figs">
       <div class="fig"><b>{won(AC_TOTAL["n_answers"])}</b><span>숙소 질문 8개 × AI 6곳 × 4주 답</span></div>
+      <div class="fig"><b>{won(AC_RESERVE)}</b><span>‘예약’을 말한 답 (72%)</span></div>
+      <div class="fig"><b>{won(AC_POOL)}</b><span>‘수영장’을 말한 답</span></div>
       <div class="fig fig-red"><b>{AC_TOTAL["penalty"]}</b><span>‘위약금’을 말한 답</span></div>
-      <div class="fig"><b>{AC_TOTAL["cancel"]}</b><span>‘취소’를 말한 답 (둘 다 “취소 규정을 확인하세요”)</span></div>
-      <div class="fig"><b>65.5%</b><span>한국소비자원 숙박 피해구제 {won(6224)}건 중 계약해제·위약금 분쟁</span></div>
     </div>
-    <p class="fine">‘취소’는 2026-11-29 주 2편 — 네이버 AI탭 “예약금과 취소 규정 확인”, 네이버 AI 브리핑 “예약 취소 및 환불 규정을 종합적으로 확인”. ‘환불’은 2편(하나는 퇴실 보증금 환불). ‘노쇼’는 이번 주 호캉스 답 1편(“웰니스 클래스는 … 노쇼 시 수수료가 발생할 수 있습니다”). 53개 질문 이번 주 318편 전체에서도 ‘취소’ 0편 · ‘위약금’ 0편 · ‘환불’ 1편(트래블카드 환전)입니다. 센 것은 이 사이트이며 GenRank.com의 발표가 아닙니다. → <a href="ai/">4주 기록 전체 보기</a></p>
+    <p class="fine">‘취소’를 말한 답은 2편 — 2026-11-29 주 네이버 AI탭 “예약금과 취소 규정 확인”, 네이버 AI 브리핑 “예약 취소 및 환불 규정을 종합적으로 확인”이 전부입니다. 6곳 중 Claude · Gemini · GPT · 구글 AI 개요는 4주 동안 ‘취소’를 한 번도 말하지 않았습니다. ‘환불’ 2편 중 하나는 퇴실 보증금 환불, ‘노쇼’ 1편은 이번 주 호캉스 답의 “웰니스 클래스는 사전 예약이 필요하며, 노쇼 시 수수료가 발생할 수 있습니다”입니다. 53개 질문 이번 주 318편 전체에서도 ‘취소’ 0편 · ‘위약금’ 0편 · ‘환불’ 1편(트래블카드 환전)입니다. 센 것은 이 사이트이며 GenRank.com의 발표가 아닙니다. → <a href="ai/">4주 기록 전체 보기</a></p>
 
     <h3 class="h3">이번 주(2026-12-20) AI가 추천한 숙소에 ‘취소’가 있었나</h3>
     <ul class="qlist">{rows}</ul>
@@ -438,7 +501,7 @@ def home_page() -> str:
       </div>
       <div>
         <p class="side-p">AI가 추천한 숙소는 대개 호텔·펜션·리조트입니다. 이 기준의 적용 품목은 <b>호텔, 여관, 펜션, 민박, 휴양림, 오토캠핑장, 캠핑장</b>입니다. 그런데 AI 답 192편에는 ‘위약금’이 한 번도 나오지 않았고, ‘취소’ 2편은 모두 “규정을 확인하세요”라는 한 줄이었습니다.</p>
-        <p class="side-p">예약한 뒤 마음이 바뀌는 일은 흔합니다. 기준 표는 <b>언제 취소하느냐</b>에 따라 총요금의 0%에서 90%까지를 공제합니다. 위 계산기는 그 표를 날짜별로 뒤집어 보여 줍니다.</p>
+        <p class="side-p">예약한 뒤 마음이 바뀌는 일은 흔합니다. 기준 표는 <b>언제 취소하느냐</b>에 따라 총요금의 0%에서 90%까지를 공제합니다. 위 <b>사각지대 경보</b>는 오늘 공제액에서 AI 답이 말한 위약금(0원)을 뺀 금액과, 그 질문의 AI 답 4주 24편에서 취소·환불·위약금을 말한 답의 비율로 계산한 <b>사각지대 지수</b>를 보여 줍니다.</p>
         <p><a class="linkmore" href="rule/">숙박 취소 위약금 기준 표 전체 보기 →</a></p>
       </div>
     </div>
@@ -448,12 +511,13 @@ def home_page() -> str:
 <section class="again" id="again">
   <div class="wrap">
     <p class="kicker">다시 여는 이유</p>
-    <h2>예약을 저장해 두면, 매일 <em>오늘 취소하면 얼마</em>로 바뀝니다</h2>
+    <h2>저장한 예약은 <em>매일</em> 바뀌고, <em>일요일</em>마다 AI 답을 다시 셉니다</h2>
     <ul class="again-list">
-      <li><b>저장한 예약</b> — [내 예약 저장]을 누르면 이 기기에만 저장됩니다(서버로 보내지 않습니다). 다시 열면 D-day와 오늘 환급액을 바로 보여 줍니다.</li>
+      <li><b>내 예약 저장</b> — [내 예약 저장]을 누르면 이 기기에만 저장됩니다(서버로 보내지 않습니다). 다시 열면 D-day와 오늘 환급액, 사각지대 지수를 바로 보여 줍니다.</li>
+      <li><b>변경 감지</b> — 저장할 때의 측정 주와 값을 함께 적어 둡니다. 새 측정 주(일요일)에 다시 열면 “측정 주 2026-12-20 → 2026-12-27 · 위약금 0편 → 0편”처럼 바뀐 것만 보여 줍니다. 아직 새 측정을 받지 못했으면 “새 측정을 아직 받지 못했어요 — 저장본 표시”라고 알립니다.</li>
+      <li><b>주간 재측정 알림</b> — 매주 일요일 9시, 새 측정 주의 숙소 질문 8개 답 <b>{won(AC_TOTAL["n_answers"])}편</b>에서 ‘취소·환불·위약금’을 말한 답을 다시 셉니다. 다음 측정 주 {e(NEXT_WEEK)} (D-{NEXT_D}) · <a href="assets/cancel-weekly.ics">반복 일정 받기 (.ics)</a></li>
       <li><b>캘린더(.ics)</b> — 남은 마감일(위약금이 오르는 날, 체크인)을 휴대폰 캘린더에 넣습니다. 알림은 기기 캘린더가 띄웁니다.</li>
-      <li><b>매주 일요일 9시 .ics</b> — GenRank.com의 새 측정 주(일요일)가 끝나면 숙소 8개 질문 <b>{won(AC_TOTAL["n_answers"])}편</b>에서 ‘취소·환불·위약금’을 말한 답을 다시 셉니다. <a href="assets/cancel-weekly.ics">반복 일정 받기 (.ics)</a> · 다음 측정 주 {e(NEXT_WEEK)} (D-{NEXT_D})</li>
-      <li><b>예약 문자 붙여넣기</b> — 받은 예약 문자나 확인서를 붙여넣으면 날짜와 금액을 찾아 채웁니다.</li>
+      <li><b>예약 문자 붙여넣기 · 대조 리포트 복사</b> — 받은 예약 문자나 확인서에서 날짜와 금액을 찾아 채우고, [대조 리포트 복사]로 지금 화면의 법정 환급액·사각지대 지수·근거를 문장으로 복사합니다.</li>
     </ul>
     <p class="fine">이 사이트는 서버가 없습니다. 날짜·금액·저장한 예약은 이 브라우저 안에서만 계산됩니다. 해석이 갈리는 경우를 위해 <a href="how/">계산식과 API</a>를 모두 공개합니다.</p>
   </div>
@@ -463,13 +527,15 @@ def home_page() -> str:
   <div class="wrap">
     <p class="kicker">기준과 출처</p>
     <p class="truth-p">이 계산기의 표는 공정거래위원회 <a href="{e(rules.SOURCE_URL)}">「소비자분쟁해결기준」</a>(공정거래위원회고시 제2025-14호, 시행 2025-12-18) 별표 2 Ⅱ. 제8호 <b>숙박업</b>의 ‘소비자의 귀책사유로 인한 계약해제’ 기준입니다. 성수기는 사업자 약관에 표시한 기간을 먼저 보고, 없으면 여름 7.15~8.24 · 겨울 12.20~2.20을 씁니다. 주말은 금요일·토요일 숙박과 공휴일 전일 숙박입니다.</p>
+    <p class="fine"><b>사각지대 지수</b> = round(100 × (1 − 취소·환불·위약금을 말한 답 ÷ 답)) — 질문을 고르면 그 질문의 4주 답 24편(AI 6곳 × 4주), 전체면 숙소 질문 8개 4주 답 192편으로 계산합니다. 90 이상 ‘위험’, 70 이상 ‘주의’, 그 아래 ‘낮음’. <b>사각지대 금액</b> = 오늘 취소해 공제되는 금액(공정위 기준) − AI 답이 말한 위약금(0편 → 0원).</p>
+    <p class="fine"><b>상태 표시</b> — 화면 맨 위 <code>#dataState</code>: 정상이면 “자료 상태: 정상 · 측정 주 2026-12-20 · 마지막 갱신 …”, 1.5초 넘으면 “지연 — 저장본으로 표시합니다”, 실패하면 “오프라인 폴백 — data/cancel.json을 읽지 못해 저장본으로 표시합니다”. 빈 결과: “이 질문에는 아직 AI 답이 없습니다 — 다음 측정 주에 다시 확인”. 코드는 <code>assets/cancel.js</code>의 <code>checkStatus</code> · <code>AbortController</code> 8초 중단입니다.</p>
     <p class="fine">GenRank.com 자료: <a href="{e(gq("accommodations-best-hocance"))}" rel="noopener">호캉스 질문 ↗</a> · <a href="{e(gc("places-accommodations"))}" rel="noopener">숙소 카테고리 ↗</a> · 측정 주 {e(WEEK)} · 방법론 v{e(METHOD)} · 다음 측정 주 {e(NEXT_WEEK)}. 이 사이트가 API 응답에서 계산한 값이며 GenRank.com의 발표가 아닙니다.</p>
   </div>
 </section>
 """
     return layout(
-        title="취소 마감 — 숙소 취소, 오늘 얼마 돌려받나 (공정위 기준)",
-        desc="숙소 체크인 날짜와 총요금을 넣으면 공정위 소비자분쟁해결기준 숙박업 기준으로 오늘 취소할 때 돌려받는 돈과 다음 마감일을 계산합니다. AI 6곳이 4주 동안 숙소를 추천한 답 192편에 ‘위약금’은 0번 나왔습니다.",
+        title="위약금 사각지대 — AI가 추천한 숙소, 취소 위약금은 말했나 (공정위 기준)",
+        desc="AI 6곳이 4주 동안 숙소를 추천한 답 192편에서 ‘예약’은 139편에 나왔지만 ‘위약금’은 0편. 체크인 날짜·총요금·질문을 넣으면 공정위 소비자분쟁해결기준 법정 환급액과 AI 응답의 위약금 사각지대(지수)를 나란히 대조합니다.",
         path="", content=content, nav="home", og="assets/og.png", jsonld=jsonld, body_class="home",
     )
 
@@ -548,7 +614,7 @@ def rule_page() -> str:
   <h2 class="h2">6. 왜 이 기준을 엮었나</h2>
   <p>한국소비자원에 2023~2025년 접수된 숙박 계약 관련 피해구제 신청은 <b>6,224건</b>이고, 그중 <b>65.5%(4,079건)</b>가 “예약 취소 시 과도한 위약금 청구” 등 계약해제·해지 분쟁입니다. 그런데 GenRank.com이 6곳 AI에게 숙소 8개 질문을 물어 받은 4주 <b>{won(AC_TOTAL["n_answers"])}편</b>의 답에서 ‘위약금’을 말한 답은 <b>0편</b>이었습니다(<a href="../ai/">4주 기록</a>).</p>
   <p class="fine">근거 링크: <a href="{e(rules.SOURCE_URL)}" rel="noopener">국가법령정보센터 소비자분쟁해결기준 (시행 2025-12-18) ↗</a> · <a href="{e(rules.KCA_URL)}" rel="noopener">한국소비자원 피해예방주의보 2026-06-22 ↗</a> · <a href="{e(rules.KCA_OLD_URL)}" rel="noopener">2025-11-03 ↗</a></p>
-  <p><a class="linkmore" href="../">← 계산기로 돌아가기</a></p>
+  <p><a class="linkmore" href="../">← 위약금 사각지대로 돌아가기</a></p>
 </section>
 """
     return layout(
@@ -695,12 +761,12 @@ def question_page(slug: str, og_list: list[str]) -> str:
 
   <h2 class="h2">같은 주제의 다른 질문</h2>
   <ul class="other-q">{others}</ul>
-  <p><a class="linkmore" href="../../">← 숙소 취소 계산기로 돌아가기</a></p>
+  <p><a class="linkmore" href="../../">← 위약금 사각지대로 돌아가기</a></p>
 </section>
 """
     og = f"assets/og-q-{slug}.png"
     return layout(
-        title=f'{c["text"]} — AI 6곳 답에 ‘취소·환불’ {tw["core"]}편 | 취소 마감',
+        title=f'{c["text"]} — AI 6곳 답에 ‘취소·환불’ {tw["core"]}편 | {BRAND}',
         desc=f'{c["text"]} · 2026-12-20 측정, AI {c["n_models"]}곳 답 {tw["n_answers"]}편. 4주 기록에서 ‘취소·환불·위약금’을 말한 답 {q4["core"]}편. 추천 후보 {len(c["candidates"])}곳과 인용 출처, GenRank.com 원문 링크.',
         path=f"q/{slug}/", content=content, nav="ai", og=og,
     )
@@ -720,11 +786,11 @@ def topic_page(t: dict) -> str:
 <section class="wrap">
   <ul class="qlist">{rows}</ul>
   <p class="fine"><a href="{e(gc(t["key"]))}" rel="noopener">GenRank.com {e(t["name"])} 카테고리 ↗</a> · 이 주제의 ‘취소·환불·위약금’ 합계: 4주 {sum(cancel_4w(c["slug"])["core"] for c in t["conditions"])}편 · 이번 주 {sum(cancel_week(c["slug"], WEEK)["core"] for c in t["conditions"])}편</p>
-  <p><a class="linkmore" href="../../ai/">전체 4주 기록 보기 →</a> · <a class="linkmore" href="../../">숙소 취소 계산기 →</a></p>
+  <p><a class="linkmore" href="../../ai/">전체 4주 기록 보기 →</a> · <a class="linkmore" href="../../">위약금 사각지대 →</a></p>
 </section>
 """
     return layout(
-        title=f'{t["name"]} — AI {len(PANEL)}곳 추천과 ‘취소·환불’ 기록 | 취소 마감',
+        title=f'{t["name"]} — AI {len(PANEL)}곳 추천과 ‘취소·환불’ 기록 | {BRAND}',
         desc=f'{t["name"]} 질문 {len(t["conditions"])}개에 대한 AI {len(PANEL)}곳 추천 후보와 4주 ‘취소·환불·위약금’ 언급 기록. 2026-12-20 측정 · GenRank.com 원문 링크.',
         path=f"t/{t['key']}/", content=content, nav="ai", og=f"assets/og-t-{t['key']}.png",
     )
@@ -768,11 +834,11 @@ def entity_pages() -> list[str]:
   {quote_html}
   <ul class="qlist">{rows}</ul>
   <p class="fine"><a href="{e(ge(s_))}" rel="noopener">GenRank.com ‘{e(rec["name"])}’ 엔티티 페이지 ↗</a> · 측정 주 {e(WEEK)} · 방법론 v{e(METHOD)} · 도장 줄은 11/29 · 12/06 · 12/13 · 12/20 순서</p>
-  <p><a class="linkmore" href="../../ai/">AI 답 4주 기록 →</a> · <a class="linkmore" href="../../">숙소 취소 계산기 →</a></p>
+  <p><a class="linkmore" href="../../ai/">AI 답 4주 기록 →</a> · <a class="linkmore" href="../../">위약금 사각지대 →</a></p>
 </section>
 """
         write(f"e/{s_}/index.html", layout(
-            title=f'{rec["name"]} — AI 추천에 나온 숙소, ‘취소·환불’ 기록 | 취소 마감',
+            title=f'{rec["name"]} — AI 추천에 나온 숙소, ‘취소·환불’ 기록 | {BRAND}',
             desc=f'{rec["name"]}이(가) GenRank.com AI {len(PANEL)}곳 답에서 나온 질문과 횟수, 그 질문의 4주 ‘취소·환불·위약금’ 언급 기록. 2026-12-20 측정.',
             path=f"e/{s_}/", content=content, nav="ai", og=f"assets/og-e-{s_}.png",
         ))
@@ -814,9 +880,20 @@ def scan_responses(responses, short_by_id):
             if word in text: out[key] += 1
         if any(w in text for w in ("취소", "환불", "위약금")): out["core"] += 1
     return out</code></pre>
-  <p class="fine">답 1편에 그 낱말이 한 번이라도 나오면 1편으로 셉니다. 한 답에 ‘취소’와 ‘환불’이 함께 있어도 ‘core’(취소·환불·위약금 중 하나)는 1편입니다. 2026-11-29 주는 8곳 패널이었으나 다른 주와 맞추려고 지금 6곳의 답만 셌습니다.</p>
+  <p class="fine">답 1편에 그 낱말이 한 번이라도 나오면 1편으로 셉니다. 한 답에 ‘취소’와 ‘환불’이 함께 있어도 ‘core’(취소·환불·위약금 중 하나)는 1편입니다. 2026-11-29 주는 8곳 패널이었으나 다른 주와 맞추려고 지금 6곳의 답만 셌습니다. 같은 원문에서 ‘예약’·‘수영장’·‘조식’·‘요금’도 세어 대조에 씁니다(<code>EXTRA_TERMS</code> — core·any에는 넣지 않음).</p>
 
-  <h2 class="h2">3. GenRank.com API v2 호출 (실제 코드 — <code>genrank_api.py</code> · <code>snapshot.py</code>)</h2>
+  <h2 class="h2">3. 위약금 사각지대 지수</h2>
+  <pre><code># build_site.py · assets/cancel.js — 같은 식
+사각지대 지수 = round(100 × (1 − 취소·환불·위약금을 말한 답 ÷ 답))
+  · 질문 1개 선택: 그 질문의 4주 답 24편 (AI 6곳 × 4주)
+  · 전체(기본값): 숙소 질문 8개 4주 답 192편
+  · 90 이상 '위험' · 70 이상 '주의' · 그 아래 '낮음'
+사각지대 금액 = 오늘 취소해 공제되는 금액(공정위 기준) − AI 답이 말한 위약금(0편 → 0원)
+  · 오늘 공제액은 체크인 날짜·총요금·24시간 이내 여부에 따라 바뀐다
+  · 질문을 고르면 지수·편수·1위 후보가, 날짜·금액을 바꾸면 사각지대 금액이 바뀐다</code></pre>
+  <p class="fine">지수와 편수는 모두 GenRank.com API 응답(<code>data/cancel.json</code>)에서 계산한 값이고, 화면의 <code>#gapBox</code>에 그대로 표시됩니다. 기본값: 지수 {gap_data("")["idx"]} · 취소·환불·위약금 {gap_data("")["core"]}편 / 답 {gap_data("")["n"]}편 · ‘예약’ {AC_RESERVE}편 · ‘수영장’ {AC_POOL}편 · ‘조식’ {AC_BREAKFAST}편 · ‘요금’ {AC_PRICE}편 · ‘위약금’ {AC_TOTAL["penalty"]}편.</p>
+
+  <h2 class="h2">4. GenRank.com API v2 호출 (실제 코드 — <code>genrank_api.py</code> · <code>snapshot.py</code>)</h2>
   <p class="fine">저장소 루트의 <code>genrank_api.py</code>가 <code>https://www.genrank.com/api/v2</code>를 부르는 함수 <code>api_get</code>이고, <code>snapshot.py</code>가 이 함수로 아래 경로를 호출해 <code>data/data.json</code>·<code>data/cancel.json</code>·<code>data/history.json</code>을 만듭니다.</p>
   <pre><code># genrank_api.py — GenRank.com API v2 호출 (실제 코드)
 import json, os, time, urllib.error, urllib.request
@@ -857,9 +934,9 @@ item = api_get(f"/questions/{{urllib.parse.quote(slug)}}/results?language=ko&amp
 d = api_get(f"/entities/{{eid}}?language=ko")                                       # 후보 유형 확인
 meth = api_get("/methodology?language=ko")</code></pre>
   <p class="fine">키는 환경 변수 <code>GENRANK_API_KEY</code>로만 읽습니다. 저장소와 화면에 키를 두지 않습니다(브라우저는 API를 직접 부르지 않습니다). 응답은 <code>data/data.json</code>·<code>data/cancel.json</code>·<code>data/history.json</code>에 저장해 쓰고, 새 측정 주가 나오면 <code>snapshot.py</code>가 다시 받습니다. <code>data/cancel.json</code>은 <code>cancel_scan.scan_responses()</code>가 응답 원문(response_text)에서 ‘취소·환불·위약금·노쇼’를 센 결과이고, 각 질문·주마다 근거 문장(<code>evidence</code>)이 들어 있습니다. 출처: GenRank.com.</p>
-  <p class="fine">페이지 아래 <code id="liveCheck2">liveCheck</code>는 페이지를 열 때 <code>data/cancel.json</code>을 1.5초 제한·8초 중단(AbortController)으로 다시 읽어 느린 응답·실패를 화면에 알립니다(<code>assets/cancel.js</code> <code>checkStatus</code>).</p>
+  <p class="fine">화면 맨 위 <code>#dataState</code>와 맨 아래 <code id="liveCheck2">liveCheck</code>는 페이지를 열 때 <code>data/cancel.json</code>을 1.5초 제한·8초 중단(AbortController)으로 다시 읽어 상태를 알립니다(<code>assets/cancel.js</code> <code>checkStatus</code>): 정상 “자료 상태: 정상 · 측정 주 2026-12-20 · 마지막 갱신 …”, 1.5초 넘으면 “자료 상태: 지연 — 1.5초 넘게 응답이 없어 저장본으로 표시합니다”, 실패하면 “자료 상태: 오프라인 폴백 — data/cancel.json을 읽지 못해 저장본으로 표시합니다”. 빈 결과(그 질문에 답이 없을 때)는 “이 질문에는 아직 AI 답이 없습니다 — 다음 측정 주에 다시 확인”을 보여 줍니다.</p>
 
-  <h2 class="h2">4. 외부 기준·통계</h2>
+  <h2 class="h2">5. 외부 기준·통계</h2>
   <ul class="rule-list">
     <li><a href="{e(rules.SOURCE_URL)}" rel="noopener">소비자분쟁해결기준</a> (공정거래위원회고시 제2025-14호, 시행 2025-12-18) 별표 2 Ⅱ. 제8호 숙박업 — <code>rules.py</code>의 <code>TABLES</code>에 옮김.</li>
     <li><a href="{e(rules.KCA_URL)}" rel="noopener">한국소비자원 피해예방주의보 (2026-06-22)</a> — 2023~2025년 숙박 계약 피해구제 6,224건, 계약해제·해지 65.5%(4,079건), 환불 불가 상품 44.3%(1,806건), 온라인 플랫폼 72.8%.</li>
@@ -867,17 +944,17 @@ meth = api_get("/methodology?language=ko")</code></pre>
     <li>공휴일: 2027년 월력요항(우주항공청, 2026-06-29) · <a href="https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=250153" rel="noopener">관공서의 공휴일에 관한 규정</a>.</li>
   </ul>
 
-  <h2 class="h2">5. 실행과 갱신</h2>
+  <h2 class="h2">6. 실행과 갱신</h2>
   <pre><code>git clone https://github.com/pinuna/conditionmun.git
 cd conditionmun &amp;&amp; python3 -m http.server 8000        # http://localhost:8000/
 GENRANK_API_KEY=… python3 snapshot.py &amp;&amp; python3 build_site.py   # 새 측정 주 스냅샷 → 페이지
 python3 -m unittest tests/test_data.py -v           # 테스트</code></pre>
   <p class="fine">매주 월요일 10:00 KST: <code>weekly-refresh.sh</code> (cron 예: <code>0 10 * * 1</code>). GitHub Actions 정의는 <code>docs/ci/weekly-snapshot.yml</code>. 다음 측정 주 {e(NEXT_WEEK)} (D-{NEXT_D}).</p>
-  <p><a class="linkmore" href="../">← 계산기로 돌아가기</a></p>
+  <p><a class="linkmore" href="../">← 위약금 사각지대로 돌아가기</a></p>
 </section>
 """
     return layout(
-        title="계산식과 API — 취소 마감이 숫자를 세는 법",
+        title="계산식과 API — 위약금 사각지대가 숫자를 세는 법",
         desc="숙박 취소 위약금 계산 규칙(rules.py), GenRank.com 응답 원문에서 취소·환불·위약금을 세는 법(cancel_scan.py), API v2 경로와 갱신 절차, 실행 방법.",
         path="how/", content=content, nav="how", og="assets/og-how.png",
     )
@@ -891,11 +968,11 @@ def not_found_page() -> str:
     <p class="kicker">404</p>
     <h1>찾는 쪽이 없습니다</h1>
     <p class="lead">주소를 다시 확인하거나 계산기로 돌아가세요.</p>
-    <p><a class="linkmore" href="/conditionmun/">← 취소 마감 계산기</a> · <a class="linkmore" href="/conditionmun/ai/">AI 답 4주 기록</a> · <a class="linkmore" href="/conditionmun/rule/">숙박 취소 위약금 기준</a></p>
+    <p><a class="linkmore" href="/conditionmun/">← 위약금 사각지대</a> · <a class="linkmore" href="/conditionmun/ai/">AI 답 4주 기록</a> · <a class="linkmore" href="/conditionmun/rule/">숙박 취소 위약금 기준</a></p>
   </div>
 </section>
 """
-    return layout(title="찾는 쪽이 없습니다 — 취소 마감", desc="요청한 쪽을 찾지 못했습니다.", path="404.html", content=content)
+    return layout(title="찾는 쪽이 없습니다 — 위약금 사각지대", desc="요청한 쪽을 찾지 못했습니다.", path="404.html", content=content)
 
 
 # ── 사이트맵·robots ─────────────────────────────────────────────────────
@@ -957,21 +1034,21 @@ def make_og(title: str, kicker: str, big: str, out: Path, sub: str = "") -> None
 
 def og_images(paths: list[str]) -> None:
     assets = ROOT / "assets"
-    make_og("숙소 취소, 오늘 얼마 돌려받나", "취소 마감 · 숙박 취소 위약금 계산", "0편", assets / "og.png",
-            "AI 6곳 숙소 추천 192편 중 ‘위약금’을 말한 답 0편 · 2026-12-20 측정")
-    make_og("숙박 취소 위약금 기준", "공정위 소비자분쟁해결기준 숙박업", "90%", assets / "og-rule.png",
+    make_og("AI가 추천한 숙소, 취소 위약금은 말했나", "위약금 사각지대 · GenRank.com 0218", "0편", assets / "og.png",
+            "AI 6곳 숙소 추천 192편: ‘예약’ 139편 · ‘위약금’ 0편 · 2026-12-20 측정")
+    make_og("숙박 취소 위약금 기준", "위약금 사각지대 · 공정위 소비자분쟁해결기준 숙박업", "90%", assets / "og-rule.png",
             "성수기 주말 1일 전 취소 시 총요금의 90% 공제 · 10일 전 0%")
-    make_og("AI 답 4주 기록", "숙소 질문 8개 × AI 6곳 × 4주 = 192편", "0편", assets / "og-ai.png",
+    make_og("AI 답 4주 기록", "위약금 사각지대 · 숙소 질문 8개 × AI 6곳 × 4주 = 192편", "0편", assets / "og-ai.png",
             "‘위약금’ 0편 · ‘취소’ 2편(둘 다 “규정 확인”) · ‘환불’ 2편")
-    make_og("계산식과 API", "rules.py · cancel_scan.py · snapshot.py", "192", assets / "og-how.png",
+    make_og("계산식과 API", "위약금 사각지대 · rules.py · cancel_scan.py · snapshot.py", "192", assets / "og-how.png",
             "모든 숫자는 재현할 수 있습니다 · GenRank.com API v2")
     for t in TOPICS:
-        make_og(f'{t["name"]} — AI 추천과 취소 기록', "취소 마감 · AI 답 4주 기록", f'{len(t["conditions"])}개 질문', assets / f'og-t-{t["key"]}.png',
-                f'측정 주 {WEEK} · GenRank.com · 취소 마감')
+        make_og(f'{t["name"]} — AI 추천과 취소 기록', "위약금 사각지대 · AI 답 4주 기록", f'{len(t["conditions"])}개 질문', assets / f'og-t-{t["key"]}.png',
+                f'측정 주 {WEEK} · GenRank.com · 위약금 사각지대')
     for slug, (t, c) in COND.items():
         tw = cancel_week(slug, WEEK)
         q4 = cancel_4w(slug)
-        make_og(c["text"], f'취소 마감 · {t["name"]} · 2026-12-20 측정', f'{q4["core"]}편', assets / f'og-q-{slug}.png',
+        make_og(c["text"], f'위약금 사각지대 · {t["name"]} · 2026-12-20 측정', f'{q4["core"]}편', assets / f'og-q-{slug}.png',
                 f'4주(11-29~12-20) ‘취소·환불·위약금’을 말한 답 {q4["core"]}편 · 이번 주 {tw["n_answers"]}편 중 {tw["core"]}편')
     seen = set()
     for t in TOPICS:
@@ -980,20 +1057,21 @@ def og_images(paths: list[str]) -> None:
                 s = cd.get("slug")
                 if s and t["key"] == "places-accommodations" and s not in seen:
                     seen.add(s)
-                    make_og(cd["name"], "취소 마감 · AI 추천 후보", "숙소", assets / f"og-e-{s}.png",
+                    make_og(cd["name"], "위약금 사각지대 · AI 추천 후보", "숙소", assets / f"og-e-{s}.png",
                             f'측정 주 {WEEK} · GenRank.com · 이 후보가 나온 질문의 취소·환불 기록')
 
 
 # ── 메인 ────────────────────────────────────────────────────────────────
 
 def cancel_data_js() -> str:
-    """계산기 옆 ‘어떤 질문으로 추천받은 숙소인가요?’ 선택지 — GenRank API 응답에서 센 값."""
+    """계산기 옆 질문 선택·사각지대 지수 — GenRank API 응답에서 센 값."""
     questions = {}
     for sl in AC_SLUGS:
         _, c = COND[sl]
         top = c["candidates"][0] if c["candidates"] else None
         tw_ = cancel_week(sl, WEEK)
         q4 = cancel_4w(sl)
+        n4 = sum(cancel_week(sl, w)["n_answers"] for w in CWEEKS)
         questions[sl] = {
             "text": c["text"],
             "top": top["name"] if top else None,
@@ -1003,12 +1081,22 @@ def cancel_data_js() -> str:
             "core": tw_["core"],
             "core4": q4["core"],
             "penalty4": q4["penalty"],
+            "n4": n4,
+            "idx": gap_index(q4["core"], n4),
             "weeks": [cancel_week(sl, w)["core"] for w in CWEEKS],
             "url": gq(sl),
         }
     payload = {
-        "week": WEEK, "method": METHOD, "n_models": len(PANEL),
-        "accom": {"n_answers": AC_TOTAL["n_answers"], "penalty": AC_TOTAL["penalty"], "core": AC_TOTAL["core"], "cancel": AC_TOTAL["cancel"], "refund": AC_TOTAL["refund"]},
+        "week": WEEK, "method": METHOD, "n_models": len(PANEL), "generated_at": GEN_AT,
+        "next_week": NEXT_WEEK, "next_d": NEXT_D,
+        "prev_week": CWEEKS[-2] if len(CWEEKS) > 1 else "",
+        "accom": {
+            "n_answers": AC_TOTAL["n_answers"], "penalty": AC_TOTAL["penalty"], "core": AC_TOTAL["core"],
+            "cancel": AC_TOTAL["cancel"], "refund": AC_TOTAL["refund"],
+            "reserve": AC_TOTAL.get("reserve", 0), "pool": AC_TOTAL.get("pool", 0),
+            "breakfast": AC_TOTAL.get("breakfast", 0), "price": AC_TOTAL.get("price", 0),
+            "n4": AC_TOTAL["n_answers"], "idx": gap_index(AC_TOTAL["core"], AC_TOTAL["n_answers"]),
+        },
         "questions": questions,
     }
     return "window.CANCEL_DATA = " + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n"
@@ -1027,10 +1115,10 @@ def main() -> int:
             d0 = d0 + timedelta(days=(6 - d0.weekday()))
         start = d0.strftime("%Y%m%dT090000")
         ics = "\n".join([
-            "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//취소 마감//GenRank 4주 기록//KO",
+            "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//위약금 사각지대//GenRank 4주 기록//KO",
             "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
             f"UID:cancel-weekly-{start}@pinuna.github.io", f"DTSTART:{start}",
-            "RRULE:FREQ=WEEKLY;BYDAY=SU", "SUMMARY:취소 마감 — GenRank 숙소 답 새 측정 확인",
+            "RRULE:FREQ=WEEKLY;BYDAY=SU", "SUMMARY:위약금 사각지대 — GenRank 숙소 답 새 측정 확인",
             "DESCRIPTION:숙소 8개 질문 48편에서 ‘취소·환불·위약금’을 말한 답을 다시 셉니다. GenRank.com 새 측정 주(일요일) 확인.",
             f"URL:{SITE}ai/", "END:VEVENT", "END:VCALENDAR", "",
         ])
