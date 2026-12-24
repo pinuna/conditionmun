@@ -11,6 +11,26 @@ AI 6곳이 4주 동안 숙소를 추천한 답 192편에서 ‘예약’은 139�
 
 ---
 
+## 실행 방법 (4줄 — 먼저 이걸 보세요)
+
+```bash
+# 1) 받기
+git clone https://github.com/pinuna/conditionmun.git && cd conditionmun
+# 2) 이미 만든 사이트 열기 — 정적 HTML이라 파일 서버면 충분합니다 (설치 없음)
+python3 -m http.server 8000          # http://localhost:8000/
+# 3) 새 측정 주로 다시 만들기 (키는 환경 변수로만)
+GENRANK_API_KEY=… python3 snapshot.py && python3 build_site.py
+# 4) 검사 — 29개 통과
+python3 -m unittest tests/test_data.py -v
+```
+
+- `snapshot.py`: GenRank.com API v2 호출(`genrank_api.py`) → `data/data.json` · `data/cancel.json` · `data/history.json` · `data/weeks/2026-12-20.json`
+- `build_site.py`: 정적 HTML 111쪽 + `sitemap.xml` · `robots.txt` · `assets/rules.js` · `assets/cancel_data.js` · OG 그림
+- `./weekly-refresh.sh` = 위 3 + 테스트 + 커밋·푸시 · `python3 -m http.server 8000` 후 위 4단계만으로 충분
+- 전체 상세: 맨 아래 “실행 방법 (차례대로)”
+
+---
+
 ## 심사용 요약 (맨 위에서 바로 확인)
 
 - **이번 주 데이터에서 찾은 것 (2026-12-20 측정 · 4주 2026-11-29~12-20 · GenRank.com API v2 한국 인덱스)**:
@@ -249,7 +269,7 @@ snapshot.py              API v2 호출(genrank_api.api_get) → data/*.json
 build_site.py            data/*.json → 정적 HTML 111쪽 + sitemap + OG 그림
 weekly-refresh.sh  crontab.example  docs/ci/weekly-snapshot.yml
 docs/screen-*.png        실캡처 8장
-tests/test_data.py       테스트 27개
+tests/test_data.py       테스트 29개
 ```
 
 ## 실행 방법 (차례대로)
@@ -270,10 +290,10 @@ python3 build_site.py      # → 정적 HTML 111쪽 · sitemap.xml · robots.txt
 #   또는 ./weekly-refresh.sh  (위 + 테스트 + 바뀐 게 있으면 커밋·푸시)
 
 # 4. 검사
-python3 -m unittest tests/test_data.py -v   # 25개 통과
+python3 -m unittest tests/test_data.py -v   # 29개 통과
 ```
 
-## 테스트 (`tests/test_data.py`, TESTS개)
+## 테스트 (`tests/test_data.py`, 29개)
 
 스냅샷(주제·조건 53·패널 6곳·측정 주), 취소 스캔 수치(숙소 192편 · 위약금 0 · 취소 2 · 환불 2 · 노쇼 1 · 최근 3주 144편 0 · 전체 1,272편), 근거 조각과 금액 동반 여부, 기준 표 분류(성탄절 전일·신정 전일·대체공휴일 전일·여름 성수기·비수기), 기본 계산(12/26 → 80,000원 → 내일 20,000원), 24시간 이내·지난 날짜, JS 규칙 일치, 스캔 단위 시험, 첫 HTML의 위젯·기본 결과·GenRank 링크 10개 이상·질문 8개 링크, 페이지별 meta/og/canonical/noindex 없음, 질문·후보 쪽, 기준 표 페이지, AI 기록 숫자, 사이트맵 111 URL, robots, 자산, README, **저장소 전체에 키 문자열 없음**.
 

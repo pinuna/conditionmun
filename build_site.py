@@ -226,6 +226,7 @@ def layout(*, title: str, desc: str, path: str, content: str, nav: str = "",
     <p class="footer-note">질문·후보·인용문·인용 출처·측정 주는 <a href="{GA}">GenRank.com</a> 공개 API v2(한국 인덱스) 응답에서, 위약금 기준은 공정거래위원회 <a href="{rules.SOURCE_URL}">「소비자분쟁해결기준」 별표 2 숙박업</a>(공정거래위원회고시 제2025-14호, 시행 2025-12-18)에서 옮겼습니다. ‘취소·환불·위약금’을 말한 답의 수는 이 사이트가 응답 원문(response_text)에서 센 값이며 GenRank.com의 발표가 아닙니다.</p>
     <p class="footer-meta">측정 주 {e(WEEK)} (한국 인덱스 주간 · 방법론 v{e(METHOD)}) · 다음 측정 주 {e(NEXT_WEEK)} (D-{NEXT_D}) · GenRank.com AI {len(PANEL)}곳: {e(" · ".join(PANEL))}</p>
     <p class="live-check" id="liveCheck" role="status" aria-live="polite">자료 확인 중… — 화면의 값은 측정 주 {e(WEEK)} 저장본으로 표시합니다</p>
+    <p class="fine state-help" id="stateHelp">상태 문구 — 정상: “자료 상태: 정상 · 측정 주 {e(WEEK)} · 마지막 갱신 …” · 지연(1.5초): “자료 상태: 지연 — 1.5초 넘게 응답이 없어 저장본으로 표시합니다” · 오프라인 폴백(8초 중단 AbortController): “자료 상태: 오프라인 폴백 — data/cancel.json을 읽지 못해 저장본으로 표시합니다” · 빈 결과: “이 질문에는 아직 AI 답이 없습니다 — 다음 측정 주에 다시 확인하세요” — <code>assets/cancel.js</code> <code>checkStatus</code></p>
     <p class="footer-links"><a href="{base}rule/">숙박 취소 위약금 기준</a> · <a href="{base}ai/">AI 답 4주 기록</a> · <a href="{base}how/">계산식과 API</a> · <a href="https://youtu.be/oETkQ3drlA8">시연 영상 (2:23)</a> · <a href="https://github.com/pinuna/conditionmun">GitHub 저장소 pinuna/conditionmun</a> · <a href="https://www.genrank.com/ko-kr/contest/works/dev/0218">공모전 작품 페이지 0218</a></p>
     <p class="fine">이 화면은 법률 자문이 아닙니다. 기준은 분쟁 해결의 합의·권고 기준이며, 사업자 약관이 우선할 수 있습니다. 분쟁이 생기면 1372 소비자상담센터에 문의하세요.</p>
   </div>
@@ -464,7 +465,7 @@ def home_page() -> str:
   <div class="wrap">
     <p class="kicker">AI 추천 숙소 · 취소 위약금 사각지대 대조 · GenRank.com 개발 트랙 0218</p>
     <h1>AI가 추천한 숙소,<br>취소 위약금은<br>말했나<span class="dot">.</span></h1>
-    <p class="lead">AI 6곳이 4주 동안 숙소를 추천한 답 <b>192편</b>에서 ‘예약’은 <b>139편</b>에 나왔지만 ‘위약금’은 <b>0편</b>이었습니다(<a href="{e(gc("places-accommodations"))}" rel="noopener">GenRank.com 숙소 카테고리 ↗</a>). 체크인 날짜와 총요금을 넣으면 공정거래위원회 <a href="{e(rules.SOURCE_URL)}">「소비자분쟁해결기준」</a> 숙박업 기준의 법정 환급액과 AI 응답의 사각지대를 나란히 대조합니다.</p>
+    <p class="lead">AI 6곳이 4주 동안 숙소를 추천한 답 <b>192편</b>에서 ‘예약’은 <b>139편</b>에 나왔는데 ‘위약금’은 <b>0편</b>이었습니다(같은 답에서 ‘수영장’ 94편 · ‘조식’ 56편 · ‘요금’ 66편 · <a href="{e(gc("places-accommodations"))}" rel="noopener">GenRank.com 숙소 카테고리 ↗</a>). 체크인 날짜와 총요금을 넣으면 공정거래위원회 <a href="{e(rules.SOURCE_URL)}">「소비자분쟁해결기준」</a> 숙박업 기준의 법정 환급액과 AI 응답의 사각지대를 나란히 대조합니다.</p>
     {calc_widget(sched, amount, checkin.isoformat())}
   </div>
 </section>
@@ -480,6 +481,7 @@ def home_page() -> str:
       <div class="fig"><b>{won(AC_POOL)}</b><span>‘수영장’을 말한 답</span></div>
       <div class="fig fig-red"><b>{AC_TOTAL["penalty"]}</b><span>‘위약금’을 말한 답</span></div>
     </div>
+    <p class="fine">숫자 출처: <a href="{e(gc("places-accommodations"))}" rel="noopener">GenRank.com 숙소 카테고리 ↗</a> · 질문 8개 각각의 질문 페이지는 아래 목록의 ‘GenRank.com 질문 ↗’ · 측정 주 {e(WEEK)}</p>
     <p class="fine">‘취소’를 말한 답은 2편 — 2026-11-29 주 네이버 AI탭 “예약금과 취소 규정 확인”, 네이버 AI 브리핑 “예약 취소 및 환불 규정을 종합적으로 확인”이 전부입니다. 6곳 중 Claude · Gemini · GPT · 구글 AI 개요는 4주 동안 ‘취소’를 한 번도 말하지 않았습니다. ‘환불’ 2편 중 하나는 퇴실 보증금 환불, ‘노쇼’ 1편은 이번 주 호캉스 답의 “웰니스 클래스는 사전 예약이 필요하며, 노쇼 시 수수료가 발생할 수 있습니다”입니다. 53개 질문 이번 주 318편 전체에서도 ‘취소’ 0편 · ‘위약금’ 0편 · ‘환불’ 1편(트래블카드 환전)입니다. 센 것은 이 사이트이며 GenRank.com의 발표가 아닙니다. → <a href="ai/">4주 기록 전체 보기</a></p>
 
     <h3 class="h3">이번 주(2026-12-20) AI가 추천한 숙소에 ‘취소’가 있었나</h3>
