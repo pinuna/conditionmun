@@ -1,7 +1,7 @@
 # 위약금 사각지대 — AI가 추천한 숙소, 취소 위약금은 말했나 (GenRank.com 개발 트랙 0218)
 
 > **GenRank.com 개발·영상 공모전 2027 · 개발 트랙 출품작 (참가 번호 0218)**
-> 배포: https://pinuna.github.io/conditionmun/ · 시연 영상: https://youtu.be/oETkQ3drlA8 (YouTube @파이누나 공개, 2분 23초) · 기준 표: https://pinuna.github.io/conditionmun/rule/ · AI 답 4주 기록: https://pinuna.github.io/conditionmun/ai/ · 호출 코드: https://pinuna.github.io/conditionmun/how/ · 저장소: https://github.com/pinuna/conditionmun
+> 배포: https://pinuna.github.io/conditionmun/ · 시연 영상: https://youtu.be/_FvFXGYRPqg (YouTube @파이누나 공개, 2분 38초) · 기준 표: https://pinuna.github.io/conditionmun/rule/ · AI 답 4주 기록: https://pinuna.github.io/conditionmun/ai/ · 호출 코드: https://pinuna.github.io/conditionmun/how/ · 저장소: https://github.com/pinuna/conditionmun
 > **출처: GenRank.com** — 화면의 AI 답 관련 수치(편수·후보·인용문·인용 출처·측정 주)는 GenRank.com API v2 응답에서 계산했습니다.
 
 **한 줄 소개 — AI가 추천한 숙소의 ‘위약금 사각지대’를 대조하는 경보·리포트.**
@@ -50,7 +50,7 @@ python3 -m unittest tests/test_data.py -v
 - **다시 찾아올 이유** — ① **[내 예약 저장](localStorage, 서버 없음)**: 첫 화면 `#savedList`(빈 상태 문구 포함)에 남고, 다시 열면 D-day와 ‘오늘 취소하면 얼마’, 사각지대 지수가 매일 바뀝니다. 저장할 때의 측정 주를 함께 적어 두어 **측정 주 변경 감지**(“측정 주 2026-12-20 → 2026-12-27 · 위약금 0편 → 0편”)를 보여 줍니다. ② **캘린더(.ics)**: 남은 마감일(위약금이 오르는 날 · 체크인)을 VEVENT+VALARM으로 넣습니다. ③ **매주 일요일 9시 반복 .ics**(`assets/cancel-weekly.ics`, `RRULE:FREQ=WEEKLY;BYDAY=SU`) + 첫 화면 `.next-week`(“다음 측정 주 2026-12-27(일) 09:00 (D-2)”): `weekly-refresh.sh` → `snapshot.py`가 새 응답을 `data/weeks/{주}.json`에 저장하고 다시 셉니다. ④ 예약 문자·확인서 붙여넣기: 날짜·금액을 찾아 채웁니다. ⑤ **대조 리포트 복사**: 법정 환급액·AI 실측 편수·사각지대 지수를 한 문장으로 복사합니다.
 - **바로 이어서 할 일** — [캘린더에 넣기 (.ics)] → [취소 문자 복사](숙소에 보낼 취소 요청 문장, 공정위 기준 근거·환급액 포함) → [내 예약 저장] → [대조 리포트 복사].
 - **느린 응답·오류·빈 결과를 화면에서 알립니다** — 모든 페이지 맨 위 `#dataState`와 맨 아래 `#liveCheck`에 상태를 적습니다. 열면 인라인 스크립트의 `checkStatus()`가 `data/cancel.json`을 다시 읽어 **정상**(“자료 상태: 정상 · 측정 주 2026-12-20 · 마지막 갱신 2026-12-24 11:09 KST · 11:15 확인”), **1.5초 지연**(“자료 상태: 지연 — 1.5초 넘게 응답이 없어 저장본(측정 주 2026-12-20)으로 표시합니다”), **8초 중단(AbortController) 뒤 실패**(“자료 상태: 오프라인 폴백 — data/cancel.json을 읽지 못해 저장본(측정 주 2026-12-20)으로 표시합니다”)를 띄웁니다. **빈 결과**는 “이 질문에는 아직 AI 답이 없습니다 — 다음 측정 주에 다시 확인하세요.”, 총요금이 비면 “총요금을 넣으면 오늘 취소할 때 돌려받을 돈을 계산합니다.”, 지난 날짜면 “이미 지난 날짜입니다”, 붙여넣기에서 못 찾으면 “날짜나 금액을 찾지 못했어요”, 404 페이지도 있습니다.
-- **시연 영상** — https://youtu.be/oETkQ3drlA8 (YouTube @파이누나 공개, 2분 23초, 2026-12-23 게시). 첫 화면 계산기(80,000원 → 내일 20,000원) → 단계 표 → 질문 선택(호캉스 → Signiel Seoul · 취소·환불 0편) → AI 답 4주 기록 → 기준 표 → .ics·취소 문자·저장 순서로 실제 화면을 보여 줍니다. (v13 시점 영상) 소스 `work/genrank/video/v5/`(장면 PNG + TTS 나레이션 + ffmpeg).
+- **시연 영상** — https://youtu.be/_FvFXGYRPqg (YouTube @파이누나 공개, 2분 38초, 2026-12-25 게시, 「위약금 사각지대」 새 시연). Playwright로 실제 화면을 녹화(390×844 모바일 화면을 조작: 질문 선택·총요금 변경·AI 답 검사·리포트/저장·?state=slow/offline)하고 한국어 TTS 나레이션을 얹었습니다. 순서: 첫 화면·위약금 사각지대 경보(180,000원·지수 98) → 질문 바꾸기(호캉스 100·애견 96·총요금 300,000원→270,000원) → AI 답 4주(192·139·94·0)와 질문 53개 중 취소 질문 0개(`#zeroQ`) → 내 AI 답 검사(`#aiRead`) → .ics·취소 문자·리포트·저장·상태 안내 → /ai/ 4주 기록·/rule/ 공정위 기준 표. 소스 `work/genrank/video/v6/`(녹화 webm + 장면 PNG + TTS 나레이션 + ffmpeg). 이전 v13 영상(oETkQ3drlA8)은 그대로 남아 있습니다.
 - **실행 4줄**: ① `git clone https://github.com/pinuna/conditionmun.git && cd conditionmun` ② `python3 -m http.server 8000` → http://localhost:8000/ (설치 없음) ③ `GENRANK_API_KEY=… python3 snapshot.py && python3 build_site.py` ④ `python3 -m unittest tests/test_data.py -v` (**31개 통과**).
 
 ---
