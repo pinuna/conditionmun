@@ -65,7 +65,7 @@ python3 -m unittest tests/test_data.py -v
 |---|---|---|---|
 | ![모바일 질문](docs/screen-mobile-question.png) | ![데스크톱 홈](docs/screen-desktop-home.png) | ![데스크톱 기준](docs/screen-desktop-rule.png) | ![데스크톱 AI 기록](docs/screen-desktop-ai.png) |
 
-위 8장은 빌드한 정적 페이지를 헤드리스 Chrome으로 캡처한 PNG입니다.
+위 8장은 빌드한 정적 페이지를 헤드리스 Chrome으로 캡처한 PNG입니다. v16 추가 실캡처: `docs/screen-mobile-zeroq.png`(#zeroQ 질문 0개) · `docs/screen-mobile-airead.png`(#aiRead 내 AI 답 검사) · `docs/screen-mobile-state-slow.png`(?state=slow 지연 안내).
 
 ---
 
