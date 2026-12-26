@@ -356,26 +356,6 @@ class SiteTest(unittest.TestCase):
         self.assertEqual(a["breakfast"], 56)
         self.assertEqual(a["price"], 66)
 
-    def test_question_zero_claim(self):
-        # 질문 53개 중 ‘취소·환불·위약금’을 묻는 질문 0개 — data.json 질문 원문에서 직접 센다
-        qtexts = [c["text"] for t in json.loads(DATA.read_text(encoding="utf-8"))["topics"] for c in t["conditions"]]
-        self.assertEqual(len(qtexts), 53)
-        self.assertEqual(sum(1 for x in qtexts if any(w in x for w in ("취소", "환불", "위약금", "노쇼"))), 0)
-        self.assertEqual((B.Q_TOTAL, B.Q_CANCEL), (53, 0))
-        h = self.home
-        for needle in ['id="zeroQ"', "질문 53개 중 ‘취소·환불·위약금’을 묻는 질문", "genrank.com/ko-kr/proposals"]:
-            self.assertIn(needle, h)
-
-    def test_ai_read_and_state_demo(self):
-        h = self.home
-        for needle in ['id="aiRead"', 'id="aiText"', 'id="aiCheckBtn"', 'id="aiSampleBtn"', 'id="aiResult"',
-                       'id="stateDemo"', "?state=slow", "?state=offline", "?state=empty",
-                       "AI가 보내준 숙소 추천 답 검사", "이 질문에는 아직 AI 답이 없습니다"]:
-            self.assertIn(needle, h)
-        js = (ROOT / "assets" / "cancel.js").read_text(encoding="utf-8")
-        for needle in ["FORCE_STATE", "function aiRead", "AI_SAMPLE", "aiCheckBtn", "위약금 사각지대", "이 질문에는 아직 AI 답이 없습니다"]:
-            self.assertIn(needle, js)
-
     def test_readme_has_api_and_run(self):
         r = (ROOT / "README.md").read_text(encoding="utf-8")
         for needle in ["/questions/results", "/questions/{slug}/results", "/categories/{key}/questions",

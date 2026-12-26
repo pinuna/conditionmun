@@ -8,15 +8,6 @@
   R.holidays.forEach(function (h) { HOL[h] = true; });
   var DAY = 86400000;
   var STORE = "cancel.saved.v1";
-  // ?state=slow | offline | empty — 그 상태의 안내가 실제로 보이는지 확인하는 주소
-  var FORCE_STATE = "";
-  (function () {
-    if (typeof location === "undefined" || !location.search) return;
-    location.search.replace(/^\?/, "").split("&").forEach(function (kv) {
-      var p = kv.split("=");
-      if (p[0] === "state") FORCE_STATE = decodeURIComponent(p[1] || "");
-    });
-  })();
 
   function $(id) { return document.getElementById(id); }
   function parseISO(s) {
@@ -345,56 +336,27 @@
     var amtEl = $("gapAmount"), subEl = $("gapSub"), idxEl = $("gapIdx"), grEl = $("gapGrade"), srcEl = $("gapSrc");
     if (!amtEl) return;
     var D = window.CANCEL_DATA || {};
-    if (FORCE_STATE === "empty") g.n = 0;
     if (s.past) {
       amtEl.textContent = "—";
       subEl.textContent = "체크인 날짜를 오늘 이후로 골라 주세요.";
-      grEl.textContent = "—";
-      idxEl.textContent = "사각지대 지수 —";
     } else if (!g.n) {
       amtEl.textContent = "—";
       subEl.textContent = "이 질문에는 아직 AI 답이 없습니다 — 다음 측정 주에 다시 확인하세요.";
-      grEl.textContent = "—";
-      idxEl.textContent = "사각지대 지수 — · AI 답 0편";
     } else {
       var c = s.current;
       amtEl.textContent = won(c.deductWon);
       subEl.textContent = c.within24
         ? "24시간 이내 취소 — 오늘 공제 0원, 사각지대 0원."
         : ("오늘 취소하면 공제되는 " + won(c.deductWon) + " — " + g.subPrefix + " AI " + (D.n_models || 6) + "곳의 4주 답 " + g.n + "편에서 ‘위약금’을 말한 답은 " + g.penalty + "편입니다.");
-      grEl.textContent = gapGrade(g.idx);
-      idxEl.innerHTML = "사각지대 지수 <b>" + g.idx + "</b> / 100 · 100 × (1 − 취소·환불·위약금을 말한 답 " + g.core + "편 ÷ 답 " + g.n + "편)";
     }
+    grEl.textContent = gapGrade(g.idx);
+    idxEl.innerHTML = "사각지대 지수 <b>" + g.idx + "</b> / 100 · 100 × (1 − 취소·환불·위약금을 말한 답 " + g.core + "편 ÷ 답 " + g.n + "편)";
     var links = g.url
       ? ('<a href="' + esc(g.url) + '" target="_blank" rel="noopener">질문 ‘' + esc(g.text) + '’ ↗</a> · <a href="https://www.genrank.com/ko-kr/c/places-accommodations" target="_blank" rel="noopener">숙소 카테고리 ↗</a>')
       : ('<a href="https://www.genrank.com/ko-kr/c/places-accommodations" target="_blank" rel="noopener">숙소 카테고리 ↗</a> · <a href="https://www.genrank.com/ko-kr/q/accommodations-best-hocance" target="_blank" rel="noopener">호캉스 질문 ↗</a>');
     srcEl.innerHTML = links + " · " + esc(D.week || "") + " 측정 · <a href=\"" + gapHome + "\" target=\"_blank\" rel=\"noopener\">GenRank.com</a>";
   }
   var gapHome = "https://www.genrank.com/ko-kr";
-
-  // ── 내 AI 답 검사: 붙여넣은 AI 추천 답에서 ‘취소·환불·위약금·노쇼’를 센다 ──
-  var AI_TERMS = ["취소", "환불", "위약금", "노쇼"];
-  var AI_SAMPLE = "호캉스로 인기 많은 호텔로는 시그니엘 서울, 조선 팰리스, 포시즌스 호텔 서울을 추천해요. 시그니엘 서울은 한강 전망 객실과 실내 수영장, 조식 뷔페가 좋고, 조선 팰리스는 도심에서 이동이 편리합니다. 두 곳 모두 예약은 공식 홈페이지에서 하실 수 있어요.";
-  function countOcc(txt, w) {
-    var m = String(txt).match(new RegExp(w, "g"));
-    return m ? m.length : 0;
-  }
-  function aiRead(txt) {
-    var t = String(txt || "").trim();
-    if (t.length < 20) return "AI가 보내준 숙소 추천 답을 20자 이상 붙여넣어 주세요.";
-    var c = countOcc(t, "취소"), r = countOcc(t, "환불"), p = countOcc(t, "위약금"), n = countOcc(t, "노쇼");
-    var D = window.CANCEL_DATA || {}, a = D.accom || {};
-    var head = "이 답 " + t.length.toLocaleString("ko-KR") + "자 — ‘취소’ " + c + "번 · ‘환불’ " + r + "번 · ‘위약금’ " + p + "번 · ‘노쇼’ " + n + "번";
-    var s = currentState(), extra = "";
-    if (s && !s.past && amountValue()) {
-      extra = " 이 답이 추천한 숙소를 오늘(" + md(s.today) + ") 취소하면 총요금의 " + pct(s.current.deduct) + "(" + won(s.current.deductWon) + ")가 공제됩니다(공정위 기준).";
-    }
-    if (c + r + p + n === 0) {
-      return head + " → 위약금 사각지대. GenRank.com 숙소 답 " + (a.n_answers || "") + "편에서도 ‘위약금’을 말한 답은 " + (a.penalty || 0) + "편이었습니다." + extra;
-    }
-    if (p === 0) return head + ". 취소·환불 이야기는 있지만 ‘위약금’은 0번 — 금액을 말했는지 확인하세요." + extra;
-    return head + ". ‘위약금’이 " + p + "번 나왔습니다 — 그 금액을 아래 법정 기준과 대조하세요." + extra;
-  }
 
   // ── 대조 리포트 문장 ──
   function reportText(s) {
@@ -433,8 +395,6 @@
       put("연결이 느려요 — 화면의 값은 측정 주 " + week + " 저장본으로 표시합니다.", "is-warn",
         "자료 상태: 지연 — 1.5초 넘게 응답이 없어 저장본(측정 주 " + week + ")으로 표시합니다");
     }, 1500);
-    if (FORCE_STATE === "offline") { fail(); return; }
-    if (FORCE_STATE === "slow") return;  // 1.5초 뒤 지연 안내만 띄우고 응답을 기다리는 화면
     var hard = setTimeout(function () { if (ctrl && !done) ctrl.abort(); }, 8000);
     function fail() {
       if (done) return; done = true;
@@ -508,19 +468,6 @@
       render();
       $("pasteMsg").textContent = msg.length ? ("찾았어요: " + msg.join(" · ")) : "날짜나 금액을 찾지 못했어요. 직접 넣어 주세요.";
     });
-    var aiBtn = $("aiCheckBtn");
-    if (aiBtn) {
-      aiBtn.addEventListener("click", function () {
-        $("aiResult").textContent = aiRead($("aiText").value);
-      });
-      $("aiSampleBtn").addEventListener("click", function () {
-        $("aiText").value = AI_SAMPLE;
-        $("aiResult").textContent = aiRead(AI_SAMPLE);
-      });
-      $("aiText").addEventListener("input", function () {
-        if ($("aiText").value.trim().length >= 20) $("aiResult").textContent = aiRead($("aiText").value);
-      });
-    }
     var rb = $("reportBtn");
     if (rb) rb.addEventListener("click", function () {
       var s = currentState();
