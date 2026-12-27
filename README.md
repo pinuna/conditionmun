@@ -4,10 +4,25 @@
 > 배포: https://pinuna.github.io/conditionmun/ · 시연 영상: https://youtu.be/oETkQ3drlA8 (YouTube @파이누나 공개, 2분 23초) · 기준 표: https://pinuna.github.io/conditionmun/rule/ · AI 답 4주 기록: https://pinuna.github.io/conditionmun/ai/ · 호출 코드: https://pinuna.github.io/conditionmun/how/ · 저장소: https://github.com/pinuna/conditionmun
 > **출처: GenRank.com** — 화면의 AI 답 관련 수치(편수·후보·인용문·인용 출처·측정 주)는 GenRank.com API v2 응답에서 계산했습니다.
 
-**한 줄 소개 — AI가 추천한 숙소의 ‘위약금 사각지대’를 대조하는 경보·리포트.**
-AI 6곳이 4주 동안 숙소를 추천한 답 192편에서 ‘예약’은 139편에 나왔는데 ‘위약금’은 0편이었습니다. 체크인 날짜·총요금·질문을 넣으면 **공정위 「소비자분쟁해결기준」의 법정 환급액**과 **GenRank.com API 응답에서 계산한 사각지대 지수·사각지대 금액**을 나란히 보여 주고, 캘린더(.ics)·취소 문자·저장한 예약(측정 주 변경 감지)·대조 리포트로 이어 줍니다.
+**한 줄 소개 (v17) — AI가 추천한 숙소의 예약 확인서에서 ‘취소·위약금’ 줄만 가려져 있고, 손가락으로 긁으면 AI가 말하지 않은 금액이 드러납니다.**
+AI 6곳이 4주 동안 숙소를 추천한 답 192편에서 ‘예약’은 139편·‘수영장’ 94편·‘조식’ 56편에 나왔는데 ‘위약금’은 0편이었습니다. 첫 화면 **AI 추천 숙소 예약 확인서**(`#voucher`)의 ‘취소·위약금’ 줄은 덮개(`#vCover`)로 가려져 있고, **손가락으로 긁으면**(35% 이상) “AI 답 24편 중 0편 — 이 줄은 AI가 말하지 않았습니다”와 공정위 「소비자분쟁해결기준」 숙박업 기준 금액이 드러납니다. 아래 계산기에서 체크인·총요금·질문을 바꾸면 확인서·사각지대 지수·법정 환급액이 함께 다시 쓰이고, 캘린더(.ics)·취소 문자·저장한 예약(측정 주 변경 감지)·대조 리포트로 이어 줍니다.
 
-**쓰는 사람과 여는 순간** — AI에게 “호캉스로 인기 많은 호텔 추천해 줘”를 물어 크리스마스(12/26 토요일) 숙소를 예약해 둔 사람이, 약속이 깨져 취소하려는 밤. 첫 화면에서 체크인 날짜·총요금과 ‘어떤 GenRank.com 질문으로 추천받았나요?’를 넣으면 **오늘(12/24) 취소하면 20,000원(90% 공제 180,000원)** · **위약금 사각지대 180,000원 · 사각지대 지수 98(위험)** 이 바로 나옵니다.
+**쓰는 사람과 여는 순간** — AI에게 “호캉스로 인기 많은 호텔 추천해 줘”를 물어 숙소를 예약해 둔 사람이, 약속이 깨져 취소하려는 밤. 첫 화면 확인서(기본 질문 호캉스 → Signiel Seoul · 측정 주 2026-12-20 · 1/2(토) 1박 성수기 주말 · 200,000원 · 수영장 19편·조식 9편·예약 17편)에서 가려진 줄을 긁으면 **“AI 답 24편 중 0편 — 이 줄은 AI가 말하지 않았습니다”** · **공정위 기준 오늘 취소 40% 공제 80,000원(돌려받는 돈 120,000원)** · **사각지대 지수 100(위험)** 이 나옵니다.
+
+---
+
+## v17 한눈에 — 심사 항목 → 볼 화면 → 코드 → 실측
+
+| 심사 항목 | 볼 화면 (첫 HTML에 정적으로 있음) | 코드 | 실측 |
+|---|---|---|---|
+| 독창성 — 새로움 | 첫 화면 `#voucher` 예약 확인서의 **가려진 ‘취소·위약금’ 줄**(#vCover)을 긁으면(#vCanvas) 드러남 | `build_site.py voucher_html` · `assets/cancel.js initCover·erasedRatio·voucherSync` | 덮개 닫힘 → 긁기 35% → `is-open` · 390×844 첫 화면 안(확인서 y 304~674, 덮개 바닥 615) |
+| 데이터의 새 쓰임 — 사실 | 확인서 ‘AI가 말한 것’ 수영장 19편·조식 9편·예약 17편 vs ‘위약금 0편’ · 근거 문장 4건(`#ev4`) | `cancel_4w`의 pool/breakfast/reserve · `evidence_block_html` | 192편: 예약 139 · 수영장 94 · 조식 56 · 위약금 0 |
+| 사용자와 문제 — 첫 화면 한 줄 | H1 “AI가 추천한 숙소, 취소 위약금 줄은 비어 있습니다.” + 확인서 → 아래 계산기 | `home_page` | 390×844: H1 171~292 · 확인서 304~674 |
+| 핵심 기능 | 확인서·계산기·경보가 날짜·금액·질문에 따라 바뀜 | `voucherSync` · `render` | 300,000원 → 40% 공제 120,000원 · 애견 질문 → 강릉 세인트존스 호텔 10/1/18편 · 전체 → 192편 94/56/139 |
+| 디자인과 만듦새 — 모바일 | 확인서(종이 카드)·덮개(잉크)·상태 시험 — 기존 팔레트만 | `assets/style.css` 끝 `v17` 블록 | 폭 320/360/390/430/768/1280 넘침 0 · 대비 잉크 #17140e/종이 #f3eee3 15.9:1 · 주 버튼 44px · `docs/phone.md` |
+| GenRank.com 연결 — 인라인 링크 | 확인서 각 숫자 옆 질문·엔티티·카테고리 링크 · `.fig` 4개 숫자 아래 출처 ↗ · `#gapBox` 선택 질문 링크(전체면 질문 8개 링크) | `voucher_html` · `gap_data` · `all_q_links` | 홈 GenRank.com 링크 **43개**(v14 21) · fig-src 4 |
+| 안정성 — 빈 결과·느림·오류 | 계산기 아래 `#stateTest` 버튼 4개 + 문구 3줄 상시 노출 · `?state=slow\|offline\|empty` | `state_test_html` · `assets/cancel.js initStateTest · checkStatus` | 지연 1.5초 · 빈 결과 · 연결 실패 · 정상으로 4버튼 PASS |
+| 안정성 — README | 이 문서 맨 위 표 · 실행 4줄 · 상태 문구 표 | `README.md` | 테스트 32개 통과 |
 
 ---
 
@@ -20,29 +35,41 @@ AI 6곳이 4주 동안 숙소를 추천한 답 192편에서 ‘예약’은 139�
 - **엮은 바깥 기준** — 공정거래위원회 **「소비자분쟁해결기준」(공정거래위원회고시 제2025-14호, 시행 2025-12-18) 별표 2 Ⅱ. 제8호 숙박업**. 성수기 주중 10%·30%·50%·80% 공제, 성수기 주말 20%·40%·60%·**90%** 공제, 비수기 주중 10%·20%, 비수기 주말 20%·30%. 성수기 기본 기간(여름 7.15~8.24 · 겨울 12.20~2.20), 주말(금·토 숙박 · 공휴일 전일 숙박), 천재지변·1급감염병 특례까지 `rules.py`에 옮겼습니다. 화면: `/rule/`.
 - **화면의 값은 실제 API 응답에서 계산** — 홈의 ‘192편 · 0편 · 2편 · 0/6편 · 4주 도장 줄’과 질문·주제·후보 쪽의 후보·인용문·인용 출처·측정 주는 모두 GenRank.com API v2 응답(`response_text`·`entities`·`citations`)에서 `snapshot.py`·`cancel_scan.py`가 계산한 값입니다. 브라우저는 API를 직접 부르지 않습니다(키를 화면에 둘 수 없어서).
 - **HTML 안에 스타일·스크립트를 인라인으로 넣었습니다** — 모든 페이지의 첫 HTML `<head>`에 `assets/style.css`(모바일 우선, `@media (max-width:480px)` 390px 규칙 · `@media (min-width:640px)` 규칙 포함)가 `<style>`로, `assets/rules.js`·`assets/cancel_data.js`·`assets/cancel.js`(계산 `schedule`·`verdictHtml`·`ladderHtml`, 사각지대 경보 `gapHtml`·`gapData`, 대조 리포트 `reportText`, 자료 확인 `checkStatus`, `.ics` `buildIcs`, `copyText`, `parsePaste`, `renderSaved`·측정 주 변경 감지)가 `<script>`로 그대로 들어 있습니다. HTML 소스만 읽어도 모바일 배치와 오류 처리 코드가 보입니다(`index.html` 약 79KB).
-- **화면의 핵심 결과를 GenRank.com API 응답으로 만듭니다 — ‘위약금 사각지대 경보’ 상자(`#gapBox`)**: ① **사각지대 지수** = round(100 × (1 − 취소·환불·위약금을 말한 답 ÷ 답)). 질문을 고르면 그 질문의 4주 답 24편(AI 6곳 × 4주), 전체(기본)면 숙소 질문 8개 4주 답 192편으로 계산합니다 — 기본 98(3/192), 호캉스 100(0/24), 애견 동반 96(1/24). 90 이상 ‘위험’, 70 이상 ‘주의’. ② **사각지대 금액** = 오늘 취소해 공제되는 금액(공정위 기준, 체크인·총요금·24시간 여부에 따라 바뀜) − AI 답이 말한 위약금(0편 → 0원). ③ 경보 등급(`#gapGrade`)과 1위 후보·편수·GenRank.com 질문 링크도 같은 API 응답에서 나옵니다. 값은 `assets/cancel_data.js`로 내려가고 화면에서 `gapHtml()`이 그리며, 질문을 바꾸면 지수·편수·후보가, 날짜·금액을 바꾸면 사각지대 금액이 바로 바뀝니다.
+- **화면의 핵심 결과를 GenRank.com API 응답으로 만듭니다 — ‘위약금 사각지대 경보’ 상자(`#gapBox`)**: ① **사각지대 지수** = round(100 × (1 − 취소·환불·위약금을 말한 답 ÷ 답)). 질문을 고르면 그 질문의 4주 답 24편(AI 6곳 × 4주) — **기본 질문 호캉스 100(0/24)** —, 질문 8개 전체(옵션)면 192편으로 계산합니다(98, 3/192); 애견 동반 96(1/24). 90 이상 ‘위험’, 70 이상 ‘주의’. ② **사각지대 금액** = 오늘 취소해 공제되는 금액(공정위 기준, 체크인·총요금·24시간 여부에 따라 바뀜) − AI 답이 말한 위약금(0편 → 0원). ③ 경보 등급(`#gapGrade`)과 1위 후보·편수·GenRank.com 질문 링크도 같은 API 응답에서 나옵니다. 값은 `assets/cancel_data.js`로 내려가고 화면에서 `gapHtml()`이 그리며, 질문을 바꾸면 지수·편수·후보가, 날짜·금액을 바꾸면 사각지대 금액이 바로 바뀝니다.
+- **v17 예약 확인서(`#voucher`) — ‘취소·위약금’ 한 줄 긁기**: 질문마다 이번 주 1위 후보·엔티티 링크(`/e/signiel-seoul`), 4주 답에서 센 수영장·조식·예약 편수(`pool4`·`breakfast4`·`reserve4`), ‘위약금’ 편수가 들어갑니다. 가려진 줄은 캔버스 덮개(`#vCover`, `aria-hidden`)이고 **35% 이상 지우면** 열립니다(`initCover`·`erasedRatio`·`openCover`). **그냥 보기** 버튼(키보드·스크린리더 대체)으로도 열립니다. 드러난 문장은 첫 HTML에 **평문**이라 크롤러·no-JS에서도 읽힙니다. 날짜·금액·질문을 바꾸면 `voucherSync`가 확인서를 다시 쓰고 덮개를 다시 닫습니다.
 - **쓴 GenRank.com API v2 경로 (실제 호출)** — `GET /models?language=ko` → `GET /categories/{key}/questions?language=ko` → `GET /questions/results?language=ko&slugs=…` (응답 원문 · entities · citations) → `GET /categories/{key}/rankings?language=ko&limit=10` → **`GET /questions/{slug}/results?language=ko&week={주}`** (4주 기록 · 지난 주 원문의 취소 스캔) → `GET /runs?language=ko` (측정 끝난 주) → `GET /entities/{id}?language=ko` → `GET /methodology?language=ko`. 호출 함수 `snapshot.py` L34 `api_get` (Bearer `GENRANK_API_KEY` 환경변수만).
 - **저장·주간 갱신** — `data/data.json`(스냅샷) · `data/cancel.json`(취소 스캔) · `data/history.json`(4주 주간 1위) · `data/weeks/2026-12-20.json`. `snapshot.py`가 매주 새 측정 주를 받아 다시 세고, `weekly-refresh.sh`(cron 월요일 10:00 KST, `crontab.example`) · `docs/ci/weekly-snapshot.yml`(GitHub Actions 정의)이 갱신합니다. 다음 측정 주 **2026-12-27 (D-4)**.
 - **화면 근거 (390×844 · 1280×900 실캡처, `docs/`)** — 아래 “실제 화면” 표 8장. CSS 토큰: 바탕 `#f3eee3` · 종이 `#fffdf8` · 잉크 `#17140e` · 붉은 도장 `#c1272d` · 괘선 `#d9d0bd`, 최대 폭 720px(좌우 18px), 본문 16px/1.62, h1 `clamp(34px,9.6vw,46px)`/1.08/자간 -0.045em, 금액 `clamp(42px,12.5vw,58px)`/tabular-nums, 버튼 min-height 44px · radius 999px, 640px 이상 2단. 이모지 아이콘 · 그라데이션 · 색 띠 카드 · 숫자 상자 격자 · 유리 상자 없음(`assets/style.css` 맨 위 규칙).
 - **다시 찾아올 이유** — ① **[내 예약 저장](localStorage, 서버 없음)**: 첫 화면 `#savedList`(빈 상태 문구 포함)에 남고, 다시 열면 D-day와 ‘오늘 취소하면 얼마’, 사각지대 지수가 매일 바뀝니다. 저장할 때의 측정 주를 함께 적어 두어 **측정 주 변경 감지**(“측정 주 2026-12-20 → 2026-12-27 · 위약금 0편 → 0편”)를 보여 줍니다. ② **캘린더(.ics)**: 남은 마감일(위약금이 오르는 날 · 체크인)을 VEVENT+VALARM으로 넣습니다. ③ **매주 일요일 9시 반복 .ics**(`assets/cancel-weekly.ics`, `RRULE:FREQ=WEEKLY;BYDAY=SU`) + 첫 화면 `.next-week`(“다음 측정 주 2026-12-27(일) 09:00 (D-3)”): `weekly-refresh.sh` → `snapshot.py`가 새 응답을 `data/weeks/{주}.json`에 저장하고 다시 셉니다. ④ 예약 문자·확인서 붙여넣기: 날짜·금액을 찾아 채웁니다. ⑤ **대조 리포트 복사**: 법정 환급액·AI 실측 편수·사각지대 지수를 한 문장으로 복사합니다.
 - **바로 이어서 할 일** — [캘린더에 넣기 (.ics)] → [취소 문자 복사](숙소에 보낼 취소 요청 문장, 공정위 기준 근거·환급액 포함) → [내 예약 저장] → [대조 리포트 복사].
-- **느린 응답·오류·빈 결과를 화면에서 알립니다** — 모든 페이지 맨 위 `#dataState`와 맨 아래 `#liveCheck`에 상태를 적습니다. 열면 인라인 스크립트의 `checkStatus()`가 `data/cancel.json`을 다시 읽어 **정상**(“자료 상태: 정상 · 측정 주 2026-12-20 · 마지막 갱신 2026-12-24 11:09 KST · 11:15 확인”), **1.5초 지연**(“자료 상태: 지연 — 1.5초 넘게 응답이 없어 저장본(측정 주 2026-12-20)으로 표시합니다”), **8초 중단(AbortController) 뒤 실패**(“자료 상태: 오프라인 폴백 — data/cancel.json을 읽지 못해 저장본(측정 주 2026-12-20)으로 표시합니다”)를 띄웁니다. **빈 결과**는 “이 질문에는 아직 AI 답이 없습니다 — 다음 측정 주에 다시 확인하세요.”, 총요금이 비면 “총요금을 넣으면 오늘 취소할 때 돌려받을 돈을 계산합니다.”, 지난 날짜면 “이미 지난 날짜입니다”, 붙여넣기에서 못 찾으면 “날짜나 금액을 찾지 못했어요”, 404 페이지도 있습니다.
+- **느린 응답·오류·빈 결과를 화면에서 알립니다** — 모든 페이지 맨 위 `#dataState`와 맨 아래 `#liveCheck`에 상태를 적습니다. 열면 인라인 스크립트의 `checkStatus()`가 `data/cancel.json`을 다시 읽어 **정상**(“자료 상태: 정상 · 측정 주 2026-12-20 · 마지막 갱신 2026-12-24 11:09 KST · 11:15 확인”), **1.5초 지연**(“자료 상태: 지연 — 1.5초 넘게 응답이 없어 저장본(측정 주 2026-12-20)으로 표시합니다”), **8초 중단(AbortController) 뒤 실패**(“자료 상태: 오프라인 폴백 — data/cancel.json을 읽지 못해 저장본(측정 주 2026-12-20)으로 표시합니다”)를 띄웁니다. **빈 결과**는 “이 질문에는 아직 AI 답이 없습니다 — 다음 측정 주에 다시 확인하세요.”, 총요금이 비면 “총요금을 넣으면 오늘 취소할 때 돌려받을 돈을 계산합니다.”, 지난 날짜면 “이미 지난 날짜입니다”, 붙여넣기에서 못 찾으면 “날짜나 금액을 찾지 못했어요”, 404 페이지도 있습니다. **v17: 계산기 바로 아래 `#stateTest` “안 될 때 이렇게 알려 줍니다” 블록에 세 문구를 첫 HTML에 상시 게시하고, 버튼 4개(`지연 1.5초 보기`·`빈 결과 보기`·`연결 실패 보기`·`정상으로`)를 누르면 실제로 그 상태가 됩니다. `?state=slow|offline|empty` 주소로도 열립니다.**
+
+| 상태 | 첫 HTML에 상시 보이는 문구 (`#stateTest`) | 버튼 | `?state=` |
+|---|---|---|---|
+| 지연 | 자료 상태: 지연 — 1.5초 넘게 응답이 없어 저장본(측정 주 2026-12-20)으로 표시합니다 | `data-st="slow"` (1.5초 뒤) | `?state=slow` |
+| 빈 결과 | 이 질문에는 아직 AI 답이 없습니다 — 다음 측정 주에 다시 확인하세요. | `data-st="empty"` | `?state=empty` |
+| 실패 | 자료 상태: 오프라인 폴백 — data/cancel.json을 읽지 못해 저장본(측정 주 2026-12-20)으로 표시합니다 | `data-st="fail"` | `?state=offline` |
+| 정상 | 자료 상태: 정상 · 측정 주 2026-12-20 · 마지막 갱신 … | `data-st="ok"` (복원) | — |
 - **시연 영상** — https://youtu.be/oETkQ3drlA8 (YouTube @파이누나 공개, 2분 23초, 2026-12-23 게시). 첫 화면 계산기(80,000원 → 내일 20,000원) → 단계 표 → 질문 선택(호캉스 → Signiel Seoul · 취소·환불 0편) → AI 답 4주 기록 → 기준 표 → .ics·취소 문자·저장 순서로 실제 화면을 보여 줍니다. (v13 시점 영상) 소스 `work/genrank/video/v5/`(장면 PNG + TTS 나레이션 + ffmpeg).
-- **실행 4줄**: ① `git clone https://github.com/pinuna/conditionmun.git && cd conditionmun` ② `python3 -m http.server 8000` → http://localhost:8000/ (설치 없음) ③ `GENRANK_API_KEY=… python3 snapshot.py && python3 build_site.py` ④ `python3 -m unittest tests/test_data.py -v` (**29개 통과**).
+- **실행 4줄**: ① `git clone https://github.com/pinuna/conditionmun.git && cd conditionmun` ② `python3 -m http.server 8000` → http://localhost:8000/ (설치 없음) ③ `GENRANK_API_KEY=… python3 snapshot.py && python3 build_site.py` ④ `python3 -m unittest tests/test_data.py -v` (**32개 통과**).
 
 ---
 
 ## 실제 화면 (390×844 · 1280×900 실캡처, `docs/`)
 
-| 휴대폰 390px — 홈 첫 화면 (위젯 · 결과 · 다음 마감) | 휴대폰 390px — 홈 위젯·단계 표 | 휴대폰 390px — AI 답 4주 기록 | 휴대폰 390px — 숙박 취소 위약금 기준 |
+| 휴대폰 390px — 홈 첫 화면: 확인서·가려진 한 줄(덮임) | 휴대폰 390px — 긁은 뒤(드러남) | 휴대폰 390px — 상태 시험(연결 실패) | 휴대폰 390px — 홈 단계 표 |
 |---|---|---|---|
-| ![모바일 홈](docs/screen-mobile-home.png) | ![모바일 단계 표](docs/screen-mobile-ladder.png) | ![모바일 AI 기록](docs/screen-mobile-ai.png) | ![모바일 기준](docs/screen-mobile-rule.png) |
+| ![모바일 홈 덮임](docs/screen-mobile-home.png) | ![모바일 홈 긁은 뒤](docs/screen-mobile-home-scratched.png) | ![상태 시험](docs/screen-mobile-state-fail.png) | ![모바일 단계 표](docs/screen-mobile-ladder.png) |
 
-| 휴대폰 390px — 질문 쪽(호캉스) | 데스크톱 1280px — 홈 | 데스크톱 1280px — 기준 | 데스크톱 1280px — AI 답 4주 기록 |
+| 데스크톱 1280px — 홈(긁은 뒤) | 휴대폰 390px — AI 답 4주 기록 | 휴대폰 390px — 숙박 취소 위약금 기준 | 휴대폰 390px — 질문 쪽(호캉스) |
 |---|---|---|---|
-| ![모바일 질문](docs/screen-mobile-question.png) | ![데스크톱 홈](docs/screen-desktop-home.png) | ![데스크톱 기준](docs/screen-desktop-rule.png) | ![데스크톱 AI 기록](docs/screen-desktop-ai.png) |
+| ![데스크톱 홈](docs/screen-desktop-home.png) | ![모바일 AI 기록](docs/screen-mobile-ai.png) | ![모바일 기준](docs/screen-mobile-rule.png) | ![모바일 질문](docs/screen-mobile-question.png) |
 
-위 8장은 빌드한 정적 페이지를 헤드리스 Chrome으로 캡처한 PNG입니다.
+| 휴대폰 390px — 계산식과 API | 휴대폰 390px — 상태 시험(지연 1.5초) | 폭 320px (넘침 0) | 폭 1280px (넘침 0) |
+|---|---|---|---|
+| ![모바일 계산식](docs/screen-mobile-how.png) | ![지연 상태](docs/screen-mobile-state-slow.png) | ![폭 320](docs/screen-width-320.png) | ![폭 1280](docs/screen-width-1280.png) |
+
+위 12장은 빌드한 정적 페이지를 헤드리스 Chrome으로 캡처한 PNG입니다. 폭 320/360/390/430/768/1280 넘침 0·대비·버튼 높이 실측은 `docs/phone.md`.
 
 ---
 
@@ -78,7 +105,7 @@ AI 6곳이 4주 동안 숙소를 추천한 답 192편에서 ‘예약’은 139�
 
 1. **체크인 날짜** — 기본값은 이번 주 토요일(오늘 12/23 → 12/26). 옆의 빠른 날짜 칩(이번 주 토요일 · 연말 12/31 · 새해 첫 주말 1/2 · 설 연휴 2/6)으로 바꿀 수 있습니다.
 2. **총요금** — 기본 200,000원. 숫자를 바꾸면 결과가 바로 바뀝니다.
-3. **‘이 숙소는 어떤 GenRank.com 질문으로 추천받았나요?’** — 숙소 질문 8개 중 하나를 고르면 사각지대 지수·편수·1위 후보가 그 질문의 GenRank.com API 응답 값으로 바뀝니다(기본: 질문 8개 전체 192편).
+3. **‘이 숙소는 어떤 GenRank.com 질문으로 추천받았나요?’** — 숙소 질문 8개 중 하나를 고르면 확인서·사각지대 지수·편수·1위 후보가 그 질문의 GenRank.com API 응답 값으로 바뀝니다(기본: 호캉스 질문 24편 · 질문 8개 전체는 옵션으로 고를 수 있음).
 4. 결과(첫 HTML에도 들어 있음, 2026-12-24 기준 기본값):
    ```
    12/26(토) 1박 · 성수기 주말  D-2
@@ -248,8 +275,9 @@ cancel_scan.py           응답 원문에서 낱말 세기 · --raw 재생성
 snapshot.py              API v2 호출(genrank_api.api_get) → data/*.json
 build_site.py            data/*.json → 정적 HTML 111쪽 + sitemap + OG 그림
 weekly-refresh.sh  crontab.example  docs/ci/weekly-snapshot.yml
-docs/screen-*.png        실캡처 8장
-tests/test_data.py       테스트 27개
+docs/screen-*.png        실캡처 12장
+                                   + docs/phone.md (폭 6개·대비·터치 실측)
+tests/test_data.py       테스트 32개
 ```
 
 ## 실행 방법 (차례대로)
@@ -270,10 +298,10 @@ python3 build_site.py      # → 정적 HTML 111쪽 · sitemap.xml · robots.txt
 #   또는 ./weekly-refresh.sh  (위 + 테스트 + 바뀐 게 있으면 커밋·푸시)
 
 # 4. 검사
-python3 -m unittest tests/test_data.py -v   # 25개 통과
+python3 -m unittest tests/test_data.py -v   # 32개 통과
 ```
 
-## 테스트 (`tests/test_data.py`, TESTS개)
+## 테스트 (`tests/test_data.py`, 32개)
 
 스냅샷(주제·조건 53·패널 6곳·측정 주), 취소 스캔 수치(숙소 192편 · 위약금 0 · 취소 2 · 환불 2 · 노쇼 1 · 최근 3주 144편 0 · 전체 1,272편), 근거 조각과 금액 동반 여부, 기준 표 분류(성탄절 전일·신정 전일·대체공휴일 전일·여름 성수기·비수기), 기본 계산(12/26 → 80,000원 → 내일 20,000원), 24시간 이내·지난 날짜, JS 규칙 일치, 스캔 단위 시험, 첫 HTML의 위젯·기본 결과·GenRank 링크 10개 이상·질문 8개 링크, 페이지별 meta/og/canonical/noindex 없음, 질문·후보 쪽, 기준 표 페이지, AI 기록 숫자, 사이트맵 111 URL, robots, 자산, README, **저장소 전체에 키 문자열 없음**.
 

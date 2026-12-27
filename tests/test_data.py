@@ -340,14 +340,64 @@ class SiteTest(unittest.TestCase):
         self.assertEqual((q["n"], q["core"], q["penalty"], q["idx"]), (24, 0, 0, 100))
         q2 = B.gap_data("accommodations-best-spa-pension")
         self.assertEqual((q2["n"], q2["core"], q2["idx"]), (24, 1, 96))
-        # 첫 HTML: 지수·사각지대 금액·등급이 들어 있다 (기본 12/26 · 오늘)
+        # 첫 HTML: 지수·사각지대 금액·등급이 들어 있다 (v17 기본 질문 = 호캉스, 4주 24편 0편 → 100)
         h = self.home
         self.assertIn('id="gapIdx"', h)
-        self.assertIn("사각지대 지수 <b>98</b>", h)
+        self.assertIn("사각지대 지수 <b>100</b>", h)
         self.assertIn("위험", h)
         self.assertIn("139편", h)
         self.assertIn("예약", h)
         self.assertIn("자료 상태: 정상", h)
+        self.assertIn('value="accommodations-best-hocance" selected', h)
+
+    def test_v17_voucher_and_cover(self):
+        """v17 첫 화면 — AI 추천 숙소 예약 확인서 · 가려진 ‘취소·위약금’ 한 줄 긁기 (서버 렌더)."""
+        h = self.home
+        self.assertIn('id="voucher"', h)
+        self.assertIn('id="vTop">Signiel Seoul', h)
+        self.assertIn("· 3곳 1위 · 5곳 언급", h)
+        self.assertIn('id="vN">24', h)
+        self.assertIn('id="vPen">0', h)
+        self.assertIn("이 줄은 AI가 말하지 않았습니다", h)
+        self.assertIn("공정위 기준으로 채우면: 오늘 취소", h)
+        self.assertIn("80,000원", h)      # 기본 2027-01-02(토) · 성수기 주말 D-6 → 40% 공제
+        self.assertIn("120,000원", h)
+        self.assertIn("수영장", h)
+        self.assertIn("19편", h)
+        self.assertIn("genrank.com/ko-kr/e/signiel-seoul", h)
+        self.assertIn('id="vCover"', h)
+        self.assertIn('id="vCanvas"', h)
+        self.assertIn("가려진 한 줄", h)
+        self.assertIn('id="vScratchAll"', h)
+        self.assertIn("그냥 보기", h)
+        js = (ROOT / "assets" / "cancel.js").read_text(encoding="utf-8")
+        for needle in ["voucherSync", "initCover", "initStateTest", "erasedRatio", "0.35",
+                       "vScratchAll", "openCover", "voucherRealText"]:
+            self.assertIn(needle, js)
+
+    def test_v17_state_test_block(self):
+        """안정성 — 빈 결과·느림·오류 문구를 기본 화면에 상시 노출 + 버튼으로 시험."""
+        h = self.home
+        for needle in ['id="stateTest"', 'data-st="slow"', 'data-st="empty"', 'data-st="fail"', 'data-st="ok"',
+                       "자료 상태: 지연 — 1.5초 넘게 응답이 없어 저장본(측정 주 2026-12-20)으로 표시합니다",
+                       "이 질문에는 아직 AI 답이 없습니다 — 다음 측정 주에 다시 확인하세요.",
+                       "자료 상태: 오프라인 폴백 — data/cancel.json을 읽지 못해 저장본(측정 주 2026-12-20)으로 표시합니다"]:
+            self.assertIn(needle, h)
+        js = (ROOT / "assets" / "cancel.js").read_text(encoding="utf-8")
+        self.assertIn("state=(slow|offline|fail|empty)", js)
+
+    def test_v17_inline_source_links(self):
+        h = self.home
+        links = re.findall(r'href="https://www\.genrank\.com/ko-kr/[^"]+"', h)
+        self.assertGreaterEqual(len(links), 35)
+        self.assertEqual(h.count('class="fig-src"'), 4)
+        self.assertIn('id="ev4"', h)
+        all_links = B.gap_data("")["links"]
+        self.assertIn("질문 8개:", all_links)
+        self.assertEqual(all_links.count("genrank.com/ko-kr/q/"), 8)
+        cd = (ROOT / "assets" / "cancel_data.js").read_text(encoding="utf-8")
+        for needle in ['"pool4"', '"breakfast4"', '"reserve4"', '"slug"', '"default_q"']:
+            self.assertIn(needle, cd)
 
     def test_extra_contrast_counts(self):
         a = self.cancel["accom"]["total"]
