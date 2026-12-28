@@ -162,8 +162,7 @@
     el.verdict.innerHTML = verdictHtml(s, amountValue());
     el.ladderWrap.innerHTML = ladderHtml(s);
     gapHtml(s);
-    voucherSync(s);
-    Array.prototype.forEach.call(document.querySelectorAll(".chip[data-date]"), function (b) {
+    Array.prototype.forEach.call(document.querySelectorAll(".chip"), function (b) {
       b.classList.toggle("is-on", b.getAttribute("data-date") === el.checkin.value);
     });
   }
@@ -319,7 +318,6 @@
         key: qkey, n: n, core: core, penalty: q.penalty4 || 0,
         idx: q.idx != null ? q.idx : Math.round(100 * (1 - core / (n || 1))),
         text: q.text, top: q.top || "", firsts: q.firsts || 0, mentions: q.mentions || 0, url: q.url || "",
-        slug: q.slug || "", pool: q.pool4 || 0, breakfast: q.breakfast4 || 0, reserve: q.reserve4 || 0,
         subPrefix: "이 질문에 대한"
       };
     }
@@ -328,9 +326,7 @@
     return {
       key: "", n: n2, core: core2, penalty: a.penalty || 0,
       idx: a.idx != null ? a.idx : Math.round(100 * (1 - core2 / (n2 || 1))),
-      text: "", top: "", firsts: 0, mentions: 0, url: "",
-      slug: "", pool: a.pool || 0, breakfast: a.breakfast || 0, reserve: a.reserve || 0,
-      subPrefix: "숙소 질문 8개에 대한"
+      text: "", top: "", firsts: 0, mentions: 0, url: "", subPrefix: "숙소 질문 8개에 대한"
     };
   }
   function gapGrade(idx) { return idx >= 90 ? "위험" : (idx >= 70 ? "주의" : "낮음"); }
@@ -355,189 +351,12 @@
     }
     grEl.textContent = gapGrade(g.idx);
     idxEl.innerHTML = "사각지대 지수 <b>" + g.idx + "</b> / 100 · 100 × (1 − 취소·환불·위약금을 말한 답 " + g.core + "편 ÷ 답 " + g.n + "편)";
-    var links;
-    if (g.url) {
-      links = '<a href="' + esc(g.url) + '" target="_blank" rel="noopener">질문 ‘' + esc(g.text) + '’ ↗</a> · <a href="https://www.genrank.com/ko-kr/c/places-accommodations" target="_blank" rel="noopener">숙소 카테고리 ↗</a>';
-    } else {
-      var qbits = [];
-      if (D.questions) Object.keys(D.questions).forEach(function (k) {
-        var qq = D.questions[k];
-        qbits.push('<a href="' + esc(qq.url) + '" target="_blank" rel="noopener">' + esc(qq.short || qq.text) + ' ↗</a>');
-      });
-      links = '<a href="https://www.genrank.com/ko-kr/c/places-accommodations" target="_blank" rel="noopener">숙소 카테고리 ↗</a>' + (qbits.length ? ' · 질문 8개: ' + qbits.join(' · ') : '');
-    }
+    var links = g.url
+      ? ('<a href="' + esc(g.url) + '" target="_blank" rel="noopener">질문 ‘' + esc(g.text) + '’ ↗</a> · <a href="https://www.genrank.com/ko-kr/c/places-accommodations" target="_blank" rel="noopener">숙소 카테고리 ↗</a>')
+      : ('<a href="https://www.genrank.com/ko-kr/c/places-accommodations" target="_blank" rel="noopener">숙소 카테고리 ↗</a> · <a href="https://www.genrank.com/ko-kr/q/accommodations-best-hocance" target="_blank" rel="noopener">호캉스 질문 ↗</a>');
     srcEl.innerHTML = links + " · " + esc(D.week || "") + " 측정 · <a href=\"" + gapHome + "\" target=\"_blank\" rel=\"noopener\">GenRank.com</a>";
   }
   var gapHome = "https://www.genrank.com/ko-kr";
-
-  // ── v17: AI 추천 숙소 예약 확인서 — ‘취소·위약금’ 줄만 덮개로 가려 두고, 긁으면 드러난다 ──
-  function voucherRealText(s) {
-    if (s.past) return "공정위 기준으로 채우면: 체크인 날짜를 오늘 이후로 골라 주세요.";
-    var c = s.current;
-    if (c.within24) return "공정위 기준으로 채우면: 오늘 취소 계약금 환급 — 0% 공제 0원 (돌려받는 돈 " + won(c.refund) + ")";
-    return "공정위 기준으로 채우면: 오늘 취소 " + pct(c.deduct) + " 공제 " + won(c.deductWon) + " (돌려받는 돈 " + won(c.refund) + ")";
-  }
-  function voucherSync(s) {
-    if (!$("voucher")) return;
-    var D = window.CANCEL_DATA || {};
-    var sel = $("qpick"), g = gapData(sel ? sel.value : "");
-    if (!g) return;
-    if ($("vN")) $("vN").textContent = g.n;
-    if ($("vPen")) $("vPen").textContent = g.penalty;
-    if ($("vTop")) $("vTop").textContent = g.url ? (g.top || "—") : "숙소 질문 8개";
-    if ($("vTopMeta")) $("vTopMeta").textContent = g.url ? ("· " + (g.firsts || 0) + "곳 1위 · " + (g.mentions || 0) + "곳 언급") : "· 1위 후보 8곳";
-    if ($("vTopLink")) $("vTopLink").setAttribute("href", g.url ? (gapHome + "/e/" + encodeURIComponent(g.slug || "")) : (gapHome + "/c/places-accommodations"));
-    if ($("vDate")) $("vDate").textContent = dko(s.checkin) + " 1박 · " + s.cls.name;
-    if ($("vAmt")) $("vAmt").textContent = won(amountValue());
-    if ($("vSaid")) {
-      var u = g.url || (gapHome + "/c/places-accommodations");
-      $("vSaid").innerHTML = '수영장 <a href="' + esc(u) + '" target="_blank" rel="noopener">' + g.pool + '편 ↗</a> · 조식 <a href="' + esc(u) + '" target="_blank" rel="noopener">' + g.breakfast + '편 ↗</a> · 예약 <a href="' + esc(u) + '" target="_blank" rel="noopener">' + g.reserve + '편 ↗</a> <span id="vSaidN">(' + (g.url ? "질문" : "숙소 질문 8개") + ' 4주 답 ' + g.n + '편)</span>';
-    }
-    if ($("vReal")) $("vReal").textContent = voucherRealText(s);
-    if ($("vSrc")) {
-      var src = g.url
-        ? ('<a href="' + esc(g.url) + '" target="_blank" rel="noopener">질문 ‘' + esc(g.text) + '’ ↗</a> · <a href="' + gapHome + '/c/places-accommodations" target="_blank" rel="noopener">숙소 카테고리 ↗</a>')
-        : ('<a href="' + gapHome + '/c/places-accommodations" target="_blank" rel="noopener">숙소 카테고리 ↗</a>');
-      $("vSrc").innerHTML = "근거: " + src + " · " + esc(D.week || "") + " 측정";
-    }
-    if (opened) resetCover();
-  }
-
-  // 가려진 한 줄(캔버스 덮개) — 35% 이상 지우면 열리고, 날짜·금액·질문이 바뀌면 다시 닫힌다
-  var opened = false;
-  var cover, cv, ctx, cW = 0, cH = 0, drawing = false;
-  function paintCover() {
-    cover = $("vCover"); cv = $("vCanvas");
-    if (!cover || !cv || !cv.getContext) return;
-    var r = cover.getBoundingClientRect();
-    if (!r.width || !r.height) return;
-    var dpr = Math.min(2, window.devicePixelRatio || 1);
-    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
-    ctx = cv.getContext("2d");
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    cW = r.width; cH = r.height;
-    ctx.globalCompositeOperation = "source-over";
-    ctx.fillStyle = "#17140e"; ctx.fillRect(0, 0, cW, cH);
-    ctx.strokeStyle = "rgba(243,238,227,.10)"; ctx.lineWidth = 1;
-    for (var i = -cH; i < cW + cH; i += 7) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + cH, cH); ctx.stroke(); }
-  }
-  function resetCover() {
-    if (!cover) return;
-    opened = false;
-    cover.classList.remove("is-open");
-    if ($("vHint")) $("vHint").style.display = "";
-    paintCover();
-  }
-  function erasedRatio() {
-    if (!ctx) return 0;
-    var d = ctx.getImageData(0, 0, cv.width, cv.height).data, clear = 0, total = 0;
-    for (var i = 3; i < d.length; i += 4 * 37) { total++; if (d[i] < 40) clear++; }
-    return total ? clear / total : 0;
-  }
-  function openCover() {
-    if (!cover) return;
-    opened = true;
-    cover.classList.add("is-open");
-    var r = $("vGapReveal"); if (r) r.setAttribute("data-open", "1");
-  }
-  function scratchAt(x, y) {
-    if (!ctx) return;
-    ctx.globalCompositeOperation = "destination-out";
-    ctx.fillStyle = "#000"; ctx.strokeStyle = "#000";
-    ctx.lineWidth = 26; ctx.lineCap = "round"; ctx.lineJoin = "round";
-    ctx.beginPath(); ctx.arc(x, y, 13, 0, Math.PI * 2); ctx.fill();
-  }
-  function coverPos(ev) {
-    var r = cv.getBoundingClientRect();
-    return { x: ev.clientX - r.left, y: ev.clientY - r.top };
-  }
-  function initCover() {
-    if (!$("vCover")) return;
-    paintCover();
-    var last = null, moves = 0;
-    cover.addEventListener("pointerdown", function (ev) {
-      if (opened) return;
-      drawing = true; try { cover.setPointerCapture(ev.pointerId); } catch (e) {}
-      if ($("vHint")) $("vHint").style.display = "none";
-      last = coverPos(ev); scratchAt(last.x, last.y);
-      ev.preventDefault();
-    });
-    cover.addEventListener("pointermove", function (ev) {
-      if (!drawing || opened || !ctx) return;
-      var p = coverPos(ev);
-      ctx.globalCompositeOperation = "destination-out";
-      ctx.fillStyle = "#000"; ctx.strokeStyle = "#000";
-      ctx.lineWidth = 26; ctx.lineCap = "round"; ctx.lineJoin = "round";
-      ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
-      last = p;
-      if (++moves % 6 === 0 && erasedRatio() > 0.35) { drawing = false; openCover(); }
-    });
-    ["pointerup", "pointercancel"].forEach(function (t) {
-      cover.addEventListener(t, function () {
-        if (!drawing) return; drawing = false;
-        if (!opened && erasedRatio() > 0.35) openCover();
-      });
-    });
-    window.addEventListener("pointerup", function () { drawing = false; });
-    if ($("vScratchAll")) $("vScratchAll").addEventListener("click", openCover);
-    window.addEventListener("resize", function () { if (!opened) paintCover(); });
-  }
-
-  // 상태 시험 — 지연 1.5초 · 빈 결과 · 연결 실패 · 정상으로 (기본 화면의 버튼 4개)
-  var lockedState = false;
-  function initStateTest() {
-    var box = $("stateTest"); if (!box) return;
-    var D = window.CANCEL_DATA || {}, week = D.week || "";
-    var top = $("dataState"), live = $("liveCheck");
-    var orig = {
-      top: top ? top.textContent : "", topCls: top ? top.className : "",
-      live: live ? live.textContent : "", liveCls: live ? live.className : "",
-      gapSub: $("gapSub") ? $("gapSub").textContent : "",
-      gapIdx: $("gapIdx") ? $("gapIdx").innerHTML : "",
-      gapAmount: $("gapAmount") ? $("gapAmount").textContent : "",
-      gapGrade: $("gapGrade") ? $("gapGrade").textContent : ""
-    };
-    var timer = null;
-    function setTop(msg, cls) { if (top) { top.textContent = msg; top.className = "data-state " + cls; } }
-    function setLive(msg, cls) { if (live) { live.textContent = msg; live.className = "live-check " + cls; } }
-    function restore() {
-      if (timer) { clearTimeout(timer); timer = null; }
-      lockedState = false;
-      if (top) { top.textContent = orig.top; top.className = orig.topCls; }
-      if (live) { live.textContent = orig.live; live.className = orig.liveCls; }
-      if ($("gapSub")) $("gapSub").textContent = orig.gapSub;
-      if ($("gapIdx")) $("gapIdx").innerHTML = orig.gapIdx;
-      if ($("gapAmount")) $("gapAmount").textContent = orig.gapAmount;
-      if ($("gapGrade")) $("gapGrade").textContent = orig.gapGrade;
-    }
-    function apply(st) {
-      if (timer) { clearTimeout(timer); timer = null; }
-      if (st === "ok") { restore(); return; }
-      restore(); lockedState = true;
-      if (st === "slow") {
-        setTop("자료 상태: 정상 (저장본) · 측정 주 " + week, "is-ok");
-        setLive("자료 확인 중… — 화면의 값은 측정 주 " + week + " 저장본으로 표시합니다", "is-ok");
-        timer = setTimeout(function () {
-          setTop("자료 상태: 지연 — 1.5초 넘게 응답이 없어 저장본(측정 주 " + week + ")으로 표시합니다", "is-warn");
-          setLive("연결이 느려요 — 화면의 값은 측정 주 " + week + " 저장본으로 표시합니다.", "is-warn");
-        }, 1500);
-      } else if (st === "fail") {
-        setTop("자료 상태: 오프라인 폴백 — data/cancel.json을 읽지 못해 저장본(측정 주 " + week + ")으로 표시합니다", "is-warn");
-        setLive("자료를 다시 읽지 못했어요 — 화면의 값은 측정 주 " + week + " 저장본으로 표시합니다.", "is-warn");
-      } else if (st === "empty") {
-        if ($("gapSub")) $("gapSub").textContent = "이 질문에는 아직 AI 답이 없습니다 — 다음 측정 주에 다시 확인하세요.";
-        if ($("gapAmount")) $("gapAmount").textContent = "—";
-        if ($("gapIdx")) $("gapIdx").textContent = "사각지대 지수 — / 100 · 답 0편";
-      }
-    }
-    box.addEventListener("click", function (ev) {
-      var b = ev.target && ev.target.closest ? ev.target.closest("button[data-st]") : null;
-      if (!b) return;
-      apply(b.getAttribute("data-st"));
-    });
-    var m = (location.search || "").match(/[?&]state=(slow|offline|fail|empty)/);
-    if (m) apply(m[1] === "offline" ? "fail" : m[1]);
-  }
 
   // ── 대조 리포트 문장 ──
   function reportText(s) {
@@ -566,7 +385,6 @@
       return String(n.getUTCHours()).padStart(2, "0") + ":" + String(n.getUTCMinutes()).padStart(2, "0");
     }
     function put(footMsg, cls, topMsg) {
-      if (lockedState) return;
       if (box) { box.textContent = footMsg; box.className = "live-check " + cls; }
       if (top) { top.textContent = topMsg || footMsg; top.className = "data-state " + cls; }
     }
@@ -610,7 +428,7 @@
       var n = amountValue(); el.amount.value = n ? n.toLocaleString("ko-KR") : "0"; render();
     });
     el.within24.addEventListener("change", render);
-    Array.prototype.forEach.call(document.querySelectorAll(".chip[data-date]"), function (b) {
+    Array.prototype.forEach.call(document.querySelectorAll(".chip"), function (b) {
       b.addEventListener("click", function () { el.checkin.value = b.getAttribute("data-date"); render(); });
     });
     $("icsBtn").addEventListener("click", function () {
@@ -659,8 +477,6 @@
     renderSaved();
     if ($("qpick")) { $("qpick").addEventListener("change", render); }
     render();
-    initCover();
-    initStateTest();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
