@@ -326,6 +326,29 @@ blockquote span{display:block;font-size:11.5px;color:var(--muted);font-style:nor
 .next-week b{color:var(--ink)}
 .next-week a{font-weight:700;color:var(--ink)}
 
+/* v18: 상태 시험 4버튼 · 단일 사실+원문 스니펫 4건 · 주간 갱신 코드 경로 (기존 팔레트·타입만) */
+.statetest{margin:12px 0 0;border:1px dashed var(--line-2);border-radius:6px;padding:8px 10px;background:var(--paper-2)}
+.st-h{margin:0 0 6px;font-size:12.5px}
+.st-h b{font-weight:800}
+.st-btns{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.statetest .chip{min-height:36px}
+.st-msgs{margin:0;padding-left:16px;font-size:11.5px;line-height:1.5;color:var(--muted)}
+.st-msgs b{color:var(--ink)}
+.ev4{margin:10px 0 14px;border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2);padding:8px 0}
+.ev4-h{margin:0 0 4px;font-size:12.8px;line-height:1.55}
+.ev4-list{margin:0 0 4px;padding-left:16px;font-size:11.8px;line-height:1.5;color:var(--muted)}
+.ev4-list li{margin-bottom:4px}
+.ev4-list .ev-w{font-weight:700;color:var(--ink);margin-right:3px}
+.ev4-list a{color:var(--ink);font-weight:700;white-space:nowrap}
+.ev4 .recheck{margin:5px 0 0;padding-top:5px;border-top:1px dashed var(--line-2);font-size:12.2px;line-height:1.55}
+.ev4 .recheck b{color:var(--ink)}
+.ev4 .recheck a{color:var(--ink);font-weight:700}
+.refresh-code{margin:10px 0 0;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);font-size:11.8px;line-height:1.55;overflow-wrap:anywhere}
+.refresh-code p{margin:0}
+.refresh-code p+p{margin-top:4px}
+.refresh-code code{font-family:var(--mono);font-size:11px;overflow-wrap:anywhere}
+.refresh-code a{color:var(--ink);font-weight:700}
+
 </style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "숙박 취소 위약금은 언제부터 붙나요?", "acceptedAnswer": {"@type": "Answer", "text": "소비자분쟁해결기준 숙박업 기준: 성수기 주중은 사용예정일 10일 전까지 계약금 환급, 7일 전까지 10% 공제, 5일 전까지 30% 공제, 3일 전까지 50% 공제, 1일 전까지·당일 80% 공제입니다. 성수기 주말은 20%·40%·60%·90% 공제입니다."}}, {"@type": "Question", "name": "성수기와 주말은 어떻게 정하나요?", "acceptedAnswer": {"@type": "Answer", "text": "성수기는 사업자 약관에 표시한 기간을 적용하고, 없으면 여름 7.15~8.24, 겨울 12.20~2.20입니다. 주말은 금요일·토요일 숙박과 공휴일 전일 숙박입니다."}}, {"@type": "Question", "name": "비수기에는 위약금이 없나요?", "acceptedAnswer": {"@type": "Answer", "text": "비수기 주중은 사용예정일 2일 전까지 계약금 환급, 1일 전까지 10% 공제, 당일·노쇼 20% 공제입니다. 비수기 주말은 2일 전까지 계약금 환급, 1일 전까지 20% 공제, 당일·노쇼 30% 공제입니다."}}]}</script>
 </head>
@@ -394,7 +417,7 @@ blockquote span{display:block;font-size:11.5px;color:var(--muted);font-style:nor
     <p class="footer-brand">위약금 사각지대 <span>— AI가 추천한 숙소, 취소 위약금은 말했나 · 만든 사람 pinuna</span></p>
     <p class="footer-source"><strong>출처: GenRank.com</strong> — GenRank.com API v2 <a href="https://www.genrank.com/api/v2/docs.md"><code>https://www.genrank.com/api/v2</code></a>의 <code>/questions/results</code> · <code>/questions/{slug}/results?week=</code> · <code>/categories/{key}/questions</code> · <code>/categories/{key}/rankings</code> 응답에서 계산했습니다. 측정 주 2026-12-20 · 방법론 v7.2 · <a href="../how/">호출 코드 보기</a></p>
     <p class="footer-note">질문·후보·인용문·인용 출처·측정 주는 <a href="https://www.genrank.com/ko-kr">GenRank.com</a> 공개 API v2(한국 인덱스) 응답에서, 위약금 기준은 공정거래위원회 <a href="https://www.law.go.kr/admRulRvsInfoR.do?admRulId=36810&admRulSeq=2100000270136&chrClsCd=010202&joTpYn=Y&languageType=KO">「소비자분쟁해결기준」 별표 2 숙박업</a>(공정거래위원회고시 제2025-14호, 시행 2025-12-18)에서 옮겼습니다. ‘취소·환불·위약금’을 말한 답의 수는 이 사이트가 응답 원문(response_text)에서 센 값이며 GenRank.com의 발표가 아닙니다.</p>
-    <p class="footer-meta">측정 주 2026-12-20 (한국 인덱스 주간 · 방법론 v7.2) · 다음 측정 주 2026-12-27 (D-3) · GenRank.com AI 6곳: Claude · GPT · Gemini · 구글 AI 개요 · 네이버 AI탭 · 네이버 AI 브리핑</p>
+    <p class="footer-meta">측정 주 2026-12-20 (한국 인덱스 주간 · 방법론 v7.2) · 다음 측정 주 2027-01-03 (D-5) · GenRank.com AI 6곳: Claude · GPT · Gemini · 구글 AI 개요 · 네이버 AI탭 · 네이버 AI 브리핑</p>
     <p class="live-check" id="liveCheck" role="status" aria-live="polite">자료 확인 중… — 화면의 값은 측정 주 2026-12-20 저장본으로 표시합니다</p>
     <p class="footer-links"><a href="../rule/">숙박 취소 위약금 기준</a> · <a href="../ai/">AI 답 4주 기록</a> · <a href="../how/">계산식과 API</a> · <a href="https://youtu.be/oETkQ3drlA8">시연 영상 (2:23)</a> · <a href="https://github.com/pinuna/conditionmun">GitHub 저장소 pinuna/conditionmun</a> · <a href="https://www.genrank.com/ko-kr/contest/works/dev/0218">공모전 작품 페이지 0218</a></p>
     <p class="fine">이 화면은 법률 자문이 아닙니다. 기준은 분쟁 해결의 합의·권고 기준이며, 사업자 약관이 우선할 수 있습니다. 분쟁이 생기면 1372 소비자상담센터에 문의하세요.</p>
@@ -407,7 +430,7 @@ window.CANCEL_RULES = {"seasons":{"winter":{"from":[12,20],"to":[2,20],"name":"�
 
 </script>
 <script>
-window.CANCEL_DATA = {"week":"2026-12-20","method":"7.2","n_models":6,"generated_at":"2026-12-24 11:09 KST","next_week":"2026-12-27","next_d":3,"prev_week":"2026-12-13","accom":{"n_answers":192,"penalty":0,"core":3,"cancel":2,"refund":2,"reserve":139,"pool":94,"breakfast":56,"price":66,"n4":192,"idx":98},"questions":{"accommodations-best-family-resort":{"text":"부모님 모시고 가기 좋은 가족 리조트 추천해 줘","top":"파크로쉬 리조트","firsts":2,"mentions":2,"n_answers":6,"core":0,"core4":0,"penalty4":0,"n4":24,"idx":100,"weeks":[0,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-family-resort"},"accommodations-best-family-resort-2":{"text":"아이랑 가기 좋은 키즈 리조트 추천해 줘","top":"레고랜드 코리아 리조트","firsts":2,"mentions":2,"n_answers":6,"core":0,"core4":0,"penalty4":0,"n4":24,"idx":100,"weeks":[0,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-family-resort-2"},"accommodations-best-general":{"text":"가성비 좋은 비즈니스호텔 추천해 줘","top":"L7 광명 바이 롯데호텔","firsts":1,"mentions":1,"n_answers":6,"core":0,"core4":0,"penalty4":0,"n4":24,"idx":100,"weeks":[0,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-general"},"accommodations-best-hanok-stay":{"text":"분위기 좋은 한옥 숙소 추천해 줘","top":"당진 아미뜰한옥향기","firsts":1,"mentions":1,"n_answers":6,"core":0,"core4":0,"penalty4":0,"n4":24,"idx":100,"weeks":[0,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-hanok-stay"},"accommodations-best-hocance":{"text":"호캉스로 인기 많은 호텔 추천해 줘","top":"Signiel Seoul","firsts":3,"mentions":5,"n_answers":6,"core":0,"core4":0,"penalty4":0,"n4":24,"idx":100,"weeks":[0,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-hocance"},"accommodations-best-pet-friendly":{"text":"애견 동반 숙소 추천해 줘","top":"강릉 세인트존스 호텔","firsts":1,"mentions":3,"n_answers":6,"core":0,"core4":1,"penalty4":0,"n4":24,"idx":96,"weeks":[1,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-pet-friendly"},"accommodations-best-pool-villa":{"text":"커플 여행 가기 좋은 풀빌라 추천해 줘","top":"가평 두밀두밀 풀빌라","firsts":1,"mentions":1,"n_answers":6,"core":0,"core4":1,"penalty4":0,"n4":24,"idx":96,"weeks":[1,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-pool-villa"},"accommodations-best-spa-pension":{"text":"개별 자쿠지 있는 스파 펜션 유명한 데 추천해 줘","top":"홍천 올라운드원","firsts":1,"mentions":2,"n_answers":6,"core":0,"core4":1,"penalty4":0,"n4":24,"idx":96,"weeks":[1,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-spa-pension"}}};
+window.CANCEL_DATA = {"week":"2026-12-20","method":"7.2","n_models":6,"generated_at":"2026-12-24 11:09 KST","next_week":"2027-01-03","next_d":5,"prev_week":"2026-12-13","accom":{"n_answers":192,"penalty":0,"core":3,"cancel":2,"refund":2,"reserve":139,"pool":94,"breakfast":56,"price":66,"n4":192,"idx":98},"questions":{"accommodations-best-family-resort":{"text":"부모님 모시고 가기 좋은 가족 리조트 추천해 줘","top":"파크로쉬 리조트","firsts":2,"mentions":2,"n_answers":6,"core":0,"core4":0,"penalty4":0,"n4":24,"idx":100,"weeks":[0,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-family-resort"},"accommodations-best-family-resort-2":{"text":"아이랑 가기 좋은 키즈 리조트 추천해 줘","top":"레고랜드 코리아 리조트","firsts":2,"mentions":2,"n_answers":6,"core":0,"core4":0,"penalty4":0,"n4":24,"idx":100,"weeks":[0,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-family-resort-2"},"accommodations-best-general":{"text":"가성비 좋은 비즈니스호텔 추천해 줘","top":"L7 광명 바이 롯데호텔","firsts":1,"mentions":1,"n_answers":6,"core":0,"core4":0,"penalty4":0,"n4":24,"idx":100,"weeks":[0,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-general"},"accommodations-best-hanok-stay":{"text":"분위기 좋은 한옥 숙소 추천해 줘","top":"당진 아미뜰한옥향기","firsts":1,"mentions":1,"n_answers":6,"core":0,"core4":0,"penalty4":0,"n4":24,"idx":100,"weeks":[0,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-hanok-stay"},"accommodations-best-hocance":{"text":"호캉스로 인기 많은 호텔 추천해 줘","top":"Signiel Seoul","firsts":3,"mentions":5,"n_answers":6,"core":0,"core4":0,"penalty4":0,"n4":24,"idx":100,"weeks":[0,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-hocance"},"accommodations-best-pet-friendly":{"text":"애견 동반 숙소 추천해 줘","top":"강릉 세인트존스 호텔","firsts":1,"mentions":3,"n_answers":6,"core":0,"core4":1,"penalty4":0,"n4":24,"idx":96,"weeks":[1,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-pet-friendly"},"accommodations-best-pool-villa":{"text":"커플 여행 가기 좋은 풀빌라 추천해 줘","top":"가평 두밀두밀 풀빌라","firsts":1,"mentions":1,"n_answers":6,"core":0,"core4":1,"penalty4":0,"n4":24,"idx":96,"weeks":[1,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-pool-villa"},"accommodations-best-spa-pension":{"text":"개별 자쿠지 있는 스파 펜션 유명한 데 추천해 줘","top":"홍천 올라운드원","firsts":1,"mentions":2,"n_answers":6,"core":0,"core4":1,"penalty4":0,"n4":24,"idx":96,"weeks":[1,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-spa-pension"}}};
 
 </script>
 <script>
@@ -575,7 +598,7 @@ window.CANCEL_DATA = {"week":"2026-12-20","method":"7.2","n_models":6,"generated
     el.verdict.innerHTML = verdictHtml(s, amountValue());
     el.ladderWrap.innerHTML = ladderHtml(s);
     gapHtml(s);
-    Array.prototype.forEach.call(document.querySelectorAll(".chip"), function (b) {
+    Array.prototype.forEach.call(document.querySelectorAll(".chip[data-date]"), function (b) {
       b.classList.toggle("is-on", b.getAttribute("data-date") === el.checkin.value);
     });
   }
@@ -673,7 +696,7 @@ window.CANCEL_DATA = {"week":"2026-12-20","method":"7.2","n_models":6,"generated
     var D = window.CANCEL_DATA || {};
     var h = '<h3>저장한 예약 · 측정 주 변경 감지 <span class="saved-wk">측정 주 ' + esc(D.week || "") + '</span></h3>';
     if (!list.length) {
-      h += '<p class="saved-empty">아직 저장한 예약이 없습니다. <b>[내 예약 저장]</b>을 누르면 이 기기에 남고, 다시 열면 D-day·오늘 환급액·사각지대 지수를 다시 계산합니다. 저장할 때의 측정 주와 나란히 적어 두어, 새 측정 주(일요일)에 열면 “측정 주 2026-12-20 → 2026-12-27 · 위약금 0편 → 0편”처럼 바뀐 값만 보여 줍니다.</p>';
+      h += '<p class="saved-empty">아직 저장한 예약이 없습니다. <b>[내 예약 저장]</b>을 누르면 이 기기에 남고, 다시 열면 D-day·오늘 환급액·사각지대 지수를 다시 계산합니다. 저장할 때의 측정 주와 나란히 적어 두어, 새 측정 주(일요일)에 열면 “측정 주 ' + esc(D.week || "") + ' → ' + esc(D.next_week || "") + ' · 위약금 0편 → 0편”처럼 바뀐 값만 보여 줍니다.</p>';
       box.innerHTML = h; box.hidden = false; return;
     }
     var today = todayKST();
@@ -787,6 +810,62 @@ window.CANCEL_DATA = {"week":"2026-12-20","method":"7.2","n_models":6,"generated
     return L.join("\n");
   }
 
+  // 상태 시험 — 지연 1.5초 · 빈 결과 · 연결 실패 · 정상으로 (기본 화면의 버튼 4개)
+  var lockedState = false;
+  function initStateTest() {
+    var box = $("stateTest"); if (!box) return;
+    var D = window.CANCEL_DATA || {}, week = D.week || "";
+    var top = $("dataState"), live = $("liveCheck");
+    var orig = {
+      top: top ? top.textContent : "", topCls: top ? top.className : "",
+      live: live ? live.textContent : "", liveCls: live ? live.className : "",
+      gapSub: $("gapSub") ? $("gapSub").textContent : "",
+      gapIdx: $("gapIdx") ? $("gapIdx").innerHTML : "",
+      gapAmount: $("gapAmount") ? $("gapAmount").textContent : "",
+      gapGrade: $("gapGrade") ? $("gapGrade").textContent : ""
+    };
+    var timer = null;
+    function setTop(msg, cls) { if (top) { top.textContent = msg; top.className = "data-state " + cls; } }
+    function setLive(msg, cls) { if (live) { live.textContent = msg; live.className = "live-check " + cls; } }
+    function restore() {
+      if (timer) { clearTimeout(timer); timer = null; }
+      lockedState = false;
+      if (top) { top.textContent = orig.top; top.className = orig.topCls; }
+      if (live) { live.textContent = orig.live; live.className = orig.liveCls; }
+      if ($("gapSub")) $("gapSub").textContent = orig.gapSub;
+      if ($("gapIdx")) $("gapIdx").innerHTML = orig.gapIdx;
+      if ($("gapAmount")) $("gapAmount").textContent = orig.gapAmount;
+      if ($("gapGrade")) $("gapGrade").textContent = orig.gapGrade;
+    }
+    function apply(st) {
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (st === "ok") { restore(); return; }
+      restore(); lockedState = true;
+      if (st === "slow") {
+        setTop("자료 상태: 정상 (저장본) · 측정 주 " + week, "is-ok");
+        setLive("자료 확인 중… — 화면의 값은 측정 주 " + week + " 저장본으로 표시합니다", "is-ok");
+        timer = setTimeout(function () {
+          setTop("자료 상태: 지연 — 1.5초 넘게 응답이 없어 저장본(측정 주 " + week + ")으로 표시합니다", "is-warn");
+          setLive("연결이 느려요 — 화면의 값은 측정 주 " + week + " 저장본으로 표시합니다.", "is-warn");
+        }, 1500);
+      } else if (st === "fail") {
+        setTop("자료 상태: 오프라인 폴백 — data/cancel.json을 읽지 못해 저장본(측정 주 " + week + ")으로 표시합니다", "is-warn");
+        setLive("자료를 다시 읽지 못했어요 — 화면의 값은 측정 주 " + week + " 저장본으로 표시합니다.", "is-warn");
+      } else if (st === "empty") {
+        if ($("gapSub")) $("gapSub").textContent = "이 질문에는 아직 AI 답이 없습니다 — 다음 측정 주에 다시 확인하세요.";
+        if ($("gapAmount")) $("gapAmount").textContent = "—";
+        if ($("gapIdx")) $("gapIdx").textContent = "사각지대 지수 — / 100 · 답 0편";
+      }
+    }
+    box.addEventListener("click", function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest("button[data-st]") : null;
+      if (!b) return;
+      apply(b.getAttribute("data-st"));
+    });
+    var m = (location.search || "").match(/[?&]state=(slow|offline|fail|empty)/);
+    if (m) apply(m[1] === "offline" ? "fail" : m[1]);
+  }
+
   // ── 자료 확인: 느린 응답·실패를 화면에 알린다 (1.5초 느림 · 8초 중단) ──
   function checkStatus() {
     var box = $("liveCheck"), top = $("dataState");
@@ -798,6 +877,7 @@ window.CANCEL_DATA = {"week":"2026-12-20","method":"7.2","n_models":6,"generated
       return String(n.getUTCHours()).padStart(2, "0") + ":" + String(n.getUTCMinutes()).padStart(2, "0");
     }
     function put(footMsg, cls, topMsg) {
+      if (lockedState) return;
       if (box) { box.textContent = footMsg; box.className = "live-check " + cls; }
       if (top) { top.textContent = topMsg || footMsg; top.className = "data-state " + cls; }
     }
@@ -841,7 +921,7 @@ window.CANCEL_DATA = {"week":"2026-12-20","method":"7.2","n_models":6,"generated
       var n = amountValue(); el.amount.value = n ? n.toLocaleString("ko-KR") : "0"; render();
     });
     el.within24.addEventListener("change", render);
-    Array.prototype.forEach.call(document.querySelectorAll(".chip"), function (b) {
+    Array.prototype.forEach.call(document.querySelectorAll(".chip[data-date]"), function (b) {
       b.addEventListener("click", function () { el.checkin.value = b.getAttribute("data-date"); render(); });
     });
     $("icsBtn").addEventListener("click", function () {
@@ -890,6 +970,7 @@ window.CANCEL_DATA = {"week":"2026-12-20","method":"7.2","n_models":6,"generated
     renderSaved();
     if ($("qpick")) { $("qpick").addEventListener("change", render); }
     render();
+    initStateTest();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();

@@ -349,6 +349,48 @@ class SiteTest(unittest.TestCase):
         self.assertIn("예약", h)
         self.assertIn("자료 상태: 정상", h)
 
+    def test_v18_state_test_block(self):
+        """v18 — 빈 결과·느림·오류 문구를 기본 화면에 상시 노출 + 버튼 4개."""
+        h = self.home
+        for needle in ['id="stateTest"', 'data-st="slow"', 'data-st="empty"', 'data-st="fail"', 'data-st="ok"',
+                       "지연 1.5초 보기", "빈 결과 보기", "연결 실패 보기", "정상으로",
+                       "자료 상태: 지연 — 1.5초 넘게 응답이 없어 저장본(측정 주 2026-12-20)으로 표시합니다",
+                       "이 질문에는 아직 AI 답이 없습니다 — 다음 측정 주에 다시 확인하세요.",
+                       "자료 상태: 오프라인 폴백 — data/cancel.json을 읽지 못해 저장본(측정 주 2026-12-20)으로 표시합니다"]:
+            self.assertIn(needle, h)
+        js = (ROOT / "assets" / "cancel.js").read_text(encoding="utf-8")
+        for needle in ["initStateTest", "lockedState", "state=(slow|offline|fail|empty)"]:
+            self.assertIn(needle, js)
+
+    def test_v18_evidence_snippets_and_recheck_dday(self):
+        """v18 — 단일 사실 + 원문 스니펫 4건 + 다시 찾아올 D-day를 첫 화면에 압축."""
+        h = self.home
+        self.assertIn('id="ev4"', h)
+        self.assertIn("단일 사실", h)
+        self.assertIn("원문 스니펫 4건", h)
+        self.assertIn("다시 찾아올 날:", h)
+        block = h.split('id="ev4"', 1)[1].split("</div>", 1)[0]
+        self.assertEqual(block.count("<li>"), 4)
+        for needle in ["예약금과 취소 규정 확인", "예약 취소 및 환불 규정을 종합적으로 확인",
+                       "보증금은 퇴실 시 환불", "노쇼 시 수수료"]:
+            self.assertIn(needle, block)
+        self.assertRegex(block, r"D-\d+")
+        self.assertGreaterEqual(block.count("genrank.com/ko-kr/q/"), 4)
+
+    def test_v18_refresh_code_paths_visible(self):
+        """v18 — weekly-refresh.sh·snapshot.py·data/weeks/를 첫 화면과 README에 실제 경로로 노출."""
+        h = self.home
+        self.assertIn('id="refreshCode"', h)
+        self.assertIn("주간 갱신 코드 경로", h)
+        for f in ["weekly-refresh.sh", "snapshot.py", "build_site.py", "tests/test_data.py",
+                  "data/weeks/2026-12-20.json", "crontab.example", "docs/ci/weekly-snapshot.yml"]:
+            self.assertTrue((ROOT / f).exists(), f)
+            self.assertIn(f, h, f)
+        r = (ROOT / "README.md").read_text(encoding="utf-8")
+        for needle in ["## 30초 확인", "**실행 4줄**", "**쓴 GenRank.com API v2 호출 경로**",
+                       "**핵심 데이터·스크립트 경로**", "`weekly-refresh.sh`", "`snapshot.py`", "`data/weeks/2026-12-20.json`"]:
+            self.assertIn(needle, r)
+
     def test_extra_contrast_counts(self):
         a = self.cancel["accom"]["total"]
         self.assertEqual(a["reserve"], 139)

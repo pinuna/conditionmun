@@ -303,3 +303,26 @@ blockquote span{display:block;font-size:11.5px;color:var(--muted);font-style:nor
 .next-week{margin:8px 0 0;font-size:12.3px;line-height:1.55;color:var(--muted)}
 .next-week b{color:var(--ink)}
 .next-week a{font-weight:700;color:var(--ink)}
+
+/* v18: 상태 시험 4버튼 · 단일 사실+원문 스니펫 4건 · 주간 갱신 코드 경로 (기존 팔레트·타입만) */
+.statetest{margin:12px 0 0;border:1px dashed var(--line-2);border-radius:6px;padding:8px 10px;background:var(--paper-2)}
+.st-h{margin:0 0 6px;font-size:12.5px}
+.st-h b{font-weight:800}
+.st-btns{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.statetest .chip{min-height:36px}
+.st-msgs{margin:0;padding-left:16px;font-size:11.5px;line-height:1.5;color:var(--muted)}
+.st-msgs b{color:var(--ink)}
+.ev4{margin:10px 0 14px;border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2);padding:8px 0}
+.ev4-h{margin:0 0 4px;font-size:12.8px;line-height:1.55}
+.ev4-list{margin:0 0 4px;padding-left:16px;font-size:11.8px;line-height:1.5;color:var(--muted)}
+.ev4-list li{margin-bottom:4px}
+.ev4-list .ev-w{font-weight:700;color:var(--ink);margin-right:3px}
+.ev4-list a{color:var(--ink);font-weight:700;white-space:nowrap}
+.ev4 .recheck{margin:5px 0 0;padding-top:5px;border-top:1px dashed var(--line-2);font-size:12.2px;line-height:1.55}
+.ev4 .recheck b{color:var(--ink)}
+.ev4 .recheck a{color:var(--ink);font-weight:700}
+.refresh-code{margin:10px 0 0;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--card);font-size:11.8px;line-height:1.55;overflow-wrap:anywhere}
+.refresh-code p{margin:0}
+.refresh-code p+p{margin-top:4px}
+.refresh-code code{font-family:var(--mono);font-size:11px;overflow-wrap:anywhere}
+.refresh-code a{color:var(--ink);font-weight:700}

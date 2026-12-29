@@ -22,8 +22,9 @@ import rules
 
 ROOT = Path(__file__).resolve().parent
 SITE = "https://pinuna.github.io/conditionmun/"
-V = "17"  # 자산 버전 쿼리 (CSS/JS 바뀌면 올린다)
+V = "18"  # 자산 버전 쿼리 (CSS/JS 바뀌면 올린다)
 GA = "https://www.genrank.com/ko-kr"
+GH_BLOB = "https://github.com/pinuna/conditionmun/blob/main/"
 
 KST = timezone(timedelta(hours=9))
 TODAY = datetime.now(KST).date()
@@ -38,6 +39,9 @@ METHOD = META["methodology_version"]
 GEN = META["generated_at"]
 PANEL = [m["short"] for m in META.get("panel", [])]
 NEXT_WEEK = (date.fromisoformat(WEEK) + timedelta(days=7)).isoformat() if WEEK else ""
+if NEXT_WEEK and date.fromisoformat(NEXT_WEEK) < TODAY:
+    # 저장본이 오래돼 표시할 ‘다음 측정 일요일’이 이미 지났으면 오늘 이후 첫 일요일을 보여 준다.
+    NEXT_WEEK = (TODAY + timedelta(days=((6 - TODAY.weekday()) % 7))).isoformat()
 NEXT_D = (date.fromisoformat(NEXT_WEEK) - TODAY).days if NEXT_WEEK else 0
 RS = META.get("response_stats") or {}
 
@@ -63,6 +67,16 @@ TW = C_BY_WEEK[WEEK]
 
 BRAND = "위약금 사각지대"
 BRAND_TAG = "AI가 추천한 숙소, 취소 위약금은 말했나"
+Q_SHORT = {
+    "accommodations-best-family-resort": "부모님 모시고 가족 리조트",
+    "accommodations-best-family-resort-2": "아이랑 키즈 리조트",
+    "accommodations-best-general": "가성비 비즈니스호텔",
+    "accommodations-best-hanok-stay": "한옥 숙소",
+    "accommodations-best-hocance": "호캉스 호텔",
+    "accommodations-best-pet-friendly": "애견 동반 숙소",
+    "accommodations-best-pool-villa": "커플 풀빌라",
+    "accommodations-best-spa-pension": "개별 자쿠지 스파 펜션",
+}
 GEN_AT = CANCEL.get("generated_at") or GEN
 AC_RESERVE = AC_TOTAL.get("reserve", 0)
 AC_POOL = AC_TOTAL.get("pool", 0)
@@ -371,6 +385,59 @@ def gap_html(sched: dict, amount: int, qkey: str = "") -> str:
 </div>"""
 
 
+def evidence_block_html() -> str:
+    """단일 사실 + 원문 스니펫 4건 + 다음 재측정 D-day (v18 압축 제시)."""
+    rows = []
+    for sl in AC_SLUGS:
+        for x in evidence_of(sl):
+            rows.append((x["week"], sl, x))
+    rows.sort(key=lambda r: (r[0], AC_SLUGS.index(r[1])))
+    lis = []
+    for wk, sl, x in rows:
+        qshort = Q_SHORT.get(sl, COND[sl][1]["text"])
+        terms = "/".join(x.get("terms") or [])
+        lis.append(
+            f'<li><span class="ev-w">{e(md(wk))} · {e(x["model"])} · ‘{e(terms)}’</span> '
+            f'“{e(x["snippet"])}” <a href="{e(gq(sl))}" rel="noopener">{e(qshort)} 질문 ↗</a></li>'
+        )
+    l3 = " · ".join(md(w) for w in AC_LAST3)
+    return f"""
+<div class="ev4" id="ev4">
+  <p class="ev4-h"><b>단일 사실</b> — 4주 {won(AC_TOTAL["n_answers"])}편에서 ‘취소·환불·위약금’을 말한 답은 <b>{AC_TOTAL["core"]}편</b>, ‘위약금’은 <b>{AC_TOTAL["penalty"]}편</b>입니다. 전부 첫 주(11-29)의 ‘규정 확인’ 한 줄과 퇴실 보증금 환불이고, 최근 3주({e(l3)}) {won(AC_3W_N)}편은 0편입니다. 원문 스니펫 4건:</p>
+  <ul class="ev4-list">{''.join(lis)}</ul>
+  <p class="recheck"><b>다시 찾아올 날: {e(NEXT_WEEK)}(일) 09:00 · D-{NEXT_D}</b> — 그날 같은 {won(AC_TOTAL["n_answers"])}편을 같은 방법으로 다시 세어 ‘위약금 0편’이 바뀌었는지 보여 줍니다. <a href="assets/cancel-weekly.ics">재측정 알림 (.ics)</a> · <a href="ai/">4주 기록 전체 →</a></p>
+  <p class="fine">질문 53개 4주 {won(TOTAL["n_answers"])}편에도 ‘위약금’ 0편 · 출처 <a href="{e(gc("places-accommodations"))}" rel="noopener">GenRank.com 숙소 카테고리 ↗</a> · 측정 주 {e(WEEK)}</p>
+</div>"""
+
+
+def refresh_code_html() -> str:
+    """저장·주간 갱신에 실제로 쓰는 파일 경로를 첫 화면에 링크로 노출한다."""
+    return f"""
+<div class="refresh-code" id="refreshCode">
+  <p><b>주간 갱신 코드 경로</b> — <a href="{e(GH_BLOB)}weekly-refresh.sh"><code>weekly-refresh.sh</code></a> → <a href="{e(GH_BLOB)}snapshot.py"><code>snapshot.py</code></a> → <a href="{e(GH_BLOB)}data/weeks/{e(WEEK)}.json"><code>data/weeks/{e(WEEK)}.json</code></a> → <a href="{e(GH_BLOB)}build_site.py"><code>build_site.py</code></a> → <a href="{e(GH_BLOB)}tests/test_data.py"><code>tests/test_data.py</code></a></p>
+  <p class="fine">저장 <a href="{e(GH_BLOB)}data/data.json"><code>data/data.json</code></a> · <a href="{e(GH_BLOB)}data/cancel.json"><code>data/cancel.json</code></a> · <a href="{e(GH_BLOB)}data/history.json"><code>data/history.json</code></a> · 자동 실행 <a href="{e(GH_BLOB)}crontab.example"><code>crontab.example</code></a> · <a href="{e(GH_BLOB)}docs/ci/weekly-snapshot.yml"><code>docs/ci/weekly-snapshot.yml</code></a></p>
+</div>"""
+
+
+def state_test_html() -> str:
+    """안정성 — 빈 결과·느린 응답·실패 문구를 기본 화면에 상시 노출하고 버튼으로 직접 확인."""
+    return f"""
+<div class="statetest" id="stateTest">
+  <p class="st-h"><b>안 될 때 이렇게 알려 줍니다</b> — 직접 확인해 보세요</p>
+  <div class="st-btns" role="group" aria-label="상태 시험">
+    <button type="button" class="chip" data-st="slow">지연 1.5초 보기</button>
+    <button type="button" class="chip" data-st="empty">빈 결과 보기</button>
+    <button type="button" class="chip" data-st="fail">연결 실패 보기</button>
+    <button type="button" class="chip" data-st="ok">정상으로</button>
+  </div>
+  <ul class="st-msgs">
+    <li><b>지연</b> 자료 상태: 지연 — 1.5초 넘게 응답이 없어 저장본(측정 주 {e(WEEK)})으로 표시합니다</li>
+    <li><b>빈 결과</b> 이 질문에는 아직 AI 답이 없습니다 — 다음 측정 주에 다시 확인하세요.</li>
+    <li><b>실패</b> 자료 상태: 오프라인 폴백 — data/cancel.json을 읽지 못해 저장본(측정 주 {e(WEEK)})으로 표시합니다</li>
+  </ul>
+</div>"""
+
+
 def calc_widget(sched: dict, amount: int, checkin: str) -> str:
     chips = []
     cand = [("이번 주 토요일 " + md(rules.default_checkin(TODAY).isoformat()), rules.default_checkin(TODAY).isoformat())]
@@ -419,12 +486,15 @@ def calc_widget(sched: dict, amount: int, checkin: str) -> str:
   </details>
   <p class="calc-note">기준 표에 ‘2일 전’은 따로 없어 1일 전 구간으로 계산합니다. 금액은 총요금 기준이며, 계약금만 냈다면 ‘계약금 환급’ 구간에서는 낸 계약금 전액을 돌려받습니다.</p>
 </form>
+{state_test_html()}
 <div class="ladder-wrap" id="ladderWrap">{ladder_html(sched)}</div>
 <div class="saved" id="savedList">
   <h3>저장한 예약 · 측정 주 변경 감지 <span class="saved-wk" id="savedWk">측정 주 {e(WEEK)}</span></h3>
-  <p class="saved-empty" id="savedEmpty">아직 저장한 예약이 없습니다. <b>[내 예약 저장]</b>을 누르면 이 기기에 남고, 다시 열면 D-day·오늘 환급액·사각지대 지수를 다시 계산합니다. 저장할 때의 측정 주와 나란히 적어 두어, 새 측정 주(일요일)에 열면 “측정 주 2026-12-20 → 2026-12-27 · 위약금 0편 → 0편”처럼 바뀐 값만 보여 줍니다.</p>
+  <p class="saved-empty" id="savedEmpty">아직 저장한 예약이 없습니다. <b>[내 예약 저장]</b>을 누르면 이 기기에 남고, 다시 열면 D-day·오늘 환급액·사각지대 지수를 다시 계산합니다. 저장할 때의 측정 주와 나란히 적어 두어, 새 측정 주(일요일)에 열면 “측정 주 2026-12-20 → {e(NEXT_WEEK)} · 위약금 0편 → 0편”처럼 바뀐 값만 보여 줍니다.</p>
 </div>
-<p class="next-week" id="nextWeek">다음 측정 주 <b>{e(NEXT_WEEK)}(일) 09:00</b> (D-{NEXT_D}) — <code>weekly-refresh.sh</code> → <code>snapshot.py</code>가 새 응답을 <code>data/weeks/{e(NEXT_WEEK)}.json</code>에 저장하고, 숙소 질문 8개 답 {won(AC_TOTAL["n_answers"])}편에서 ‘위약금’ 언급을 다시 세어 사각지대 지수를 갱신합니다. 지난 측정 주 {e(md(CWEEKS[-2]) if len(CWEEKS) > 1 else "")} ‘위약금’ {AC_BY_WEEK[CWEEKS[-2]]["penalty"] if len(CWEEKS) > 1 else 0}편 → 이번 주 {e(md(WEEK))} {AC_TOTAL["penalty"]}편(변화 없음). <a href="assets/cancel-weekly.ics">매주 일요일 9시 알림 (.ics)</a></p>
+<p class="next-week" id="nextWeek">다음 재측정 <b>{e(NEXT_WEEK)}(일) 09:00</b> (D-{NEXT_D}) — <a href="{e(GH_BLOB)}weekly-refresh.sh"><code>weekly-refresh.sh</code></a> → <a href="{e(GH_BLOB)}snapshot.py"><code>snapshot.py</code></a>가 새 응답을 <a href="{e(GH_BLOB)}data/weeks/{e(WEEK)}.json"><code>data/weeks/{e(WEEK)}.json</code></a>(현재 저장본)에 이어 <code>data/weeks/{e(NEXT_WEEK)}.json</code>으로 저장하고, 숙소 질문 8개 답 {won(AC_TOTAL["n_answers"])}편에서 ‘위약금’ 언급을 다시 세어 사각지대 지수를 갱신합니다. 지난 측정 주 {e(md(CWEEKS[-2]) if len(CWEEKS) > 1 else "")} ‘위약금’ {AC_BY_WEEK[CWEEKS[-2]]["penalty"] if len(CWEEKS) > 1 else 0}편 → 이번 주 {e(md(WEEK))} {AC_TOTAL["penalty"]}편(변화 없음). <a href="assets/cancel-weekly.ics">매주 일요일 9시 알림 (.ics)</a></p>
+{refresh_code_html()}
+{evidence_block_html()}
 """
 
 
@@ -514,7 +584,7 @@ def home_page() -> str:
     <h2>저장한 예약은 <em>매일</em> 바뀌고, <em>일요일</em>마다 AI 답을 다시 셉니다</h2>
     <ul class="again-list">
       <li><b>내 예약 저장</b> — [내 예약 저장]을 누르면 이 기기에만 저장됩니다(서버로 보내지 않습니다). 다시 열면 D-day와 오늘 환급액, 사각지대 지수를 바로 보여 줍니다.</li>
-      <li><b>변경 감지</b> — 저장할 때의 측정 주와 값을 함께 적어 둡니다. 새 측정 주(일요일)에 다시 열면 “측정 주 2026-12-20 → 2026-12-27 · 위약금 0편 → 0편”처럼 바뀐 것만 보여 줍니다. 아직 새 측정을 받지 못했으면 “새 측정을 아직 받지 못했어요 — 저장본 표시”라고 알립니다.</li>
+      <li><b>변경 감지</b> — 저장할 때의 측정 주와 값을 함께 적어 둡니다. 새 측정 주(일요일)에 다시 열면 “측정 주 2026-12-20 → {e(NEXT_WEEK)} · 위약금 0편 → 0편”처럼 바뀐 것만 보여 줍니다. 아직 새 측정을 받지 못했으면 “새 측정을 아직 받지 못했어요 — 저장본 표시”라고 알립니다.</li>
       <li><b>주간 재측정 알림</b> — 매주 일요일 9시, 새 측정 주의 숙소 질문 8개 답 <b>{won(AC_TOTAL["n_answers"])}편</b>에서 ‘취소·환불·위약금’을 말한 답을 다시 셉니다. 다음 측정 주 {e(NEXT_WEEK)} (D-{NEXT_D}) · <a href="assets/cancel-weekly.ics">반복 일정 받기 (.ics)</a></li>
       <li><b>캘린더(.ics)</b> — 남은 마감일(위약금이 오르는 날, 체크인)을 휴대폰 캘린더에 넣습니다. 알림은 기기 캘린더가 띄웁니다.</li>
       <li><b>예약 문자 붙여넣기 · 대조 리포트 복사</b> — 받은 예약 문자나 확인서에서 날짜와 금액을 찾아 채우고, [대조 리포트 복사]로 지금 화면의 법정 환급액·사각지대 지수·근거를 문장으로 복사합니다.</li>
@@ -528,7 +598,7 @@ def home_page() -> str:
     <p class="kicker">기준과 출처</p>
     <p class="truth-p">이 계산기의 표는 공정거래위원회 <a href="{e(rules.SOURCE_URL)}">「소비자분쟁해결기준」</a>(공정거래위원회고시 제2025-14호, 시행 2025-12-18) 별표 2 Ⅱ. 제8호 <b>숙박업</b>의 ‘소비자의 귀책사유로 인한 계약해제’ 기준입니다. 성수기는 사업자 약관에 표시한 기간을 먼저 보고, 없으면 여름 7.15~8.24 · 겨울 12.20~2.20을 씁니다. 주말은 금요일·토요일 숙박과 공휴일 전일 숙박입니다.</p>
     <p class="fine"><b>사각지대 지수</b> = round(100 × (1 − 취소·환불·위약금을 말한 답 ÷ 답)) — 질문을 고르면 그 질문의 4주 답 24편(AI 6곳 × 4주), 전체면 숙소 질문 8개 4주 답 192편으로 계산합니다. 90 이상 ‘위험’, 70 이상 ‘주의’, 그 아래 ‘낮음’. <b>사각지대 금액</b> = 오늘 취소해 공제되는 금액(공정위 기준) − AI 답이 말한 위약금(0편 → 0원).</p>
-    <p class="fine"><b>상태 표시</b> — 화면 맨 위 <code>#dataState</code>: 정상이면 “자료 상태: 정상 · 측정 주 2026-12-20 · 마지막 갱신 …”, 1.5초 넘으면 “지연 — 저장본으로 표시합니다”, 실패하면 “오프라인 폴백 — data/cancel.json을 읽지 못해 저장본으로 표시합니다”. 빈 결과: “이 질문에는 아직 AI 답이 없습니다 — 다음 측정 주에 다시 확인”. 코드는 <code>assets/cancel.js</code>의 <code>checkStatus</code> · <code>AbortController</code> 8초 중단입니다.</p>
+    <p class="fine"><b>상태 표시</b> — 화면 맨 위 <code>#dataState</code>: 정상이면 “자료 상태: 정상 · 측정 주 2026-12-20 · 마지막 갱신 …”, 1.5초 넘으면 “지연 — 저장본으로 표시합니다”, 실패하면 “오프라인 폴백 — data/cancel.json을 읽지 못해 저장본으로 표시합니다”. 빈 결과: “이 질문에는 아직 AI 답이 없습니다 — 다음 측정 주에 다시 확인”. 코드는 <code>assets/cancel.js</code>의 <code>checkStatus</code> · <code>AbortController</code> 8초 중단입니다. 계산기 아래 <code>#stateTest</code>의 버튼 4개(<code>slow</code>·<code>empty</code>·<code>fail</code>·<code>ok</code>)로 같은 문구를 직접 확인할 수 있고, <code>?state=slow|offline|empty</code> 주소로도 열립니다. 주간 갱신은 <a href="{e(GH_BLOB)}weekly-refresh.sh"><code>weekly-refresh.sh</code></a> → <a href="{e(GH_BLOB)}snapshot.py"><code>snapshot.py</code></a> → <a href="{e(GH_BLOB)}data/weeks/{e(WEEK)}.json"><code>data/weeks/{e(WEEK)}.json</code></a> 경로입니다.</p>
     <p class="fine">GenRank.com 자료: <a href="{e(gq("accommodations-best-hocance"))}" rel="noopener">호캉스 질문 ↗</a> · <a href="{e(gc("places-accommodations"))}" rel="noopener">숙소 카테고리 ↗</a> · 측정 주 {e(WEEK)} · 방법론 v{e(METHOD)} · 다음 측정 주 {e(NEXT_WEEK)}. 이 사이트가 API 응답에서 계산한 값이며 GenRank.com의 발표가 아닙니다.</p>
   </div>
 </section>

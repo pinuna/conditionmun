@@ -162,7 +162,7 @@
     el.verdict.innerHTML = verdictHtml(s, amountValue());
     el.ladderWrap.innerHTML = ladderHtml(s);
     gapHtml(s);
-    Array.prototype.forEach.call(document.querySelectorAll(".chip"), function (b) {
+    Array.prototype.forEach.call(document.querySelectorAll(".chip[data-date]"), function (b) {
       b.classList.toggle("is-on", b.getAttribute("data-date") === el.checkin.value);
     });
   }
@@ -260,7 +260,7 @@
     var D = window.CANCEL_DATA || {};
     var h = '<h3>저장한 예약 · 측정 주 변경 감지 <span class="saved-wk">측정 주 ' + esc(D.week || "") + '</span></h3>';
     if (!list.length) {
-      h += '<p class="saved-empty">아직 저장한 예약이 없습니다. <b>[내 예약 저장]</b>을 누르면 이 기기에 남고, 다시 열면 D-day·오늘 환급액·사각지대 지수를 다시 계산합니다. 저장할 때의 측정 주와 나란히 적어 두어, 새 측정 주(일요일)에 열면 “측정 주 2026-12-20 → 2026-12-27 · 위약금 0편 → 0편”처럼 바뀐 값만 보여 줍니다.</p>';
+      h += '<p class="saved-empty">아직 저장한 예약이 없습니다. <b>[내 예약 저장]</b>을 누르면 이 기기에 남고, 다시 열면 D-day·오늘 환급액·사각지대 지수를 다시 계산합니다. 저장할 때의 측정 주와 나란히 적어 두어, 새 측정 주(일요일)에 열면 “측정 주 ' + esc(D.week || "") + ' → ' + esc(D.next_week || "") + ' · 위약금 0편 → 0편”처럼 바뀐 값만 보여 줍니다.</p>';
       box.innerHTML = h; box.hidden = false; return;
     }
     var today = todayKST();
@@ -374,6 +374,62 @@
     return L.join("\n");
   }
 
+  // 상태 시험 — 지연 1.5초 · 빈 결과 · 연결 실패 · 정상으로 (기본 화면의 버튼 4개)
+  var lockedState = false;
+  function initStateTest() {
+    var box = $("stateTest"); if (!box) return;
+    var D = window.CANCEL_DATA || {}, week = D.week || "";
+    var top = $("dataState"), live = $("liveCheck");
+    var orig = {
+      top: top ? top.textContent : "", topCls: top ? top.className : "",
+      live: live ? live.textContent : "", liveCls: live ? live.className : "",
+      gapSub: $("gapSub") ? $("gapSub").textContent : "",
+      gapIdx: $("gapIdx") ? $("gapIdx").innerHTML : "",
+      gapAmount: $("gapAmount") ? $("gapAmount").textContent : "",
+      gapGrade: $("gapGrade") ? $("gapGrade").textContent : ""
+    };
+    var timer = null;
+    function setTop(msg, cls) { if (top) { top.textContent = msg; top.className = "data-state " + cls; } }
+    function setLive(msg, cls) { if (live) { live.textContent = msg; live.className = "live-check " + cls; } }
+    function restore() {
+      if (timer) { clearTimeout(timer); timer = null; }
+      lockedState = false;
+      if (top) { top.textContent = orig.top; top.className = orig.topCls; }
+      if (live) { live.textContent = orig.live; live.className = orig.liveCls; }
+      if ($("gapSub")) $("gapSub").textContent = orig.gapSub;
+      if ($("gapIdx")) $("gapIdx").innerHTML = orig.gapIdx;
+      if ($("gapAmount")) $("gapAmount").textContent = orig.gapAmount;
+      if ($("gapGrade")) $("gapGrade").textContent = orig.gapGrade;
+    }
+    function apply(st) {
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (st === "ok") { restore(); return; }
+      restore(); lockedState = true;
+      if (st === "slow") {
+        setTop("자료 상태: 정상 (저장본) · 측정 주 " + week, "is-ok");
+        setLive("자료 확인 중… — 화면의 값은 측정 주 " + week + " 저장본으로 표시합니다", "is-ok");
+        timer = setTimeout(function () {
+          setTop("자료 상태: 지연 — 1.5초 넘게 응답이 없어 저장본(측정 주 " + week + ")으로 표시합니다", "is-warn");
+          setLive("연결이 느려요 — 화면의 값은 측정 주 " + week + " 저장본으로 표시합니다.", "is-warn");
+        }, 1500);
+      } else if (st === "fail") {
+        setTop("자료 상태: 오프라인 폴백 — data/cancel.json을 읽지 못해 저장본(측정 주 " + week + ")으로 표시합니다", "is-warn");
+        setLive("자료를 다시 읽지 못했어요 — 화면의 값은 측정 주 " + week + " 저장본으로 표시합니다.", "is-warn");
+      } else if (st === "empty") {
+        if ($("gapSub")) $("gapSub").textContent = "이 질문에는 아직 AI 답이 없습니다 — 다음 측정 주에 다시 확인하세요.";
+        if ($("gapAmount")) $("gapAmount").textContent = "—";
+        if ($("gapIdx")) $("gapIdx").textContent = "사각지대 지수 — / 100 · 답 0편";
+      }
+    }
+    box.addEventListener("click", function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest("button[data-st]") : null;
+      if (!b) return;
+      apply(b.getAttribute("data-st"));
+    });
+    var m = (location.search || "").match(/[?&]state=(slow|offline|fail|empty)/);
+    if (m) apply(m[1] === "offline" ? "fail" : m[1]);
+  }
+
   // ── 자료 확인: 느린 응답·실패를 화면에 알린다 (1.5초 느림 · 8초 중단) ──
   function checkStatus() {
     var box = $("liveCheck"), top = $("dataState");
@@ -385,6 +441,7 @@
       return String(n.getUTCHours()).padStart(2, "0") + ":" + String(n.getUTCMinutes()).padStart(2, "0");
     }
     function put(footMsg, cls, topMsg) {
+      if (lockedState) return;
       if (box) { box.textContent = footMsg; box.className = "live-check " + cls; }
       if (top) { top.textContent = topMsg || footMsg; top.className = "data-state " + cls; }
     }
@@ -428,7 +485,7 @@
       var n = amountValue(); el.amount.value = n ? n.toLocaleString("ko-KR") : "0"; render();
     });
     el.within24.addEventListener("change", render);
-    Array.prototype.forEach.call(document.querySelectorAll(".chip"), function (b) {
+    Array.prototype.forEach.call(document.querySelectorAll(".chip[data-date]"), function (b) {
       b.addEventListener("click", function () { el.checkin.value = b.getAttribute("data-date"); render(); });
     });
     $("icsBtn").addEventListener("click", function () {
@@ -477,6 +534,7 @@
     renderSaved();
     if ($("qpick")) { $("qpick").addEventListener("change", render); }
     render();
+    initStateTest();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
