@@ -391,6 +391,34 @@ class SiteTest(unittest.TestCase):
                        "**핵심 데이터·스크립트 경로**", "`weekly-refresh.sh`", "`snapshot.py`", "`data/weeks/2026-12-20.json`"]:
             self.assertIn(needle, r)
 
+    def test_v18_1_hybrid_voucher_and_collapsed_evidence(self):
+        """v18.1 하이브리드 — ① #ev4 기본 접힘 details ② 예약 확인서 가려진 한 줄(긁기) ③ 데이터 일치."""
+        h = self.home
+        self.assertIn('<details class="ev4" id="ev4">', h)
+        block = h.split('<details class="ev4" id="ev4">', 1)[1]
+        head = block.split("</summary>", 1)[0]
+        for needle in ["출처 요약", "단일 사실", "원문 스니펫 4건", "원문 펼치기"]:
+            self.assertIn(needle, head, needle)
+        self.assertRegex(head, r"D-\d+")
+        # 확인서 — 덮개·평문 문장·버튼
+        for needle in ['id="voucher"', 'id="vCover"', 'id="vCanvas"', 'id="vScratchAll"', 'id="vReal"',
+                       'id="vN"', 'id="vPen"', 'id="vZeroT"', "가려진 한 줄", "이 줄은 AI가 말하지 않았습니다.",
+                       "공정위 기준으로 채우면: 오늘 취소", "돌려받는 돈", "수영장", "조식", "예약",
+                       "94편", "56편", "139편", "(숙소 질문 8개 4주 답 192편)"]:
+            self.assertIn(needle, h, needle)
+        # 확인서 수치가 cancel.json 과 같다
+        a = self.cancel["accom"]["total"]
+        self.assertIn(f"수영장 <a href=\"https://www.genrank.com/ko-kr/c/places-accommodations\" rel=\"noopener\">{a['pool']}편 ↗</a>", h)
+        self.assertIn(f">{a['reserve']}편 ↗</a>", h)
+        self.assertEqual(a["n_answers"], 192)
+        self.assertEqual(a["penalty"], 0)
+        js = (ROOT / "assets" / "cancel.js").read_text(encoding="utf-8")
+        for needle in ["initCover", "voucherSync", "voucherRealText", "openCover", "resetCover", "erasedRatio", "is-open"]:
+            self.assertIn(needle, js)
+        cd = (ROOT / "assets" / "cancel_data.js").read_text(encoding="utf-8")
+        for needle in ['"slug"', '"pool4"', '"breakfast4"', '"reserve4"']:
+            self.assertIn(needle, cd)
+
     def test_extra_contrast_counts(self):
         a = self.cancel["accom"]["total"]
         self.assertEqual(a["reserve"], 139)

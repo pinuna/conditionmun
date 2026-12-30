@@ -259,7 +259,7 @@ blockquote span{display:block;font-size:11.5px;color:var(--muted);font-style:nor
   .big-stat{display:block}
   .big-stat b{display:block;font-size:30px}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media print{body{background:#fff}.topbar,.calc-actions,.toast,.topnav{display:none}a{text-decoration:none}}
 
 /* 질문 목록 (홈·주제·AI 기록·후보 쪽) — 휴대폰에서도 링크가 보이게 */
@@ -349,6 +349,57 @@ blockquote span{display:block;font-size:11.5px;color:var(--muted);font-style:nor
 .refresh-code code{font-family:var(--mono);font-size:11px;overflow-wrap:anywhere}
 .refresh-code a{color:var(--ink);font-weight:700}
 
+/* v18.1: 예약 확인서 — 가려진 ‘취소·위약금’ 한 줄 긁기 · 부드러운 전환 · 접힌 출처 요약(details) */
+.voucher{margin:12px 0 0;border:1px solid var(--ink);border-radius:6px;background:var(--card);overflow:hidden}
+.v-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0;padding:7px 12px;border-bottom:1px dashed var(--line-2);font-size:11.5px;color:var(--muted)}
+.v-head b{color:var(--ink);font-size:13px;letter-spacing:-.01em}
+.v-row{display:grid;grid-template-columns:58px 1fr;gap:8px;padding:4px 12px;border-bottom:1px solid var(--line);font-size:13px;line-height:1.45}
+.v-k{color:var(--muted);font-size:11px;font-weight:700;padding-top:2px}
+.v-v{min-width:0}
+.v-v b{font-weight:800}
+.v-said a{white-space:nowrap;font-weight:700;color:var(--ink)}
+.v-gap{border-bottom:0;padding-bottom:8px}
+.v-gap .v-k{color:var(--red)}
+#vGapReveal{position:relative;display:block;min-height:72px}
+.v-zero{display:block;font-size:13px}
+.v-zero em{color:var(--red);font-style:normal;font-weight:800;font-size:17px}
+.v-real{display:block;margin-top:1px;font-size:13.5px;font-weight:700}
+.v-src{display:block;font-size:11px;line-height:1.45;color:var(--muted);margin-top:3px}
+.v-src a{font-weight:700;color:var(--ink)}
+.v-cover{position:absolute;inset:-2px;border-radius:4px;overflow:hidden;cursor:grab;touch-action:none;opacity:1;transition:opacity .5s ease,transform .5s ease}
+.v-cover:active{cursor:grabbing}
+.v-cover canvas{display:block;width:100%;height:100%}
+.v-hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#f3eee3;font-size:12.5px;font-weight:700;line-height:1.35;letter-spacing:.01em;pointer-events:none;padding:0 6px}
+.v-cover.is-open{opacity:0;transform:scale(1.015);pointer-events:none}
+#vGapReveal.is-revealed .v-zero{animation:vpop .5s cubic-bezier(.2,.8,.2,1)}
+#vGapReveal.is-revealed .v-real{animation:vflash 1.15s ease}
+@keyframes vpop{0%{opacity:.2;transform:translateY(3px)}100%{opacity:1;transform:none}}
+@keyframes vflash{0%{background:var(--red-soft)}100%{background:transparent}}
+.v-foot{display:flex;align-items:center;gap:8px;padding:6px 12px 8px;border-top:1px dashed var(--line-2)}
+.v-foot .btn{flex:0 0 auto;white-space:nowrap}
+.v-note{font-size:11.2px;line-height:1.4;color:var(--muted)}
+details.ev4{padding:0}
+details.ev4 summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:5px 10px;align-items:center;padding:8px 0;font-size:12.6px;line-height:1.5}
+details.ev4 summary::-webkit-details-marker{display:none}
+.ev4-badge{grid-column:1;grid-row:1;justify-self:start;display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.02em;color:var(--red);border:1px solid var(--red);border-radius:999px;padding:1px 7px;white-space:nowrap}
+.ev4-sum-t{grid-column:1;grid-row:2;font-weight:600}
+.ev4-sum-t b{font-weight:800}
+.ev4-toggle{grid-column:2;grid-row:1 / span 2;display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;color:var(--ink);border:1px solid var(--line-2);border-radius:999px;padding:5px 11px;white-space:nowrap;transition:background .18s ease,color .18s ease,border-color .18s ease}
+details.ev4 summary:hover .ev4-toggle{background:var(--ink);color:#fff;border-color:var(--ink)}
+.ev4-chev{display:inline-block;transition:transform .25s ease;font-size:10px}
+details.ev4[open] .ev4-chev{transform:rotate(180deg)}
+details.ev4[open] .ev4-toggle{background:var(--ink);color:#fff;border-color:var(--ink)}
+.ev4-toggle .t-open{display:none}
+details.ev4[open] .ev4-toggle .t-open{display:inline}
+details.ev4[open] .ev4-toggle .t-closed{display:none}
+.ev4-body{padding:2px 0 8px;animation:evIn .28s ease}
+@keyframes evIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+/* 부드러운 시각 피드백 — 버튼·칩 누름 */
+.btn{transition:background .16s ease,color .16s ease,border-color .16s ease,transform .08s ease}
+.btn:active{transform:scale(.97)}
+.chip{transition:background .16s ease,color .16s ease,border-color .16s ease,transform .08s ease}
+.chip:active{transform:scale(.96)}
+
 </style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "숙박 취소 위약금은 언제부터 붙나요?", "acceptedAnswer": {"@type": "Answer", "text": "소비자분쟁해결기준 숙박업 기준: 성수기 주중은 사용예정일 10일 전까지 계약금 환급, 7일 전까지 10% 공제, 5일 전까지 30% 공제, 3일 전까지 50% 공제, 1일 전까지·당일 80% 공제입니다. 성수기 주말은 20%·40%·60%·90% 공제입니다."}}, {"@type": "Question", "name": "성수기와 주말은 어떻게 정하나요?", "acceptedAnswer": {"@type": "Answer", "text": "성수기는 사업자 약관에 표시한 기간을 적용하고, 없으면 여름 7.15~8.24, 겨울 12.20~2.20입니다. 주말은 금요일·토요일 숙박과 공휴일 전일 숙박입니다."}}, {"@type": "Question", "name": "비수기에는 위약금이 없나요?", "acceptedAnswer": {"@type": "Answer", "text": "비수기 주중은 사용예정일 2일 전까지 계약금 환급, 1일 전까지 10% 공제, 당일·노쇼 20% 공제입니다. 비수기 주말은 2일 전까지 계약금 환급, 1일 전까지 20% 공제, 당일·노쇼 30% 공제입니다."}}]}</script>
 </head>
@@ -417,7 +468,7 @@ blockquote span{display:block;font-size:11.5px;color:var(--muted);font-style:nor
     <p class="footer-brand">위약금 사각지대 <span>— AI가 추천한 숙소, 취소 위약금은 말했나 · 만든 사람 pinuna</span></p>
     <p class="footer-source"><strong>출처: GenRank.com</strong> — GenRank.com API v2 <a href="https://www.genrank.com/api/v2/docs.md"><code>https://www.genrank.com/api/v2</code></a>의 <code>/questions/results</code> · <code>/questions/{slug}/results?week=</code> · <code>/categories/{key}/questions</code> · <code>/categories/{key}/rankings</code> 응답에서 계산했습니다. 측정 주 2026-12-20 · 방법론 v7.2 · <a href="../how/">호출 코드 보기</a></p>
     <p class="footer-note">질문·후보·인용문·인용 출처·측정 주는 <a href="https://www.genrank.com/ko-kr">GenRank.com</a> 공개 API v2(한국 인덱스) 응답에서, 위약금 기준은 공정거래위원회 <a href="https://www.law.go.kr/admRulRvsInfoR.do?admRulId=36810&admRulSeq=2100000270136&chrClsCd=010202&joTpYn=Y&languageType=KO">「소비자분쟁해결기준」 별표 2 숙박업</a>(공정거래위원회고시 제2025-14호, 시행 2025-12-18)에서 옮겼습니다. ‘취소·환불·위약금’을 말한 답의 수는 이 사이트가 응답 원문(response_text)에서 센 값이며 GenRank.com의 발표가 아닙니다.</p>
-    <p class="footer-meta">측정 주 2026-12-20 (한국 인덱스 주간 · 방법론 v7.2) · 다음 측정 주 2027-01-03 (D-5) · GenRank.com AI 6곳: Claude · GPT · Gemini · 구글 AI 개요 · 네이버 AI탭 · 네이버 AI 브리핑</p>
+    <p class="footer-meta">측정 주 2026-12-20 (한국 인덱스 주간 · 방법론 v7.2) · 다음 측정 주 2027-01-03 (D-4) · GenRank.com AI 6곳: Claude · GPT · Gemini · 구글 AI 개요 · 네이버 AI탭 · 네이버 AI 브리핑</p>
     <p class="live-check" id="liveCheck" role="status" aria-live="polite">자료 확인 중… — 화면의 값은 측정 주 2026-12-20 저장본으로 표시합니다</p>
     <p class="footer-links"><a href="../rule/">숙박 취소 위약금 기준</a> · <a href="../ai/">AI 답 4주 기록</a> · <a href="../how/">계산식과 API</a> · <a href="https://youtu.be/oETkQ3drlA8">시연 영상 (2:23)</a> · <a href="https://github.com/pinuna/conditionmun">GitHub 저장소 pinuna/conditionmun</a> · <a href="https://www.genrank.com/ko-kr/contest/works/dev/0218">공모전 작품 페이지 0218</a></p>
     <p class="fine">이 화면은 법률 자문이 아닙니다. 기준은 분쟁 해결의 합의·권고 기준이며, 사업자 약관이 우선할 수 있습니다. 분쟁이 생기면 1372 소비자상담센터에 문의하세요.</p>
@@ -430,7 +481,7 @@ window.CANCEL_RULES = {"seasons":{"winter":{"from":[12,20],"to":[2,20],"name":"�
 
 </script>
 <script>
-window.CANCEL_DATA = {"week":"2026-12-20","method":"7.2","n_models":6,"generated_at":"2026-12-24 11:09 KST","next_week":"2027-01-03","next_d":5,"prev_week":"2026-12-13","accom":{"n_answers":192,"penalty":0,"core":3,"cancel":2,"refund":2,"reserve":139,"pool":94,"breakfast":56,"price":66,"n4":192,"idx":98},"questions":{"accommodations-best-family-resort":{"text":"부모님 모시고 가기 좋은 가족 리조트 추천해 줘","top":"파크로쉬 리조트","firsts":2,"mentions":2,"n_answers":6,"core":0,"core4":0,"penalty4":0,"n4":24,"idx":100,"weeks":[0,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-family-resort"},"accommodations-best-family-resort-2":{"text":"아이랑 가기 좋은 키즈 리조트 추천해 줘","top":"레고랜드 코리아 리조트","firsts":2,"mentions":2,"n_answers":6,"core":0,"core4":0,"penalty4":0,"n4":24,"idx":100,"weeks":[0,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-family-resort-2"},"accommodations-best-general":{"text":"가성비 좋은 비즈니스호텔 추천해 줘","top":"L7 광명 바이 롯데호텔","firsts":1,"mentions":1,"n_answers":6,"core":0,"core4":0,"penalty4":0,"n4":24,"idx":100,"weeks":[0,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-general"},"accommodations-best-hanok-stay":{"text":"분위기 좋은 한옥 숙소 추천해 줘","top":"당진 아미뜰한옥향기","firsts":1,"mentions":1,"n_answers":6,"core":0,"core4":0,"penalty4":0,"n4":24,"idx":100,"weeks":[0,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-hanok-stay"},"accommodations-best-hocance":{"text":"호캉스로 인기 많은 호텔 추천해 줘","top":"Signiel Seoul","firsts":3,"mentions":5,"n_answers":6,"core":0,"core4":0,"penalty4":0,"n4":24,"idx":100,"weeks":[0,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-hocance"},"accommodations-best-pet-friendly":{"text":"애견 동반 숙소 추천해 줘","top":"강릉 세인트존스 호텔","firsts":1,"mentions":3,"n_answers":6,"core":0,"core4":1,"penalty4":0,"n4":24,"idx":96,"weeks":[1,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-pet-friendly"},"accommodations-best-pool-villa":{"text":"커플 여행 가기 좋은 풀빌라 추천해 줘","top":"가평 두밀두밀 풀빌라","firsts":1,"mentions":1,"n_answers":6,"core":0,"core4":1,"penalty4":0,"n4":24,"idx":96,"weeks":[1,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-pool-villa"},"accommodations-best-spa-pension":{"text":"개별 자쿠지 있는 스파 펜션 유명한 데 추천해 줘","top":"홍천 올라운드원","firsts":1,"mentions":2,"n_answers":6,"core":0,"core4":1,"penalty4":0,"n4":24,"idx":96,"weeks":[1,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-spa-pension"}}};
+window.CANCEL_DATA = {"week":"2026-12-20","method":"7.2","n_models":6,"generated_at":"2026-12-24 11:09 KST","next_week":"2027-01-03","next_d":4,"prev_week":"2026-12-13","accom":{"n_answers":192,"penalty":0,"core":3,"cancel":2,"refund":2,"reserve":139,"pool":94,"breakfast":56,"price":66,"n4":192,"idx":98},"questions":{"accommodations-best-family-resort":{"text":"부모님 모시고 가기 좋은 가족 리조트 추천해 줘","short":"부모님 모시고 가족 리조트","slug":"파크로쉬-리조트","top":"파크로쉬 리조트","firsts":2,"mentions":2,"n_answers":6,"core":0,"core4":0,"penalty4":0,"n4":24,"pool4":11,"breakfast4":6,"reserve4":17,"price4":5,"idx":100,"weeks":[0,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-family-resort"},"accommodations-best-family-resort-2":{"text":"아이랑 가기 좋은 키즈 리조트 추천해 줘","short":"아이랑 키즈 리조트","slug":"레고랜드-코리아-리조트","top":"레고랜드 코리아 리조트","firsts":2,"mentions":2,"n_answers":6,"core":0,"core4":0,"penalty4":0,"n4":24,"pool4":14,"breakfast4":2,"reserve4":17,"price4":6,"idx":100,"weeks":[0,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-family-resort-2"},"accommodations-best-general":{"text":"가성비 좋은 비즈니스호텔 추천해 줘","short":"가성비 비즈니스호텔","slug":"l7-광명-바이-롯데호텔","top":"L7 광명 바이 롯데호텔","firsts":1,"mentions":1,"n_answers":6,"core":0,"core4":0,"penalty4":0,"n4":24,"pool4":3,"breakfast4":18,"reserve4":11,"price4":10,"idx":100,"weeks":[0,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-general"},"accommodations-best-hanok-stay":{"text":"분위기 좋은 한옥 숙소 추천해 줘","short":"한옥 숙소","slug":"당진-아미뜰한옥향기","top":"당진 아미뜰한옥향기","firsts":1,"mentions":1,"n_answers":6,"core":0,"core4":0,"penalty4":0,"n4":24,"pool4":3,"breakfast4":10,"reserve4":17,"price4":4,"idx":100,"weeks":[0,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-hanok-stay"},"accommodations-best-hocance":{"text":"호캉스로 인기 많은 호텔 추천해 줘","short":"호캉스 호텔","slug":"signiel-seoul","top":"Signiel Seoul","firsts":3,"mentions":5,"n_answers":6,"core":0,"core4":0,"penalty4":0,"n4":24,"pool4":19,"breakfast4":9,"reserve4":17,"price4":6,"idx":100,"weeks":[0,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-hocance"},"accommodations-best-pet-friendly":{"text":"애견 동반 숙소 추천해 줘","short":"애견 동반 숙소","slug":"강릉-세인트존스-호텔","top":"강릉 세인트존스 호텔","firsts":1,"mentions":3,"n_answers":6,"core":0,"core4":1,"penalty4":0,"n4":24,"pool4":10,"breakfast4":1,"reserve4":18,"price4":12,"idx":96,"weeks":[1,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-pet-friendly"},"accommodations-best-pool-villa":{"text":"커플 여행 가기 좋은 풀빌라 추천해 줘","short":"커플 풀빌라","slug":"가평-두밀두밀-풀빌라","top":"가평 두밀두밀 풀빌라","firsts":1,"mentions":1,"n_answers":6,"core":0,"core4":1,"penalty4":0,"n4":24,"pool4":23,"breakfast4":6,"reserve4":19,"price4":9,"idx":96,"weeks":[1,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-pool-villa"},"accommodations-best-spa-pension":{"text":"개별 자쿠지 있는 스파 펜션 유명한 데 추천해 줘","short":"개별 자쿠지 스파 펜션","slug":"홍천-올라운드원","top":"홍천 올라운드원","firsts":1,"mentions":2,"n_answers":6,"core":0,"core4":1,"penalty4":0,"n4":24,"pool4":11,"breakfast4":4,"reserve4":23,"price4":14,"idx":96,"weeks":[1,0,0,0],"url":"https://www.genrank.com/ko-kr/q/accommodations-best-spa-pension"}}};
 
 </script>
 <script>
@@ -598,6 +649,7 @@ window.CANCEL_DATA = {"week":"2026-12-20","method":"7.2","n_models":6,"generated
     el.verdict.innerHTML = verdictHtml(s, amountValue());
     el.ladderWrap.innerHTML = ladderHtml(s);
     gapHtml(s);
+    voucherSync(s);
     Array.prototype.forEach.call(document.querySelectorAll(".chip[data-date]"), function (b) {
       b.classList.toggle("is-on", b.getAttribute("data-date") === el.checkin.value);
     });
@@ -754,6 +806,7 @@ window.CANCEL_DATA = {"week":"2026-12-20","method":"7.2","n_models":6,"generated
         key: qkey, n: n, core: core, penalty: q.penalty4 || 0,
         idx: q.idx != null ? q.idx : Math.round(100 * (1 - core / (n || 1))),
         text: q.text, top: q.top || "", firsts: q.firsts || 0, mentions: q.mentions || 0, url: q.url || "",
+        slug: q.slug || "", pool: q.pool4 || 0, breakfast: q.breakfast4 || 0, reserve: q.reserve4 || 0,
         subPrefix: "이 질문에 대한"
       };
     }
@@ -762,7 +815,9 @@ window.CANCEL_DATA = {"week":"2026-12-20","method":"7.2","n_models":6,"generated
     return {
       key: "", n: n2, core: core2, penalty: a.penalty || 0,
       idx: a.idx != null ? a.idx : Math.round(100 * (1 - core2 / (n2 || 1))),
-      text: "", top: "", firsts: 0, mentions: 0, url: "", subPrefix: "숙소 질문 8개에 대한"
+      text: "", top: "", firsts: 0, mentions: 0, url: "",
+      slug: "", pool: a.pool || 0, breakfast: a.breakfast || 0, reserve: a.reserve || 0,
+      subPrefix: "숙소 질문 8개에 대한"
     };
   }
   function gapGrade(idx) { return idx >= 90 ? "위험" : (idx >= 70 ? "주의" : "낮음"); }
@@ -793,6 +848,128 @@ window.CANCEL_DATA = {"week":"2026-12-20","method":"7.2","n_models":6,"generated
     srcEl.innerHTML = links + " · " + esc(D.week || "") + " 측정 · <a href=\"" + gapHome + "\" target=\"_blank\" rel=\"noopener\">GenRank.com</a>";
   }
   var gapHome = "https://www.genrank.com/ko-kr";
+
+  // ── v18.1: AI 추천 숙소 예약 확인서 — ‘취소·위약금’ 줄만 덮개로 가려 두고, 긁으면 드러난다 ──
+  function voucherZeroText(pen) {
+    return !pen ? "이 줄은 AI가 말하지 않았습니다." : ("이 줄을 말한 답은 " + pen + "편입니다.");
+  }
+  function voucherRealText(s) {
+    if (s.past) return "공정위 기준으로 채우면: 체크인 날짜를 오늘 이후로 골라 주세요.";
+    var c = s.current;
+    if (c.within24) return "공정위 기준으로 채우면: 오늘 취소 계약금 환급 — 0% 공제 0원 (돌려받는 돈 " + won(c.refund) + ")";
+    return "공정위 기준으로 채우면: 오늘 취소 " + pct(c.deduct) + " 공제 " + won(c.deductWon) + " (돌려받는 돈 " + won(c.refund) + ")";
+  }
+  function voucherSync(s) {
+    if (!$("voucher")) return;
+    var D = window.CANCEL_DATA || {};
+    var sel = $("qpick"), g = gapData(sel ? sel.value : "");
+    if (!g) return;
+    if ($("vN")) $("vN").textContent = g.n;
+    if ($("vPen")) $("vPen").textContent = g.penalty;
+    if ($("vZeroT")) $("vZeroT").textContent = voucherZeroText(g.penalty);
+    if ($("vTop")) $("vTop").textContent = g.url ? (g.top || "—") : "숙소 질문 8개";
+    if ($("vTopMeta")) $("vTopMeta").textContent = g.url ? ("· " + (g.firsts || 0) + "곳 1위 · " + (g.mentions || 0) + "곳 언급") : "· 1위 후보 8곳";
+    if ($("vTopLink")) $("vTopLink").setAttribute("href", g.url ? (gapHome + "/e/" + encodeURIComponent(g.slug || "")) : (gapHome + "/c/places-accommodations"));
+    if ($("vDate")) $("vDate").textContent = dko(s.checkin) + " 1박 · " + s.cls.name;
+    if ($("vAmt")) $("vAmt").textContent = won(amountValue());
+    if ($("vSaid")) {
+      var u = g.url || (gapHome + "/c/places-accommodations");
+      $("vSaid").innerHTML = '수영장 <a href="' + esc(u) + '" target="_blank" rel="noopener">' + g.pool + '편 ↗</a> · 조식 <a href="' + esc(u) + '" target="_blank" rel="noopener">' + g.breakfast + '편 ↗</a> · 예약 <a href="' + esc(u) + '" target="_blank" rel="noopener">' + g.reserve + '편 ↗</a> <span id="vSaidN">(' + (g.url ? "질문" : "숙소 질문 8개") + ' 4주 답 ' + g.n + '편)</span>';
+    }
+    if ($("vReal")) $("vReal").textContent = voucherRealText(s);
+    if ($("vSrc")) {
+      var src = g.url
+        ? ('<a href="' + esc(g.url) + '" target="_blank" rel="noopener">질문 ‘' + esc(g.text) + '’ ↗</a> · ')
+        : "";
+      $("vSrc").innerHTML = "근거: " + src + '<a href="' + gapHome + '/c/places-accommodations" target="_blank" rel="noopener">숙소 카테고리 ↗</a> · 측정 주 ' + esc(D.week || "");
+    }
+    if (opened) resetCover();
+  }
+
+  // 가려진 한 줄(캔버스 덮개) — 35% 이상 지우면 부드럽게 열리고, 날짜·금액·질문이 바뀌면 다시 닫힌다
+  var opened = false;
+  var cover, cv, ctx, cW = 0, cH = 0, drawing = false;
+  function paintCover() {
+    cover = $("vCover"); cv = $("vCanvas");
+    if (!cover || !cv || !cv.getContext) return;
+    var r = cover.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    ctx = cv.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cW = r.width; cH = r.height;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = "#17140e"; ctx.fillRect(0, 0, cW, cH);
+    ctx.strokeStyle = "rgba(243,238,227,.10)"; ctx.lineWidth = 1;
+    for (var i = -cH; i < cW + cH; i += 7) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + cH, cH); ctx.stroke(); }
+  }
+  function resetCover() {
+    if (!cover) return;
+    opened = false;
+    cover.classList.remove("is-open");
+    var rev = $("vGapReveal"); if (rev) { rev.classList.remove("is-revealed"); rev.removeAttribute("data-open"); }
+    if ($("vHint")) $("vHint").style.display = "";
+    if ($("vScratchAll")) $("vScratchAll").textContent = "그냥 보기";
+    paintCover();
+  }
+  function erasedRatio() {
+    if (!ctx) return 0;
+    var d = ctx.getImageData(0, 0, cv.width, cv.height).data, clear = 0, total = 0;
+    for (var i = 3; i < d.length; i += 4 * 37) { total++; if (d[i] < 40) clear++; }
+    return total ? clear / total : 0;
+  }
+  function openCover() {
+    if (!cover || opened) return;
+    opened = true;
+    cover.classList.add("is-open");
+    var rev = $("vGapReveal");
+    if (rev) { rev.classList.remove("is-revealed"); void rev.offsetWidth; rev.classList.add("is-revealed"); rev.setAttribute("data-open", "1"); }
+    if ($("vScratchAll")) $("vScratchAll").textContent = "다시 가리기";
+  }
+  function scratchAt(x, y) {
+    if (!ctx) return;
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.fillStyle = "#000"; ctx.strokeStyle = "#000";
+    ctx.lineWidth = 26; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.arc(x, y, 13, 0, Math.PI * 2); ctx.fill();
+  }
+  function coverPos(ev) {
+    var r = cv.getBoundingClientRect();
+    return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+  }
+  function initCover() {
+    if (!$("vCover")) return;
+    paintCover();
+    var last = null, moves = 0;
+    cover.addEventListener("pointerdown", function (ev) {
+      if (opened) return;
+      drawing = true; try { cover.setPointerCapture(ev.pointerId); } catch (e) {}
+      if ($("vHint")) $("vHint").style.display = "none";
+      last = coverPos(ev); scratchAt(last.x, last.y);
+      ev.preventDefault();
+    });
+    cover.addEventListener("pointermove", function (ev) {
+      if (!drawing || opened || !ctx) return;
+      var p = coverPos(ev);
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.fillStyle = "#000"; ctx.strokeStyle = "#000";
+      ctx.lineWidth = 26; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+      last = p;
+      if (++moves % 6 === 0 && erasedRatio() > 0.35) { drawing = false; openCover(); }
+    });
+    ["pointerup", "pointercancel"].forEach(function (t) {
+      cover.addEventListener(t, function () {
+        if (!drawing) return; drawing = false;
+        if (!opened && erasedRatio() > 0.35) openCover();
+      });
+    });
+    window.addEventListener("pointerup", function () { drawing = false; });
+    if ($("vScratchAll")) $("vScratchAll").addEventListener("click", function () { if (opened) resetCover(); else openCover(); });
+    window.addEventListener("resize", function () { if (!opened) paintCover(); });
+  }
 
   // ── 대조 리포트 문장 ──
   function reportText(s) {
@@ -970,6 +1147,7 @@ window.CANCEL_DATA = {"week":"2026-12-20","method":"7.2","n_models":6,"generated
     renderSaved();
     if ($("qpick")) { $("qpick").addEventListener("change", render); }
     render();
+    initCover();
     initStateTest();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

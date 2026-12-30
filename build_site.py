@@ -22,7 +22,7 @@ import rules
 
 ROOT = Path(__file__).resolve().parent
 SITE = "https://pinuna.github.io/conditionmun/"
-V = "18"  # 자산 버전 쿼리 (CSS/JS 바뀌면 올린다)
+V = "19"  # 자산 버전 쿼리 (CSS/JS 바뀌면 올린다) — v18.1에서 19
 GA = "https://www.genrank.com/ko-kr"
 GH_BLOB = "https://github.com/pinuna/conditionmun/blob/main/"
 
@@ -385,8 +385,80 @@ def gap_html(sched: dict, amount: int, qkey: str = "") -> str:
 </div>"""
 
 
+def voucher_real_text(sched: dict) -> str:
+    """확인서 ‘취소·위약금’ 줄에 긁으면 드러나는 공정위 기준 금액 — 서버 렌더와 JS가 같은 규칙."""
+    if sched.get("past"):
+        return "공정위 기준으로 채우면: 체크인 날짜를 오늘 이후로 골라 주세요."
+    cur = sched["current"]
+    if cur["within24"]:
+        return ("공정위 기준으로 채우면: 오늘 취소 계약금 환급 — 0% 공제 0원 "
+                f"(돌려받는 돈 {won(cur['refund'])}원)")
+    return (f"공정위 기준으로 채우면: 오늘 취소 {pct(cur['deduct'])} 공제 {won(cur['deduct_won'])}원 "
+            f"(돌려받는 돈 {won(cur['refund'])}원)")
+
+
+def voucher_zero_text(pen: int) -> str:
+    return "이 줄은 AI가 말하지 않았습니다." if not pen else f"이 줄을 말한 답은 {pen}편입니다."
+
+
+def voucher_html(sched: dict, amount: int, qkey: str = "") -> str:
+    """v18.1 — AI 추천 숙소 예약 확인서.
+
+    ‘수영장·조식·예약’ 줄은 그대로 보이고 ‘취소·위약금’ 줄만 덮개(캔버스)로 가려 둔다.
+    손가락으로 35% 이상 긁으면 공정위 기준 금액이 드러난다. 드러난 문장은 평문 HTML이라
+    크롤러·no-JS·텍스트 판독에서도 읽힌다(캔버스는 덮개일 뿐).
+    """
+    if qkey and qkey in COND:
+        _, c = COND[qkey]
+        q4 = cancel_4w(qkey)
+        top = c["candidates"][0] if c["candidates"] else None
+        n4 = sum(cancel_week(qkey, w)["n_answers"] for w in CWEEKS)
+        pen, pool, bf, resv = q4["penalty"], q4["pool"], q4["breakfast"], q4["reserve"]
+        qurl, qtext = gq(qkey), c["text"]
+        top_name = top["name"] if top else "—"
+        top_meta = f"· {top['firsts']}곳 1위 · {top['mentions']}곳 언급" if top else ""
+        top_href = ge(top.get("slug")) if top and top.get("slug") else gc("places-accommodations")
+        said_unit = "질문"
+        src_q = f'<a href="{e(qurl)}" rel="noopener">질문 ‘{e(qtext)}’ ↗</a> · '
+    else:
+        n4, pen, pool, bf, resv = AC_TOTAL["n_answers"], AC_TOTAL["penalty"], AC_POOL, AC_BREAKFAST, AC_RESERVE
+        qurl = gc("places-accommodations")
+        top_name, top_meta, top_href = "숙소 질문 8개", "· 1위 후보 8곳", gc("places-accommodations")
+        said_unit = "숙소 질문 8개"
+        src_q = ""
+    said_href = qurl
+    return f"""
+<div class="voucher" id="voucher" aria-label="AI 추천 숙소 예약 확인서">
+  <p class="v-head"><span>AI 추천 숙소 <b>예약 확인서</b></span><span id="vWeek">측정 주 {e(WEEK)}</span></p>
+  <div class="v-row"><div class="v-k">숙소</div><div class="v-v"><b id="vTop">{e(top_name)}</b> <span id="vTopMeta">{e(top_meta)}</span> <a id="vTopLink" href="{e(top_href)}" rel="noopener" aria-label="숙소 GenRank 페이지 ↗">↗</a></div></div>
+  <div class="v-row"><div class="v-k">체크인</div><div class="v-v"><b id="vDate">{e(dko(sched["checkin"]))} 1박 · {e(sched["class"]["name"])}</b></div></div>
+  <div class="v-row"><div class="v-k">총요금</div><div class="v-v"><b id="vAmt">{won(amount)}원</b></div></div>
+  <div class="v-row"><div class="v-k">AI가<br>말한 것</div><div class="v-v v-said" id="vSaid">수영장 <a href="{e(said_href)}" rel="noopener">{pool}편 ↗</a> · 조식 <a href="{e(said_href)}" rel="noopener">{bf}편 ↗</a> · 예약 <a href="{e(said_href)}" rel="noopener">{resv}편 ↗</a> <span id="vSaidN">({e(said_unit)} 4주 답 {n4}편)</span></div></div>
+  <div class="v-row v-gap">
+    <div class="v-k">취소·<br>위약금</div>
+    <div class="v-v" id="vGapReveal">
+      <span class="v-zero">AI 답 <b id="vN">{n4}</b>편 중 <em><span id="vPen">{pen}</span>편</em> — <span id="vZeroT">{e(voucher_zero_text(pen))}</span></span>
+      <span class="v-real" id="vReal">{e(voucher_real_text(sched))}</span>
+      <span class="v-src" id="vSrc">근거: {src_q}<a href="{e(gc("places-accommodations"))}" rel="noopener">숙소 카테고리 ↗</a> · 측정 주 {e(WEEK)}</span>
+      <div class="v-cover" id="vCover" aria-hidden="true">
+        <canvas id="vCanvas"></canvas>
+        <span class="v-hint" id="vHint">가려진 한 줄<br>손가락으로 긁어 보세요</span>
+      </div>
+    </div>
+  </div>
+  <div class="v-foot">
+    <button type="button" class="btn btn-sm" id="vScratchAll">그냥 보기</button>
+    <span class="v-note">긁으면 오늘 취소할 때 공제되는 금액이 드러납니다. 날짜·금액·질문을 바꾸면 확인서가 다시 쓰이고 덮개가 닫힙니다.</span>
+  </div>
+</div>"""
+
+
 def evidence_block_html() -> str:
-    """단일 사실 + 원문 스니펫 4건 + 다음 재측정 D-day (v18 압축 제시)."""
+    """v18.1 — 단일 사실 + 원문 스니펫 4건 + 다음 재측정 D-day.
+
+    첫 화면을 길게 만들지 않도록 기본은 접힘(<details>). 접힌 상태에서는 출처 요약 배지와
+    토글 버튼만 두고, 펼치면 원문 스니펫 4건과 재측정 안내를 검증할 수 있다.
+    """
     rows = []
     for sl in AC_SLUGS:
         for x in evidence_of(sl):
@@ -402,12 +474,19 @@ def evidence_block_html() -> str:
         )
     l3 = " · ".join(md(w) for w in AC_LAST3)
     return f"""
-<div class="ev4" id="ev4">
-  <p class="ev4-h"><b>단일 사실</b> — 4주 {won(AC_TOTAL["n_answers"])}편에서 ‘취소·환불·위약금’을 말한 답은 <b>{AC_TOTAL["core"]}편</b>, ‘위약금’은 <b>{AC_TOTAL["penalty"]}편</b>입니다. 전부 첫 주(11-29)의 ‘규정 확인’ 한 줄과 퇴실 보증금 환불이고, 최근 3주({e(l3)}) {won(AC_3W_N)}편은 0편입니다. 원문 스니펫 4건:</p>
-  <ul class="ev4-list">{''.join(lis)}</ul>
-  <p class="recheck"><b>다시 찾아올 날: {e(NEXT_WEEK)}(일) 09:00 · D-{NEXT_D}</b> — 그날 같은 {won(AC_TOTAL["n_answers"])}편을 같은 방법으로 다시 세어 ‘위약금 0편’이 바뀌었는지 보여 줍니다. <a href="assets/cancel-weekly.ics">재측정 알림 (.ics)</a> · <a href="ai/">4주 기록 전체 →</a></p>
-  <p class="fine">질문 53개 4주 {won(TOTAL["n_answers"])}편에도 ‘위약금’ 0편 · 출처 <a href="{e(gc("places-accommodations"))}" rel="noopener">GenRank.com 숙소 카테고리 ↗</a> · 측정 주 {e(WEEK)}</p>
-</div>"""
+<details class="ev4" id="ev4">
+  <summary class="ev4-sum">
+    <span class="ev4-badge">출처 요약</span>
+    <span class="ev4-sum-t"><b>단일 사실</b> · 4주 {won(AC_TOTAL["n_answers"])}편 ‘위약금’ <b>{AC_TOTAL["penalty"]}편</b> · 원문 스니펫 4건 · 재측정 {e(NEXT_WEEK)} D-{NEXT_D}</span>
+    <span class="ev4-toggle"><span class="t-closed">원문 펼치기</span><span class="t-open">접기</span> <span class="ev4-chev" aria-hidden="true">▾</span></span>
+  </summary>
+  <div class="ev4-body">
+    <p class="ev4-h"><b>단일 사실</b> — 4주 {won(AC_TOTAL["n_answers"])}편에서 ‘취소·환불·위약금’을 말한 답은 <b>{AC_TOTAL["core"]}편</b>, ‘위약금’은 <b>{AC_TOTAL["penalty"]}편</b>입니다. 전부 첫 주(11-29)의 ‘규정 확인’ 한 줄과 퇴실 보증금 환불이고, 최근 3주({e(l3)}) {won(AC_3W_N)}편은 0편입니다. 원문 스니펫 4건:</p>
+    <ul class="ev4-list">{''.join(lis)}</ul>
+    <p class="recheck"><b>다시 찾아올 날: {e(NEXT_WEEK)}(일) 09:00 · D-{NEXT_D}</b> — 그날 같은 {won(AC_TOTAL["n_answers"])}편을 같은 방법으로 다시 세어 ‘위약금 0편’이 바뀌었는지 보여 줍니다. <a href="assets/cancel-weekly.ics">재측정 알림 (.ics)</a> · <a href="ai/">4주 기록 전체 →</a></p>
+    <p class="fine">질문 53개 4주 {won(TOTAL["n_answers"])}편에도 ‘위약금’ 0편 · 출처 <a href="{e(gc("places-accommodations"))}" rel="noopener">GenRank.com 숙소 카테고리 ↗</a> · 측정 주 {e(WEEK)}</p>
+  </div>
+</details>"""
 
 
 def refresh_code_html() -> str:
@@ -486,6 +565,7 @@ def calc_widget(sched: dict, amount: int, checkin: str) -> str:
   </details>
   <p class="calc-note">기준 표에 ‘2일 전’은 따로 없어 1일 전 구간으로 계산합니다. 금액은 총요금 기준이며, 계약금만 냈다면 ‘계약금 환급’ 구간에서는 낸 계약금 전액을 돌려받습니다.</p>
 </form>
+{voucher_html(sched, amount)}
 {state_test_html()}
 <div class="ladder-wrap" id="ladderWrap">{ladder_html(sched)}</div>
 <div class="saved" id="savedList">
@@ -1144,6 +1224,8 @@ def cancel_data_js() -> str:
         n4 = sum(cancel_week(sl, w)["n_answers"] for w in CWEEKS)
         questions[sl] = {
             "text": c["text"],
+            "short": Q_SHORT.get(sl, c["text"]),
+            "slug": top.get("slug") if top else "",
             "top": top["name"] if top else None,
             "firsts": top["firsts"] if top else 0,
             "mentions": top["mentions"] if top else 0,
@@ -1152,6 +1234,7 @@ def cancel_data_js() -> str:
             "core4": q4["core"],
             "penalty4": q4["penalty"],
             "n4": n4,
+            "pool4": q4["pool"], "breakfast4": q4["breakfast"], "reserve4": q4["reserve"], "price4": q4["price"],
             "idx": gap_index(q4["core"], n4),
             "weeks": [cancel_week(sl, w)["core"] for w in CWEEKS],
             "url": gq(sl),

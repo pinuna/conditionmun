@@ -162,6 +162,7 @@
     el.verdict.innerHTML = verdictHtml(s, amountValue());
     el.ladderWrap.innerHTML = ladderHtml(s);
     gapHtml(s);
+    voucherSync(s);
     Array.prototype.forEach.call(document.querySelectorAll(".chip[data-date]"), function (b) {
       b.classList.toggle("is-on", b.getAttribute("data-date") === el.checkin.value);
     });
@@ -318,6 +319,7 @@
         key: qkey, n: n, core: core, penalty: q.penalty4 || 0,
         idx: q.idx != null ? q.idx : Math.round(100 * (1 - core / (n || 1))),
         text: q.text, top: q.top || "", firsts: q.firsts || 0, mentions: q.mentions || 0, url: q.url || "",
+        slug: q.slug || "", pool: q.pool4 || 0, breakfast: q.breakfast4 || 0, reserve: q.reserve4 || 0,
         subPrefix: "이 질문에 대한"
       };
     }
@@ -326,7 +328,9 @@
     return {
       key: "", n: n2, core: core2, penalty: a.penalty || 0,
       idx: a.idx != null ? a.idx : Math.round(100 * (1 - core2 / (n2 || 1))),
-      text: "", top: "", firsts: 0, mentions: 0, url: "", subPrefix: "숙소 질문 8개에 대한"
+      text: "", top: "", firsts: 0, mentions: 0, url: "",
+      slug: "", pool: a.pool || 0, breakfast: a.breakfast || 0, reserve: a.reserve || 0,
+      subPrefix: "숙소 질문 8개에 대한"
     };
   }
   function gapGrade(idx) { return idx >= 90 ? "위험" : (idx >= 70 ? "주의" : "낮음"); }
@@ -357,6 +361,128 @@
     srcEl.innerHTML = links + " · " + esc(D.week || "") + " 측정 · <a href=\"" + gapHome + "\" target=\"_blank\" rel=\"noopener\">GenRank.com</a>";
   }
   var gapHome = "https://www.genrank.com/ko-kr";
+
+  // ── v18.1: AI 추천 숙소 예약 확인서 — ‘취소·위약금’ 줄만 덮개로 가려 두고, 긁으면 드러난다 ──
+  function voucherZeroText(pen) {
+    return !pen ? "이 줄은 AI가 말하지 않았습니다." : ("이 줄을 말한 답은 " + pen + "편입니다.");
+  }
+  function voucherRealText(s) {
+    if (s.past) return "공정위 기준으로 채우면: 체크인 날짜를 오늘 이후로 골라 주세요.";
+    var c = s.current;
+    if (c.within24) return "공정위 기준으로 채우면: 오늘 취소 계약금 환급 — 0% 공제 0원 (돌려받는 돈 " + won(c.refund) + ")";
+    return "공정위 기준으로 채우면: 오늘 취소 " + pct(c.deduct) + " 공제 " + won(c.deductWon) + " (돌려받는 돈 " + won(c.refund) + ")";
+  }
+  function voucherSync(s) {
+    if (!$("voucher")) return;
+    var D = window.CANCEL_DATA || {};
+    var sel = $("qpick"), g = gapData(sel ? sel.value : "");
+    if (!g) return;
+    if ($("vN")) $("vN").textContent = g.n;
+    if ($("vPen")) $("vPen").textContent = g.penalty;
+    if ($("vZeroT")) $("vZeroT").textContent = voucherZeroText(g.penalty);
+    if ($("vTop")) $("vTop").textContent = g.url ? (g.top || "—") : "숙소 질문 8개";
+    if ($("vTopMeta")) $("vTopMeta").textContent = g.url ? ("· " + (g.firsts || 0) + "곳 1위 · " + (g.mentions || 0) + "곳 언급") : "· 1위 후보 8곳";
+    if ($("vTopLink")) $("vTopLink").setAttribute("href", g.url ? (gapHome + "/e/" + encodeURIComponent(g.slug || "")) : (gapHome + "/c/places-accommodations"));
+    if ($("vDate")) $("vDate").textContent = dko(s.checkin) + " 1박 · " + s.cls.name;
+    if ($("vAmt")) $("vAmt").textContent = won(amountValue());
+    if ($("vSaid")) {
+      var u = g.url || (gapHome + "/c/places-accommodations");
+      $("vSaid").innerHTML = '수영장 <a href="' + esc(u) + '" target="_blank" rel="noopener">' + g.pool + '편 ↗</a> · 조식 <a href="' + esc(u) + '" target="_blank" rel="noopener">' + g.breakfast + '편 ↗</a> · 예약 <a href="' + esc(u) + '" target="_blank" rel="noopener">' + g.reserve + '편 ↗</a> <span id="vSaidN">(' + (g.url ? "질문" : "숙소 질문 8개") + ' 4주 답 ' + g.n + '편)</span>';
+    }
+    if ($("vReal")) $("vReal").textContent = voucherRealText(s);
+    if ($("vSrc")) {
+      var src = g.url
+        ? ('<a href="' + esc(g.url) + '" target="_blank" rel="noopener">질문 ‘' + esc(g.text) + '’ ↗</a> · ')
+        : "";
+      $("vSrc").innerHTML = "근거: " + src + '<a href="' + gapHome + '/c/places-accommodations" target="_blank" rel="noopener">숙소 카테고리 ↗</a> · 측정 주 ' + esc(D.week || "");
+    }
+    if (opened) resetCover();
+  }
+
+  // 가려진 한 줄(캔버스 덮개) — 35% 이상 지우면 부드럽게 열리고, 날짜·금액·질문이 바뀌면 다시 닫힌다
+  var opened = false;
+  var cover, cv, ctx, cW = 0, cH = 0, drawing = false;
+  function paintCover() {
+    cover = $("vCover"); cv = $("vCanvas");
+    if (!cover || !cv || !cv.getContext) return;
+    var r = cover.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+    ctx = cv.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cW = r.width; cH = r.height;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = "#17140e"; ctx.fillRect(0, 0, cW, cH);
+    ctx.strokeStyle = "rgba(243,238,227,.10)"; ctx.lineWidth = 1;
+    for (var i = -cH; i < cW + cH; i += 7) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + cH, cH); ctx.stroke(); }
+  }
+  function resetCover() {
+    if (!cover) return;
+    opened = false;
+    cover.classList.remove("is-open");
+    var rev = $("vGapReveal"); if (rev) { rev.classList.remove("is-revealed"); rev.removeAttribute("data-open"); }
+    if ($("vHint")) $("vHint").style.display = "";
+    if ($("vScratchAll")) $("vScratchAll").textContent = "그냥 보기";
+    paintCover();
+  }
+  function erasedRatio() {
+    if (!ctx) return 0;
+    var d = ctx.getImageData(0, 0, cv.width, cv.height).data, clear = 0, total = 0;
+    for (var i = 3; i < d.length; i += 4 * 37) { total++; if (d[i] < 40) clear++; }
+    return total ? clear / total : 0;
+  }
+  function openCover() {
+    if (!cover || opened) return;
+    opened = true;
+    cover.classList.add("is-open");
+    var rev = $("vGapReveal");
+    if (rev) { rev.classList.remove("is-revealed"); void rev.offsetWidth; rev.classList.add("is-revealed"); rev.setAttribute("data-open", "1"); }
+    if ($("vScratchAll")) $("vScratchAll").textContent = "다시 가리기";
+  }
+  function scratchAt(x, y) {
+    if (!ctx) return;
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.fillStyle = "#000"; ctx.strokeStyle = "#000";
+    ctx.lineWidth = 26; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.arc(x, y, 13, 0, Math.PI * 2); ctx.fill();
+  }
+  function coverPos(ev) {
+    var r = cv.getBoundingClientRect();
+    return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+  }
+  function initCover() {
+    if (!$("vCover")) return;
+    paintCover();
+    var last = null, moves = 0;
+    cover.addEventListener("pointerdown", function (ev) {
+      if (opened) return;
+      drawing = true; try { cover.setPointerCapture(ev.pointerId); } catch (e) {}
+      if ($("vHint")) $("vHint").style.display = "none";
+      last = coverPos(ev); scratchAt(last.x, last.y);
+      ev.preventDefault();
+    });
+    cover.addEventListener("pointermove", function (ev) {
+      if (!drawing || opened || !ctx) return;
+      var p = coverPos(ev);
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.fillStyle = "#000"; ctx.strokeStyle = "#000";
+      ctx.lineWidth = 26; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+      last = p;
+      if (++moves % 6 === 0 && erasedRatio() > 0.35) { drawing = false; openCover(); }
+    });
+    ["pointerup", "pointercancel"].forEach(function (t) {
+      cover.addEventListener(t, function () {
+        if (!drawing) return; drawing = false;
+        if (!opened && erasedRatio() > 0.35) openCover();
+      });
+    });
+    window.addEventListener("pointerup", function () { drawing = false; });
+    if ($("vScratchAll")) $("vScratchAll").addEventListener("click", function () { if (opened) resetCover(); else openCover(); });
+    window.addEventListener("resize", function () { if (!opened) paintCover(); });
+  }
 
   // ── 대조 리포트 문장 ──
   function reportText(s) {
@@ -534,6 +660,7 @@
     renderSaved();
     if ($("qpick")) { $("qpick").addEventListener("change", render); }
     render();
+    initCover();
     initStateTest();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

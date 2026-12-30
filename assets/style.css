@@ -237,7 +237,7 @@ blockquote span{display:block;font-size:11.5px;color:var(--muted);font-style:nor
   .big-stat{display:block}
   .big-stat b{display:block;font-size:30px}
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media print{body{background:#fff}.topbar,.calc-actions,.toast,.topnav{display:none}a{text-decoration:none}}
 
 /* 질문 목록 (홈·주제·AI 기록·후보 쪽) — 휴대폰에서도 링크가 보이게 */
@@ -326,3 +326,54 @@ blockquote span{display:block;font-size:11.5px;color:var(--muted);font-style:nor
 .refresh-code p+p{margin-top:4px}
 .refresh-code code{font-family:var(--mono);font-size:11px;overflow-wrap:anywhere}
 .refresh-code a{color:var(--ink);font-weight:700}
+
+/* v18.1: 예약 확인서 — 가려진 ‘취소·위약금’ 한 줄 긁기 · 부드러운 전환 · 접힌 출처 요약(details) */
+.voucher{margin:12px 0 0;border:1px solid var(--ink);border-radius:6px;background:var(--card);overflow:hidden}
+.v-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0;padding:7px 12px;border-bottom:1px dashed var(--line-2);font-size:11.5px;color:var(--muted)}
+.v-head b{color:var(--ink);font-size:13px;letter-spacing:-.01em}
+.v-row{display:grid;grid-template-columns:58px 1fr;gap:8px;padding:4px 12px;border-bottom:1px solid var(--line);font-size:13px;line-height:1.45}
+.v-k{color:var(--muted);font-size:11px;font-weight:700;padding-top:2px}
+.v-v{min-width:0}
+.v-v b{font-weight:800}
+.v-said a{white-space:nowrap;font-weight:700;color:var(--ink)}
+.v-gap{border-bottom:0;padding-bottom:8px}
+.v-gap .v-k{color:var(--red)}
+#vGapReveal{position:relative;display:block;min-height:72px}
+.v-zero{display:block;font-size:13px}
+.v-zero em{color:var(--red);font-style:normal;font-weight:800;font-size:17px}
+.v-real{display:block;margin-top:1px;font-size:13.5px;font-weight:700}
+.v-src{display:block;font-size:11px;line-height:1.45;color:var(--muted);margin-top:3px}
+.v-src a{font-weight:700;color:var(--ink)}
+.v-cover{position:absolute;inset:-2px;border-radius:4px;overflow:hidden;cursor:grab;touch-action:none;opacity:1;transition:opacity .5s ease,transform .5s ease}
+.v-cover:active{cursor:grabbing}
+.v-cover canvas{display:block;width:100%;height:100%}
+.v-hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#f3eee3;font-size:12.5px;font-weight:700;line-height:1.35;letter-spacing:.01em;pointer-events:none;padding:0 6px}
+.v-cover.is-open{opacity:0;transform:scale(1.015);pointer-events:none}
+#vGapReveal.is-revealed .v-zero{animation:vpop .5s cubic-bezier(.2,.8,.2,1)}
+#vGapReveal.is-revealed .v-real{animation:vflash 1.15s ease}
+@keyframes vpop{0%{opacity:.2;transform:translateY(3px)}100%{opacity:1;transform:none}}
+@keyframes vflash{0%{background:var(--red-soft)}100%{background:transparent}}
+.v-foot{display:flex;align-items:center;gap:8px;padding:6px 12px 8px;border-top:1px dashed var(--line-2)}
+.v-foot .btn{flex:0 0 auto;white-space:nowrap}
+.v-note{font-size:11.2px;line-height:1.4;color:var(--muted)}
+details.ev4{padding:0}
+details.ev4 summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:5px 10px;align-items:center;padding:8px 0;font-size:12.6px;line-height:1.5}
+details.ev4 summary::-webkit-details-marker{display:none}
+.ev4-badge{grid-column:1;grid-row:1;justify-self:start;display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.02em;color:var(--red);border:1px solid var(--red);border-radius:999px;padding:1px 7px;white-space:nowrap}
+.ev4-sum-t{grid-column:1;grid-row:2;font-weight:600}
+.ev4-sum-t b{font-weight:800}
+.ev4-toggle{grid-column:2;grid-row:1 / span 2;display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;color:var(--ink);border:1px solid var(--line-2);border-radius:999px;padding:5px 11px;white-space:nowrap;transition:background .18s ease,color .18s ease,border-color .18s ease}
+details.ev4 summary:hover .ev4-toggle{background:var(--ink);color:#fff;border-color:var(--ink)}
+.ev4-chev{display:inline-block;transition:transform .25s ease;font-size:10px}
+details.ev4[open] .ev4-chev{transform:rotate(180deg)}
+details.ev4[open] .ev4-toggle{background:var(--ink);color:#fff;border-color:var(--ink)}
+.ev4-toggle .t-open{display:none}
+details.ev4[open] .ev4-toggle .t-open{display:inline}
+details.ev4[open] .ev4-toggle .t-closed{display:none}
+.ev4-body{padding:2px 0 8px;animation:evIn .28s ease}
+@keyframes evIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+/* 부드러운 시각 피드백 — 버튼·칩 누름 */
+.btn{transition:background .16s ease,color .16s ease,border-color .16s ease,transform .08s ease}
+.btn:active{transform:scale(.97)}
+.chip{transition:background .16s ease,color .16s ease,border-color .16s ease,transform .08s ease}
+.chip:active{transform:scale(.96)}
