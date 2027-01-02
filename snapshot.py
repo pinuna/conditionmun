@@ -23,6 +23,7 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 import cancel_scan
+import word_scan
 from genrank_api import API, API_DOCS, api_get
 
 ROOT = Path(__file__).resolve().parent
@@ -472,6 +473,16 @@ def main() -> int:
         CANCEL_PATH.parent.mkdir(parents=True, exist_ok=True)
         CANCEL_PATH.write_text(json.dumps(cancel_payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         print("취소 스캔:", CANCEL_PATH, "숙소", cancel_payload["accom"]["total"], "전체", cancel_payload["totals"])
+        # 취소표 실험 — 숙소 답 192편의 낱말(예약·요금·주말·성수기·취소·환불·위약금)과 구절(‘예약 전’·‘취소 전’) 스캔 → data/words.json
+        acc_topic = next((t for t in CONFIG["topics"] if t["key"] == "places-accommodations"), None)
+        slug_order = list(acc_topic["conditions"]) if acc_topic else []
+        words_payload = word_scan.build_words(
+            weeks, week_items, panel_id_set, short_by_id, topic_of, panel_shorts, slug_order,
+            week_start=week_start,
+        )
+        WORDS_PATH = ROOT / "data" / "words.json"
+        WORDS_PATH.write_text(json.dumps(words_payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        print("낱말 스캔:", WORDS_PATH, words_payload["accom"]["counts"], words_payload["phrases"].get("예약 전"), words_payload["phrases"].get("취소 전"))
     wstats = weekly_stats_from(hist_top, weeks, panel_shorts) if weeks else {}
     if weeks:
         HISTORY_PATH.parent.mkdir(parents=True, exist_ok=True)

@@ -8,7 +8,7 @@
     python3 cancel_scan.py --raw ../raw --config scripts/config.json --out data/cancel.json
 
 세는 단위는 '답변 1편에 그 낱말이 한 번이라도 나왔는가'이다. 센 것은 이 서비스
-(취소 마감)가 한 것이며 GenRank.com의 발표가 아니다.
+취소표가 한 것이며 GenRank.com의 발표가 아니다.
 """
 from __future__ import annotations
 
@@ -145,7 +145,7 @@ def build_cancel(weeks: list[str], items_by_week: dict[str, dict], panel_ids: se
             "total": accom_total,
         },
         "totals": totals,
-        "note": "응답 원문(response_text)에 낱말이 나온 답변 수를 센 것입니다. 센 것은 취소 마감이며 GenRank.com의 발표가 아닙니다.",
+        "note": "응답 원문(response_text)에 낱말이 나온 답변 수를 센 것입니다. 센 것은 취소표이며 GenRank.com의 발표가 아닙니다.",
     }
 
 

@@ -1,4 +1,4 @@
-/* 취소 마감 — 숙박 취소 위약금 계산
+/* 취소표 — AI가 추천한 숙소, 예약표 열 칸을 찢어 보는 실험
    바탕 #f3eee3 · 종이 #fffdf8 · 잉크 #17140e · 붉은 도장 #c1272d · 괘선 #d9d0bd
    흔한 AI 디자인(그라데이션·이모지·색 띠 카드·유리 상자)을 쓰지 않는다. */
 
@@ -30,11 +30,11 @@ code{font-family:var(--mono);font-size:.92em;background:var(--paper-2);border:1p
 .topnav-link[aria-current="page"],.topnav-link:hover{color:var(--ink);border-bottom:2px solid var(--red)}
 
 /* 히어로 */
-.hero{padding:24px 0 26px}
+.hero{padding:16px 0 24px}
 .kicker{margin:0 0 10px;font-size:12.5px;font-weight:700;letter-spacing:.02em;color:var(--red)}
-h1{margin:0;font-size:clamp(34px,9.6vw,46px);line-height:1.08;letter-spacing:-.045em;font-weight:800}
+h1{margin:0;font-size:clamp(32px,8.8vw,46px);line-height:1.06;letter-spacing:-.045em;font-weight:800}
 h1 .dot{color:var(--red)}
-.lead{margin:12px 0 16px;font-size:15.5px;line-height:1.6;color:#2b261c}
+.lead{margin:8px 0 10px;font-size:14.8px;line-height:1.58;color:#2b261c}
 .lead b{font-weight:800}
 .h2{font-size:23px;line-height:1.25;letter-spacing:-.03em;margin:34px 0 12px}
 .h3{font-size:18px;line-height:1.3;letter-spacing:-.02em;margin:28px 0 10px}
@@ -44,13 +44,13 @@ h1 .dot{color:var(--red)}
 /* 계산기 */
 .calc{margin:0}
 .calc-row{display:grid;grid-template-columns:1.15fr .95fr;gap:8px}
-.field{display:block;background:var(--card);border:1px solid var(--line-2);border-radius:6px;padding:7px 10px 5px}
+.field{display:block;background:var(--card);border:1px solid var(--line-2);border-radius:6px;padding:5px 10px 4px}
 .field-k{display:block;font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--muted)}
-.field input{width:100%;border:0;background:transparent;font:inherit;font-size:19px;font-weight:700;padding:0;margin:0;color:var(--ink);min-height:28px}
+.field input{width:100%;border:0;background:transparent;font:inherit;font-size:18px;font-weight:700;padding:0;margin:0;color:var(--ink);min-height:26px}
 .field input:focus{outline:none}
 .field:focus-within{border-color:var(--ink)}
-.chips{display:flex;gap:6px;margin:8px 0 10px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}
-.chip{flex:0 0 auto;border:1px solid var(--line-2);background:transparent;border-radius:999px;padding:6px 11px;font:inherit;font-size:12.5px;color:var(--muted);cursor:pointer;min-height:32px}
+.chips{display:flex;gap:6px;margin:6px 0 6px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.chip{flex:0 0 auto;border:1px solid var(--line-2);background:transparent;border-radius:999px;padding:4px 10px;font:inherit;font-size:12.2px;color:var(--muted);cursor:pointer;min-height:30px}
 .chip.is-on{background:var(--ink);color:#fff;border-color:var(--ink)}
 
 .verdict{border-top:2px solid var(--ink);border-bottom:1px solid var(--line);padding:10px 0 12px;position:relative}
@@ -279,8 +279,8 @@ blockquote span{display:block;font-size:11.5px;color:var(--muted);font-style:nor
 .api-text a{color:var(--ink);font-weight:700}
 .api-k{margin:0 0 6px;font-size:12px;font-weight:800;color:var(--red);letter-spacing:.01em}
 
-/* v14: 위약금 사각지대 경보 · 자료 상태 · 저장 목록 · 다음 측정 주 */
-.data-state{margin:0;padding:5px 18px;background:var(--paper-2);border-bottom:1px solid var(--line);font-size:11.8px;line-height:1.45;color:var(--muted);text-align:center}
+/* 자료 상태 · 저장 목록 · 다음 측정 주 */
+.data-state{margin:0;padding:4px 18px;background:var(--paper-2);border-bottom:1px solid var(--line);font-size:11.2px;line-height:1.45;color:var(--muted);text-align:center}
 .data-state.is-ok{color:#2b261c}
 .data-state.is-warn{color:var(--red);font-weight:700}
 .pick{margin:0 0 10px;display:block}
@@ -303,3 +303,108 @@ blockquote span{display:block;font-size:11.5px;color:var(--muted);font-style:nor
 .next-week{margin:8px 0 0;font-size:12.3px;line-height:1.55;color:var(--muted)}
 .next-week b{color:var(--ink)}
 .next-week a{font-weight:700;color:var(--ink)}
+
+/* v20: 취소표 — 예약표 · 열 칸 찢기 · 낱말 찾기 */
+.ticket{position:relative;background:var(--card);border:1px solid var(--ink);border-radius:8px;margin:12px 0 0;box-shadow:3px 4px 0 var(--line);overflow:hidden}
+.t-head{display:flex;justify-content:space-between;gap:8px;padding:7px 12px;border-bottom:1px dashed var(--line-2);font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.02em}
+.t-no{color:var(--ink)}
+.t-body{padding:10px 12px 8px}
+.t-name{margin:0;font-size:23px;font-weight:800;letter-spacing:-.03em;line-height:1.2}
+.t-sub{margin:2px 0 8px;font-size:11.8px;color:var(--muted);line-height:1.55}
+.t-sub a{color:var(--ink);font-weight:700}
+.t-fields{display:grid;grid-template-columns:1.05fr .95fr;gap:8px}
+.t-class{margin:8px 0 0;font-size:12.5px;font-weight:700;color:var(--muted)}
+.t-cut{border-top:1px dashed var(--line-2);padding:8px 12px 6px}
+.cut-hint{margin:0 0 4px;font-size:12px;font-weight:700;color:var(--red);letter-spacing:.01em}
+.strip{display:flex;height:54px;margin:2px 0 2px;touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none;position:relative;border:1.5px solid var(--ink);border-radius:5px;background:var(--paper-2);overflow:visible}
+.cell{flex:1 1 0;min-width:0;border-right:1px dashed var(--line-2);background:var(--card);display:flex;align-items:center;justify-content:center;transform-origin:right bottom;transition:transform .5s cubic-bezier(.2,.7,.2,1),opacity .45s linear;position:relative}
+.cell:last-child{border-right:0}
+.cell::before{content:"";width:52%;height:13px;border-top:1.5px solid var(--line-2);border-bottom:1.5px solid var(--line-2);opacity:.75}
+.cell.edge{box-shadow:inset -3px 0 0 var(--red)}
+.cell.torn{transform:translate(16px,46px) rotate(10deg);opacity:0;transition-delay:calc(var(--i) * 55ms)}
+#dayRange{display:block;width:100%;margin:8px 0 2px;accent-color:var(--red);height:26px}
+.stops{display:flex;gap:4px}
+.stop{flex:1 1 0;min-width:0;border:1px solid var(--line-2);background:transparent;border-radius:6px;padding:4px 2px;font:inherit;cursor:pointer;text-align:center;min-height:42px;color:var(--muted)}
+.stop b{display:block;font-size:11px;font-weight:700;white-space:nowrap;letter-spacing:-.02em;color:var(--ink)}
+.stop em{display:block;font-style:normal;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.stop.is-on{background:var(--ink);border-color:var(--ink)}
+.stop.is-on b,.stop.is-on em{color:#fff}
+.t-res{padding:8px 12px 10px;border-top:2px solid var(--ink);margin-top:4px}
+.r-when{margin:0;font-size:13px;font-weight:700;color:var(--muted)}
+.r-amt{margin:2px 0 0;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.r-amt strong{font-size:clamp(40px,12vw,54px);line-height:1.02;letter-spacing:-.05em;font-weight:800;font-variant-numeric:tabular-nums}
+.r-amt span{font-size:13px;color:var(--muted)}
+.r-sub{margin:5px 0 0;font-size:13.4px;color:#2b261c}
+.r-next{margin:7px 0 0;padding-top:7px;border-top:1px dashed var(--line-2);font-size:13.4px;color:var(--red-deep)}
+.r-next:empty{display:none}
+
+.words{margin:14px 0 0;border-top:2px solid var(--ink);padding-top:10px}
+.w-k{margin:0;font-size:14.5px;font-weight:800;letter-spacing:-.01em}
+.w-k span{display:block;font-size:11.5px;font-weight:500;color:var(--muted);letter-spacing:0}
+.w-hint{margin:3px 0 6px;font-size:12.4px;color:var(--muted)}
+.wchips{display:flex;flex-wrap:wrap;gap:5px}
+.wchip{border:1px solid var(--line-2);background:var(--card);border-radius:999px;padding:4px 10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:38px;color:var(--ink)}
+.wchip b{font-family:var(--mono);font-weight:700;color:var(--red);margin-left:2px}
+.wchip.is-on{background:var(--red);border-color:var(--red);color:#fff}
+.wchip.is-on b{color:#fff}
+.w-res{margin:8px 0 4px;font-size:15px}
+.w-res b{font-family:var(--mono);font-size:20px}
+.w-res.zero b{color:var(--red)}
+.slips{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 0;margin:4px 0}
+.slip-row{display:flex;align-items:center;gap:4px;height:22px}
+.slip-row.slip-head{height:16px}
+.slip-m{flex:0 0 86px;font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slip-w{flex:1 1 0;text-align:center;font-size:10px;color:var(--muted);font-family:var(--mono)}
+.slip{flex:1 1 0;height:13px;border:1px solid var(--line-2);border-radius:2px;background:transparent}
+.slip.on{background:var(--red);border-color:var(--red)}
+.w-foot{margin:6px 0 0;font-size:12px;line-height:1.55;color:var(--muted)}
+.w-foot b{color:var(--ink);font-family:var(--mono)}
+.w-foot a{color:var(--ink);font-weight:700}
+
+/* 상태 시험 단추 (안정성 시험용) */
+.statetest{margin:10px 0 0;border-top:1px dashed var(--line-2);padding-top:8px}
+.statetest summary{font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer;min-height:30px;display:flex;align-items:center}
+.statetest .st-btns{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.statetest button{border:1px solid var(--line-2);background:var(--card);border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer;min-height:34px}
+.statetest button:hover{background:var(--ink);color:#fff}
+.fire{font-size:11.8px;color:var(--muted);margin:6px 0 0}
+
+@media (min-width:640px){
+  .t-fields{grid-template-columns:1fr 1fr}
+  .slip-m{flex-basis:92px}
+}
+@media (prefers-reduced-motion:reduce){
+  .cell{transition:none!important}
+}
+
+/* v20 조정: 첫 화면(390×844)에 예약표 결과까지 */
+.ticket{margin:8px 0 0}
+.t-head{padding:5px 12px}
+.t-body{padding:8px 12px 6px}
+.t-name{font-size:21px}
+.t-sub{font-size:11.4px;margin:1px 0 6px}
+.pick{display:block;margin:0 0 4px}
+.pick select{width:100%;min-height:40px;font:inherit;font-size:13.5px;border:1px solid var(--line-2);border-radius:6px;background:var(--card);color:var(--ink);padding:4px 8px}
+.t-class{margin:5px 0 0;font-size:12px}
+.t-cut{padding:6px 12px 5px}
+.cut-hint{font-size:11.6px;margin:0 0 2px}
+.strip{height:44px}
+#dayRange{margin:4px 0 0;height:22px}
+.stop{min-height:38px;padding:3px 2px}
+.t-res{padding:6px 12px 8px}
+.r-amt strong{font-size:clamp(38px,11.4vw,52px)}
+.r-sub{font-size:13px;margin:4px 0 0}
+.r-next{font-size:13px;margin:6px 0 0;padding-top:6px}
+.words{margin:12px 0 0;padding-top:8px}
+.torn-tag{position:absolute;top:0;bottom:0;right:0;display:flex;align-items:center;justify-content:center;font-size:10.4px;font-weight:800;color:var(--red);letter-spacing:-.01em;pointer-events:none}
+.torn-tag[hidden]{display:none}
+
+/* v20 모바일 360 조정 */
+@media (max-width:480px){
+  .kicker{font-size:11.4px;margin-bottom:6px}
+  .lead{font-size:14.2px;line-height:1.55}
+  .pick select{min-height:38px}
+  #dayRange{height:20px;margin:3px 0 0}
+  .stop{min-height:36px}
+  .t-res{padding:5px 12px 8px}
+}
